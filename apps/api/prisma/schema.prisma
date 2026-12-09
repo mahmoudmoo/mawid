@@ -1,0 +1,15 @@
+// Mawid data model. The models (clinics, doctors, bookings, …) arrive with MAW-4; until then
+// the schema only configures the client so `PrismaService` and `GET /health/ready` work.
+// The connection URL lives in prisma.config.ts (Prisma 7).
+
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "cjs"
+  // Extensionless relative imports: resolved by Node (CJS), tsc and Jest alike.
+  importFileExtension = ""
+}
+
+datasource db {
+  provider = "postgresql"
+}
