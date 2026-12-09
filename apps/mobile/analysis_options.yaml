@@ -1,0 +1,22 @@
+include: package:very_good_analysis/analysis_options.yaml
+
+formatter:
+  # Matches the 100-column Prettier width used by the TypeScript workspaces.
+  page_width: 100
+
+analyzer:
+  exclude:
+    - "**/*.g.dart"
+    - "**/*.freezed.dart"
+    - "lib/l10n/gen/**"
+    - "build/**"
+  errors:
+    # freezed 3 + json_serializable put @JsonKey on constructor params; this is the documented pattern.
+    invalid_annotation_target: ignore
+
+linter:
+  rules:
+    # Line width is enforced by `dart format` (page_width above) instead.
+    lines_longer_than_80_chars: false
+    # Standards §6 requires docs on exported services/notifiers/non-obvious code, not every member.
+    public_member_api_docs: false
