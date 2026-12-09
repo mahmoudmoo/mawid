@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json.schemastore.org/tsconfig",
+  "display": "Mawid NestJS (CommonJS + decorators, require(esm) for ESM-only NestJS 12)",
+  "extends": "./base.json",
+  "compilerOptions": {
+    // Still emits CommonJS, but (unlike Node16) lets CommonJS `import` ESM-only packages such as
+    // NestJS 12: they compile to require(), which Node 22.12+ supports for ESM without top-level await.
+    "module": "Node20",
+    "experimentalDecorators": true,
+    "emitDecoratorMetadata": true,
+    "isolatedModules": false,
+    "declaration": false
+  }
+}

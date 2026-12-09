@@ -1,0 +1,51 @@
+{
+  "name": "mawid",
+  "private": true,
+  "description": "Clinic booking platform with an AI agent that books, cancels and reschedules visits by chat (Arabic & English).",
+  "packageManager": "pnpm@9.15.9",
+  "engines": {
+    "node": ">=22.22.3"
+  },
+  "scripts": {
+    "dev": "turbo run dev --filter=@mawid/api --filter=@mawid/web",
+    "build": "turbo run build",
+    "lint": "turbo run lint && prettier --check . && pnpm check:no-real-ai && pnpm i18n:check",
+    "check:no-real-ai": "node scripts/check-no-real-ai.mjs",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test",
+    "test:integration": "turbo run test:integration",
+    "test:e2e": "turbo run test:e2e",
+    "db:up": "docker compose up -d --wait db",
+    "db:down": "docker compose down",
+    "db:migrate": "pnpm --filter @mawid/api db:migrate",
+    "db:migrate:dev": "pnpm --filter @mawid/api db:migrate:dev",
+    "db:studio": "pnpm --filter @mawid/api db:studio",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "prepare": "husky",
+    "i18n:check": "pnpm --filter @mawid/web i18n:check",
+    "mobile:gen": "echo \"mobile:gen is added in MAW-2\"",
+    "mobile:analyze": "echo \"mobile:analyze is added in MAW-2\"",
+    "mobile:format": "echo \"mobile:format is added in MAW-2\"",
+    "mobile:test": "echo \"mobile:test is added in MAW-2\"",
+    "mobile:integration": "echo \"mobile:integration is added in MAW-2\"",
+    "mobile:build:web": "echo \"mobile:build:web is added in MAW-2\"",
+    "mobile:run:web": "echo \"mobile:run:web is added in MAW-2\""
+  },
+  "devDependencies": {
+    "@commitlint/cli": "^21.3.0",
+    "@commitlint/config-conventional": "^21.3.0",
+    "@mawid/config": "workspace:^",
+    "husky": "^9",
+    "lint-staged": "^17.7.0",
+    "prettier": "^3",
+    "turbo": "^2.11",
+    "typescript": "~5.9.3"
+  },
+  "pnpm": {
+    "overrides": {
+      "next>postcss": "^8.5.18",
+      "@prisma/config>effect": "^3.22.1"
+    }
+  }
+}

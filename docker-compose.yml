@@ -1,0 +1,45 @@
+# Local databases for development and integration tests.
+# Credentials are throwaway local defaults (also in .env.example), never used outside this machine.
+# The official postgres:16 image ships the contrib extensions, so `btree_gist` (needed by the
+# booking exclusion constraint, Standards §10) is available to `CREATE EXTENSION`.
+name: mawid
+
+services:
+  # Development database: `pnpm db:up`, then `pnpm db:migrate`.
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: mawid
+      POSTGRES_PASSWORD: mawid
+      POSTGRES_DB: mawid
+    ports:
+      - '5432:5432'
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U mawid -d mawid']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # Disposable database for running integration tests against a fixed port
+  # (set TEST_DATABASE_URL to use it instead of a Testcontainers instance).
+  # No volume on purpose: every `docker compose up` starts empty.
+  db-test:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: mawid
+      POSTGRES_PASSWORD: mawid
+      POSTGRES_DB: mawid_test
+    ports:
+      - '5433:5432'
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U mawid -d mawid_test']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  db-data:
