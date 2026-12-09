@@ -1,0 +1,13 @@
+pnpm-lock.yaml
+**/dist
+**/.next
+**/coverage
+**/playwright-report
+**/test-results
+**/.turbo
+**/next-env.d.ts
+**/src/generated
+# Design references copied verbatim from the prototype
+docs/design
+# Flutter app: formatted by `dart format` (MAW-2)
+apps/mobile

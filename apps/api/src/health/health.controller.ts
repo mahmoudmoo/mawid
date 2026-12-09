@@ -1,0 +1,26 @@
+import { Controller, Get } from '@nestjs/common';
+
+import type { HealthResponse, ReadinessResponse } from '@mawid/shared';
+
+import { HealthService } from './health.service';
+
+/**
+ * Public, unauthenticated health endpoints (uptime monitors and the deploy smoke test call them).
+ * They expose no internal state.
+ */
+@Controller('health')
+export class HealthController {
+  constructor(private readonly health: HealthService) {}
+
+  /** Liveness and the deployed build (`version`). */
+  @Get()
+  check(): HealthResponse {
+    return this.health.check();
+  }
+
+  /** Readiness: 200 when the database answers, 503 otherwise. */
+  @Get('ready')
+  ready(): Promise<ReadinessResponse> {
+    return this.health.ready();
+  }
+}
