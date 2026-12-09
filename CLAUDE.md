@@ -13,7 +13,7 @@ in `docs/design/` (`m-*` mobile, `d-*` dashboard) and its source in `docs/design
 
 ## Layout
 
-- `apps/api` — NestJS API · `apps/web` — Next.js dashboard · `apps/mobile` — Flutter app (MAW-2, not a pnpm workspace; use `pnpm mobile:*`)
+- `apps/api` — NestJS API · `apps/web` — Next.js dashboard · `apps/mobile` — Flutter app (not a pnpm workspace; use `pnpm mobile:*`)
 - `packages/shared` — Zod schemas and types · `packages/config` — ESLint, Prettier, tsconfig presets
 
 ## API module pattern

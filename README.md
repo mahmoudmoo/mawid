@@ -49,13 +49,42 @@ The API reads `.env`, falling back to the documented defaults in [.env.example](
 | `pnpm test`             | Unit tests with coverage gates                                      |
 | `pnpm test:integration` | API integration tests against a throwaway Postgres (Testcontainers) |
 | `pnpm build`            | Production builds                                                   |
-| `pnpm mobile:*`         | Flutter wrappers (added in MAW-2)                                   |
+| `pnpm mobile:*`         | Flutter app tasks — see [Mobile app](#mobile-app)                   |
+
+## Mobile app
+
+`apps/mobile` is one Flutter app (Android + web) for patients and doctors, in Arabic (RTL) and English.
+It is not a pnpm workspace: run it through the root `pnpm mobile:*` scripts, which work in PowerShell and
+bash. Requirements: Flutter **3.29.3** (Dart 3.7); the Android SDK for APK builds.
+
+```sh
+pnpm dev                 # the API the app talks to (http://localhost:4000)
+pnpm mobile:run:web      # the app at http://localhost:5000 — open it in Chrome
+```
+
+| Command                  | What it does                                                                         |
+| ------------------------ | ------------------------------------------------------------------------------------ |
+| `pnpm mobile:run:web`    | Debug web server on port 5000 (`MOBILE_WEB_PORT` to change; add it to CORS)          |
+| `pnpm mobile:gen`        | Regenerates l10n, freezed / json_serializable / Riverpod code, then formats it       |
+| `pnpm mobile:analyze`    | `flutter analyze` (very_good_analysis) — must report zero issues                     |
+| `pnpm mobile:format`     | `dart format --set-exit-if-changed .`                                                |
+| `pnpm mobile:test`       | Widget + unit tests with coverage, gated at 80 % of `lib/` (generated code excluded) |
+| `pnpm mobile:l10n:check` | ARB key + placeholder parity between `app_en.arb` and `app_ar.arb`                   |
+| `pnpm mobile:build:web`  | Release web build in `apps/mobile/build/web`                                         |
+| `pnpm mobile:build:apk`  | Debug-signed APK in `apps/mobile/build/app/outputs/flutter-apk/`                     |
+
+- **API URL:** set `API_URL` before any run/build command (passed as `--dart-define`), e.g.
+  `API_URL=http://10.0.2.2:4000 pnpm mobile:build:apk` for the Android emulator. Default `http://localhost:4000`.
+- **Copy:** every string lives in `apps/mobile/lib/l10n/app_{en,ar}.arb`; run `pnpm mobile:gen` after editing.
+- **Sign-in** arrives in MAW-8. Until then the login screen offers a local _preview_ as patient or doctor
+  (no server-side access), and debug builds show an **API status** screen that calls `GET /health`.
 
 ## Repository layout
 
 ```
 apps/api         NestJS API
 apps/web         Next.js clinic dashboard
+apps/mobile      Flutter app (patients + doctors), Android + web
 packages/shared  Zod schemas and types
 packages/config  ESLint, Prettier, tsconfig presets
 docs/            Standards, architecture, ADRs, design screenshots + prototype source
