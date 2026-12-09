@@ -1,6 +1,11 @@
-// Mawid data model. The models (clinics, doctors, bookings, …) arrive with MAW-4; until then
-// the schema only configures the client so `PrismaService` and `GET /health/ready` work.
-// The connection URL lives in prisma.config.ts (Prisma 7).
+// Mawid data model. The connection URL lives in prisma.config.ts (Prisma 7).
+//
+// Conventions:
+// - ids are cuid2; every table has createdAt/updatedAt.
+// - every instant is stored in UTC as `timestamptz`; clinic-local wall-clock values (working hours)
+//   are minutes since local midnight, interpreted in `Clinic.timeZone`.
+// - constraints Prisma cannot express (the booking exclusion constraint, CHECKs, the booking code
+//   sequence) live in hand-written SQL in the migrations and are covered by integration tests.
 
 generator client {
   provider            = "prisma-client"
@@ -12,4 +17,335 @@ generator client {
 
 datasource db {
   provider = "postgresql"
+}
+
+enum Role {
+  PATIENT
+  DOCTOR
+  CLINIC_ADMIN
+}
+
+enum Locale {
+  ar
+  en
+}
+
+enum AuthProvider {
+  GOOGLE
+}
+
+enum BookingStatus {
+  CONFIRMED
+  CANCELLED
+  ATTENDED
+  NO_SHOW
+  COMPLETED
+}
+
+enum BookingSource {
+  APP
+  AGENT
+  PHONE
+}
+
+enum NotificationType {
+  BOOKING_CONFIRMED
+  BOOKING_CANCELLED
+  BOOKING_RESCHEDULED
+  BOOKING_NEEDS_RESCHEDULE
+}
+
+enum AgentMessageRole {
+  USER
+  ASSISTANT
+}
+
+enum PendingActionKind {
+  BOOK
+  CANCEL
+  RESCHEDULE
+}
+
+enum PendingActionStatus {
+  PENDING
+  CONFIRMED
+  DISMISSED
+  EXPIRED
+  FAILED
+}
+
+model Clinic {
+  id        String   @id @default(cuid(2))
+  name      String
+  nameAr    String
+  /// IANA zone used to interpret working hours and to display times (Egypt observes DST).
+  timeZone  String   @default("Africa/Cairo")
+  address   String
+  phone     String
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  users              User[]
+  doctors            Doctor[]
+  bookings           Booking[]
+  agentConversations AgentConversation[]
+}
+
+model User {
+  id           String   @id @default(cuid(2))
+  /// Always stored lower-cased (CHECK constraint) so the unique index is case-insensitive.
+  email        String   @unique
+  /// Null for accounts that only sign in with Google.
+  passwordHash String?
+  fullName     String
+  phone        String?
+  role         Role     @default(PATIENT)
+  /// Set for clinic admins and doctors; patients are not tied to one clinic.
+  clinicId     String?
+  locale       Locale   @default(ar)
+  createdAt    DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime @updatedAt @db.Timestamptz(3)
+
+  clinic              Clinic?              @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  doctor              Doctor?
+  identities          AuthIdentity[]
+  refreshTokens       RefreshToken[]
+  bookings            Booking[]
+  notifications       Notification[]
+  agentConversations  AgentConversation[]
+  pendingAgentActions PendingAgentAction[]
+
+  @@index([clinicId])
+}
+
+model AuthIdentity {
+  id        String       @id @default(cuid(2))
+  userId    String
+  provider  AuthProvider
+  /// The provider's stable user id (Google `sub`), never the email.
+  subject   String
+  createdAt DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime     @updatedAt @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, subject])
+  @@index([userId])
+}
+
+model RefreshToken {
+  id           String    @id @default(cuid(2))
+  userId       String
+  /// SHA-256 of the opaque token; the token itself is never stored.
+  tokenHash    String    @unique
+  /// All tokens from one login share a family; reuse of a rotated token revokes the family.
+  familyId     String
+  expiresAt    DateTime  @db.Timestamptz(3)
+  revokedAt    DateTime? @db.Timestamptz(3)
+  replacedById String?   @unique
+  createdAt    DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime  @updatedAt @db.Timestamptz(3)
+
+  user       User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  replacedBy RefreshToken? @relation("RefreshTokenRotation", fields: [replacedById], references: [id], onDelete: SetNull)
+  replaces   RefreshToken? @relation("RefreshTokenRotation")
+
+  @@index([userId])
+  @@index([familyId])
+}
+
+model Specialty {
+  id        String   @id @default(cuid(2))
+  /// Stable slug used by clients and the agent (dent, derm, peds, ortho, …).
+  key       String   @unique
+  nameEn    String
+  nameAr    String
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  doctors Doctor[]
+}
+
+model Doctor {
+  id                String   @id @default(cuid(2))
+  clinicId          String
+  /// Set when a clinic admin links the profile to a login (one profile per user).
+  userId            String?  @unique
+  specialtyId       String
+  nameEn            String
+  nameAr            String
+  bioEn             String   @default("")
+  bioAr             String   @default("")
+  feeEgp            Int
+  visitMinutes      Int      @default(30)
+  acceptingBookings Boolean  @default(true)
+  ratingAvg         Float    @default(0)
+  ratingCount       Int      @default(0)
+  createdAt         DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime @updatedAt @db.Timestamptz(3)
+
+  clinic       Clinic         @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  user         User?          @relation(fields: [userId], references: [id], onDelete: SetNull)
+  specialty    Specialty      @relation(fields: [specialtyId], references: [id], onDelete: Restrict)
+  workingHours WorkingHours[]
+  timeOff      TimeOff[]
+  bookings     Booking[]
+
+  /// Target of Booking's composite foreign key, so a booking's clinic always equals its doctor's.
+  @@unique([id, clinicId])
+  @@index([clinicId])
+  @@index([specialtyId])
+}
+
+model WorkingHours {
+  id          String   @id @default(cuid(2))
+  doctorId    String
+  /// 0 = Sunday … 6 = Saturday (JavaScript `getDay()`), in the clinic's time zone.
+  weekday     Int
+  /// Minutes since local midnight; the interval is [startMinute, endMinute).
+  startMinute Int
+  endMinute   Int
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime @updatedAt @db.Timestamptz(3)
+
+  doctor Doctor @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+
+  @@unique([doctorId, weekday, startMinute])
+}
+
+model TimeOff {
+  id        String   @id @default(cuid(2))
+  doctorId  String
+  startsAt  DateTime @db.Timestamptz(3)
+  endsAt    DateTime @db.Timestamptz(3)
+  reason    String?
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  doctor Doctor @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+
+  @@index([doctorId, startsAt])
+}
+
+model Booking {
+  id                String        @id @default(cuid(2))
+  /// Human-readable reference (MW-2041) drawn from a Postgres sequence, so it is unique even
+  /// under concurrent inserts without a read-then-write.
+  code              String        @unique @default(dbgenerated("('MW-'::text || nextval('booking_code_seq'::regclass))"))
+  clinicId          String
+  doctorId          String
+  patientId         String
+  /// [startsAt, endsAt) — half-open, so back-to-back visits do not overlap.
+  startsAt          DateTime      @db.Timestamptz(3)
+  endsAt            DateTime      @db.Timestamptz(3)
+  status            BookingStatus @default(CONFIRMED)
+  source            BookingSource
+  /// Client-supplied `Idempotency-Key`; null for bookings entered by staff.
+  idempotencyKey    String?
+  cancelledAt       DateTime?     @db.Timestamptz(3)
+  rescheduledFromId String?       @unique
+  /// Set when the doctor takes time off over a confirmed visit.
+  needsReschedule   Boolean       @default(false)
+  createdAt         DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime      @updatedAt @db.Timestamptz(3)
+
+  clinic          Clinic   @relation(fields: [clinicId], references: [id], onDelete: Restrict)
+  doctor          Doctor   @relation(fields: [doctorId, clinicId], references: [id, clinicId], onDelete: Restrict)
+  patient         User     @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  rescheduledFrom Booking? @relation("BookingReschedule", fields: [rescheduledFromId], references: [id], onDelete: SetNull)
+  rescheduledTo   Booking? @relation("BookingReschedule")
+
+  @@unique([patientId, idempotencyKey])
+  @@index([doctorId, startsAt])
+  @@index([patientId, startsAt])
+  @@index([clinicId, startsAt])
+}
+
+model Notification {
+  id        String           @id @default(cuid(2))
+  userId    String
+  type      NotificationType
+  payload   Json
+  readAt    DateTime?        @db.Timestamptz(3)
+  createdAt DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime         @updatedAt @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+}
+
+model AgentConversation {
+  id        String   @id @default(cuid(2))
+  patientId String
+  /// The clinic whose agent the patient talked to; scopes the dashboard's audit view.
+  clinicId  String
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  patient        User                 @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  clinic         Clinic               @relation(fields: [clinicId], references: [id], onDelete: Cascade)
+  messages       AgentMessage[]
+  toolCalls      AgentToolCall[]
+  pendingActions PendingAgentAction[]
+
+  @@index([patientId, updatedAt])
+  @@index([clinicId, updatedAt])
+}
+
+model AgentMessage {
+  id             String           @id @default(cuid(2))
+  conversationId String
+  role           AgentMessageRole
+  content        String
+  locale         Locale
+  createdAt      DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime         @updatedAt @db.Timestamptz(3)
+
+  conversation AgentConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  toolCalls    AgentToolCall[]
+
+  @@index([conversationId, createdAt])
+}
+
+/// Audit trail of every tool the agent ran (shown in the dashboard). Holds validated arguments
+/// and a short summary only, never raw model output.
+model AgentToolCall {
+  id             String   @id @default(cuid(2))
+  conversationId String
+  /// The assistant message the call belongs to, once that message is stored.
+  messageId      String?
+  name           String
+  args           Json
+  resultSummary  String
+  ok             Boolean
+  latencyMs      Int
+  createdAt      DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @db.Timestamptz(3)
+
+  conversation AgentConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  message      AgentMessage?     @relation(fields: [messageId], references: [id], onDelete: SetNull)
+
+  @@index([conversationId, createdAt])
+}
+
+/// A mutation the agent proposed. Nothing changes until the patient confirms it themselves
+/// (Standards §10): the model can create these rows but never confirm them.
+model PendingAgentAction {
+  id             String              @id @default(cuid(2))
+  conversationId String
+  /// Owner of the action; confirm/dismiss are scoped to this patient.
+  patientId      String
+  kind           PendingActionKind
+  payload        Json
+  status         PendingActionStatus @default(PENDING)
+  expiresAt      DateTime            @db.Timestamptz(3)
+  createdAt      DateTime            @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime            @updatedAt @db.Timestamptz(3)
+
+  conversation AgentConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  patient      User              @relation(fields: [patientId], references: [id], onDelete: Cascade)
+
+  @@index([patientId, status])
+  @@index([status, expiresAt])
 }
