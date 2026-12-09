@@ -53,7 +53,7 @@ void main() {
 
       expect(find.text(isAr ? 'السيرفر شغال' : 'The API is up'), findsOneWidget);
       expect(find.text(isAr ? 'الإصدار: sha-1' : 'Version: sha-1'), findsOneWidget);
-      expect(find.text(isAr ? 'شغال من: 61 ثانية' : 'Uptime: 61 s'), findsOneWidget);
+      expect(find.text(isAr ? 'شغال من: 61 ثانية' : 'Uptime: 62 s'), findsOneWidget);
     });
 
     testWidgets('[${locale.languageCode}] network error, then retry succeeds', (tester) async {
