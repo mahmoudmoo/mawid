@@ -94,12 +94,15 @@ workflow reports blocks every merge.
 
 ## Proving the gates fail
 
-Each gate was shown to turn CI red on the MAW-3 pull request with a temporary commit that was
-reverted before merge; the PR description links the failing runs:
+Each gate was shown to turn CI red on the MAW-3 pull request (#10) with a temporary change that was
+reverted before merge:
 
-| Gate                       | Temporary change                                                  | Red job    |
-| -------------------------- | ----------------------------------------------------------------- | ---------- |
-| Lint                       | an unused variable in `apps/api/src`                              | `lint`     |
-| Failing Flutter test       | a widget test that expects the wrong text                         | `mobile`   |
-| Flutter coverage below 80% | an untested function in `apps/mobile/lib` large enough to drop it | `mobile`   |
-| PR title                   | title without `[MAW-n]`                                           | `pr-title` |
+| Gate                       | Temporary change                                                          | Red job    | Run                                                                         |
+| -------------------------- | ------------------------------------------------------------------------- | ---------- | --------------------------------------------------------------------------- |
+| Lint                       | an unused variable in `apps/api/gate-proof.mjs` (ESLint `no-unused-vars`) | `lint`     | [48327983622](https://github.com/mahmoudmoo/mawid/actions/runs/48327983622) |
+| Failing Flutter test       | a health-screen widget test expecting the wrong uptime text               | `mobile`   | [48327983622](https://github.com/mahmoudmoo/mawid/actions/runs/48327983622) |
+| Flutter coverage below 80% | an untested 120-branch function in `apps/mobile/lib` → 73.35 % lines      | `mobile`   | [48329168475](https://github.com/mahmoudmoo/mawid/actions/runs/48329168475) |
+| PR title                   | PR title without `[MAW-n]`                                                | `pr-title` | [48329784684](https://github.com/mahmoudmoo/mawid/actions/runs/48329784684) |
+
+Note: `flutter test --coverage` only reports files that some test imports, so a `lib/` file that no
+test loads is invisible to the gate (the coverage proof had to import its file from a test).
