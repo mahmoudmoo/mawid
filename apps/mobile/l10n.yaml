@@ -1,0 +1,12 @@
+# gen-l10n config: ARB files in lib/l10n, generated Dart committed under lib/l10n/gen
+# (excluded from analysis and coverage). Regenerate with `pnpm mobile:gen`.
+arb-dir: lib/l10n
+template-arb-file: app_en.arb
+output-dir: lib/l10n/gen
+output-localization-file: app_localizations.dart
+output-class: AppLocalizations
+synthetic-package: false
+nullable-getter: false
+required-resource-attributes: true
+# Run dart format on the output so builds (which regenerate it) leave the committed files unchanged.
+format: true

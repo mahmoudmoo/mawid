@@ -1,0 +1,77 @@
+#!/usr/bin/env node
+/**
+ * Cross-shell runner for the Flutter app (`pnpm mobile:<task>`). `apps/mobile` is not a pnpm
+ * workspace, and PowerShell and bash disagree on `cd`, `&&` and env syntax, so every task is a
+ * list of commands spawned from Node with `apps/mobile` as the working directory.
+ *
+ * `API_URL` (env) is forwarded as `--dart-define=API_URL=…`; extra CLI args are passed to the main
+ * command, e.g. `pnpm mobile:test test/app`.
+ */
+import { spawnSync } from 'node:child_process';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const mobileDir = join(root, 'apps', 'mobile');
+const apiUrl = process.env.API_URL ?? 'http://localhost:4000';
+const define = `--dart-define=API_URL=${apiUrl}`;
+/** Fixed port so the API's CORS allow-list can name the Flutter web origin. */
+const webPort = process.env.MOBILE_WEB_PORT ?? '5000';
+
+/** @type {Record<string, string[][]>} */
+const TASKS = {
+  gen: [
+    ['flutter', 'gen-l10n'],
+    ['dart', 'run', 'build_runner', 'build', '--delete-conflicting-outputs'],
+    // Generated files are committed, so keep them in the same format CI checks.
+    ['dart', 'format', '.'],
+  ],
+  analyze: [['flutter', 'analyze']],
+  format: [['dart', 'format', '--set-exit-if-changed', '.']],
+  test: [
+    ['flutter', 'test', '--coverage'],
+    [
+      'node',
+      join(root, 'scripts', 'check-flutter-coverage.mjs'),
+      join(mobileDir, 'coverage', 'lcov.info'),
+      '80',
+    ],
+  ],
+  'run:web': [
+    [
+      'flutter',
+      'run',
+      '-d',
+      'web-server',
+      '--web-port',
+      webPort,
+      '--web-hostname',
+      'localhost',
+      define,
+    ],
+  ],
+  'build:web': [['flutter', 'build', 'web', '--release', define]],
+  'build:apk': [['flutter', 'build', 'apk', '--debug', define]],
+};
+
+const [task, ...extra] = process.argv.slice(2);
+const steps = TASKS[task];
+if (!steps) {
+  console.error(`Unknown mobile task "${task}". Known: ${Object.keys(TASKS).join(', ')}`);
+  process.exit(2);
+}
+
+// Extra args go to the main command: the first one for `test` (the coverage gate follows it),
+// the last one otherwise.
+const target = task === 'test' ? 0 : steps.length - 1;
+
+steps.forEach((step, index) => {
+  const [command, ...args] = index === target ? [...step, ...extra] : step;
+  // flutter/dart are .bat shims on Windows, which only run through a shell.
+  const result = spawnSync(command, args, {
+    cwd: mobileDir,
+    stdio: 'inherit',
+    shell: process.platform === 'win32' && command !== 'node',
+  });
+  if (result.status !== 0) process.exit(result.status ?? 1);
+});

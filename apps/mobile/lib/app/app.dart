@@ -1,0 +1,32 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:mawid/app/router.dart';
+import 'package:mawid/app/theme.dart';
+import 'package:mawid/core/l10n/l10n.dart';
+import 'package:mawid/core/l10n/locale_controller.dart';
+
+/// Root widget. The locale comes from [localeControllerProvider]; `MaterialApp` derives the
+/// text direction from it, so Arabic is RTL everywhere without per-screen code.
+class MawidApp extends ConsumerWidget {
+  const MawidApp({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final locale = ref.watch(localeControllerProvider);
+    return MaterialApp.router(
+      onGenerateTitle: (context) => context.l10n.appTitle,
+      debugShowCheckedModeBanner: false,
+      locale: locale,
+      supportedLocales: supportedLocales,
+      localizationsDelegates: const [
+        AppLocalizations.delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+      ],
+      theme: buildAppTheme(locale),
+      routerConfig: ref.watch(routerProvider),
+    );
+  }
+}
