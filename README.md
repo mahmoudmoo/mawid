@@ -35,6 +35,8 @@ Requirements: Node 22, pnpm 9, Docker (for Postgres).
 ```sh
 pnpm i            # installs, generates the Prisma client and sets up the Git hooks
 pnpm db:up        # Postgres 16 on localhost:5432 (docker compose)
+pnpm db:migrate   # apply the migrations
+pnpm db:seed      # Smile Care demo data (idempotent; logins use SEED_DEMO_PASSWORD)
 pnpm dev          # API on http://localhost:4000, dashboard on http://localhost:3000
 ```
 
