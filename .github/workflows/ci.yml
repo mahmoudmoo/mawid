@@ -1,0 +1,225 @@
+# Quality, test and security gates for every pull request and every push to main
+# (Engineering Standards §8). Every job below is a required status check on `main` (docs/ci.md).
+# Third-party actions are pinned by commit SHA (tag in the trailing comment) so a moved or
+# hijacked tag can't change what runs here; Dependabot bumps the SHA and the comment together.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# One run per PR (or per ref on main). A new push to a PR cancels the outdated run;
+# runs on main are never cancelled so every merged commit gets a full result.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# Least privilege: jobs only read the repo. PR CI needs no secrets, and runs from forks and
+# Dependabot get a read-only token and no secrets anyway.
+permissions:
+  contents: read
+
+env:
+  # Turborepo prints only failing task logs, keeping job logs short.
+  TURBO_OUTPUT_LOGS: errors-only
+  TURBO_TELEMETRY_DISABLED: '1'
+  # Tests never call a real AI API (Standards §7).
+  AI_PROVIDER: fake
+
+jobs:
+  setup:
+    name: setup
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # Populates the pnpm store cache once so the parallel jobs below restore it instead of downloading.
+      - uses: ./.github/actions/setup-workspace
+        with:
+          turbo-cache-key: setup
+
+  lint:
+    name: lint
+    needs: setup
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup-workspace
+        with:
+          turbo-cache-key: lint
+      # `pnpm lint` = ESLint in every workspace (--max-warnings=0), `prettier --check .`, the
+      # no-real-AI guard and i18n key parity (web messages + mobile ARB files).
+      - run: pnpm lint
+
+  typecheck:
+    name: typecheck
+    needs: setup
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup-workspace
+        with:
+          turbo-cache-key: typecheck
+      - run: pnpm typecheck
+
+  unit:
+    name: unit
+    needs: setup
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup-workspace
+        with:
+          turbo-cache-key: unit
+      # Every workspace's `test` script runs with --coverage; Jest/Vitest exit non-zero below the
+      # thresholds in their configs (Standards §7), which fails this job. Also runs the
+      # node:test suites of the repo scripts (coverage gate, ARB parity, no-real-AI guard).
+      - run: pnpm test
+      - name: Coverage summary
+        if: ${{ !cancelled() }}
+        run: |
+          {
+            echo '## Coverage'
+            echo ''
+            echo '| Workspace | Lines | Branches | Functions | Statements |'
+            echo '| --- | ---: | ---: | ---: | ---: |'
+            for f in apps/*/coverage/coverage-summary.json packages/*/coverage/coverage-summary.json; do
+              [ -f "$f" ] || continue
+              jq -r --arg ws "${f%/coverage/coverage-summary.json}" \
+                '.total | "| \($ws) | \(.lines.pct)% | \(.branches.pct)% | \(.functions.pct)% | \(.statements.pct)% |"' "$f"
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload coverage reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage-node
+          path: |
+            apps/api/coverage
+            apps/web/coverage
+            packages/*/coverage
+          if-no-files-found: warn
+          retention-days: 14
+
+  integration:
+    name: integration
+    needs: setup
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup-workspace
+        with:
+          turbo-cache-key: integration
+      # API integration tests (Supertest). From MAW-4 on they start Postgres with Testcontainers,
+      # using the Docker daemon that ubuntu-latest runners provide.
+      - run: pnpm test:integration
+
+  e2e:
+    name: e2e
+    needs: setup
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup-workspace
+        with:
+          turbo-cache-key: e2e
+      # Placeholder until MAW-5 adds apps/e2e (Playwright, en + ar) with a Postgres service, the
+      # browser install and report upload. Today `pnpm test:e2e` builds api + web (its turbo
+      # dependencies) and finds no suites, so the job is already wired as a required check.
+      - run: pnpm test:e2e
+
+  mobile:
+    name: mobile
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup-flutter
+      # very_good_analysis; any info, warning or error fails the job.
+      - name: Analyze
+        run: pnpm mobile:analyze
+      - name: Format check
+        run: pnpm mobile:format
+      # `flutter test --coverage`, then scripts/check-flutter-coverage.mjs fails below 80 % of
+      # lines in lib/** (generated files and main.dart excluded).
+      - name: Widget and unit tests with coverage gate
+        run: pnpm mobile:test
+      - name: ARB key parity
+        run: pnpm mobile:l10n:check
+      # `flutter test integration_test` against the API joins this job in MAW-5.
+      - name: Upload coverage report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage-mobile
+          path: apps/mobile/coverage/lcov.info
+          if-no-files-found: warn
+          retention-days: 14
+
+  build:
+    name: build
+    needs: setup
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup-workspace
+        with:
+          turbo-cache-key: build
+      # Production builds of shared, api and web.
+      - run: pnpm build
+      - uses: ./.github/actions/setup-flutter
+      - name: Flutter web build
+        run: pnpm mobile:build:web
+      # The Android Gradle plugin needs JDK 17; caching ~/.gradle keeps the APK build warm.
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+          cache-dependency-path: |
+            apps/mobile/android/*.gradle*
+            apps/mobile/android/app/*.gradle*
+            apps/mobile/android/gradle/wrapper/gradle-wrapper.properties
+      # Debug APK until the release keystore arrives from CI secrets (MAW-26).
+      - name: Android debug APK
+        run: pnpm mobile:build:apk
+      - name: Upload APK
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mawid-debug-apk
+          path: apps/mobile/build/app/outputs/flutter-apk/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
+
+  security:
+    name: security
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      # gitleaks-action lists the PR's commits to scan only what the PR adds.
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # gitleaks scans commit history, not just the checked-out tree.
+          fetch-depth: 0
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      # Fails on any high or critical advisory in the lockfile (prod and dev dependencies).
+      - name: Dependency audit
+        run: pnpm audit --audit-level=high
+      - name: Secret scan (gitleaks)
+        uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_ENABLE_COMMENTS: 'false'

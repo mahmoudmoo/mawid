@@ -1,0 +1,49 @@
+# PR title = Conventional Commit + Linear id, e.g. `feat(booking): add reschedule endpoint [MAW-12]`.
+# Squash merges use the PR title as the commit message on main, so this keeps main's history
+# conventional and traceable to Linear. Separate from ci.yml so editing a title re-checks only
+# the title instead of re-running the whole pipeline.
+name: PR title
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened, labeled, unlabeled]
+
+permissions:
+  pull-requests: read
+
+concurrency:
+  group: pr-title-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  pr-title:
+    name: pr-title
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: amannn/action-semantic-pull-request@66e72920af32222769c386d81f89656ebcb6d6d5 # v6.1.4
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          # Same scopes as commitlint.config.mjs (Standards §4).
+          scopes: |
+            api
+            web
+            mobile
+            db
+            ai
+            auth
+            booking
+            ci
+            deploy
+            docs
+            repo
+            deps
+          requireScope: true
+          subjectPattern: '^.+ \[MAW-\d+\]$'
+          subjectPatternError: |
+            The subject "{subject}" of PR title "{title}" must end with the Linear issue id,
+            e.g. "feat(booking): add reschedule endpoint [MAW-12]".
+          # Dependabot PRs (labelled `dependencies`) have no Linear issue.
+          ignoreLabels: |
+            dependencies

@@ -1,5 +1,8 @@
 # Mawid · موعد
 
+[![CI](https://github.com/mahmoudmoo/mawid/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/mahmoudmoo/mawid/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/mahmoudmoo/mawid/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/mahmoudmoo/mawid/actions/workflows/codeql.yml)
+
 **Clinic booking with an AI assistant.** Patients book a visit by picking a doctor, day and time, or by
 chatting with an assistant (Arabic or English) that searches doctors, checks availability and books,
 cancels or reschedules — but never changes anything until the patient taps **Confirm**. Doctors see
@@ -8,6 +11,7 @@ conversations from a web dashboard.
 
 - **Approved prototype:** https://claude.ai/artifact/C9MKqyJAozmaDxK6gaGoaS (mobile app + clinic dashboard)
 - **Engineering standards:** [docs/ENGINEERING.md](docs/ENGINEERING.md)
+- **CI and branch protection:** [docs/ci.md](docs/ci.md)
 - **Architecture:** [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · **Decisions:** [docs/adr](docs/adr/README.md)
 - **Sister project:** [DocuBot](https://github.com/mahmoudmoo/docubot) — Mawid reuses its foundations
   ([ADR 0001](docs/adr/0001-monorepo-and-stack.md)).
