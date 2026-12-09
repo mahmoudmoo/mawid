@@ -19,6 +19,7 @@
     "db:down": "docker compose down",
     "db:migrate": "pnpm --filter @mawid/api db:migrate",
     "db:migrate:dev": "pnpm --filter @mawid/api db:migrate:dev",
+    "db:seed": "pnpm --filter @mawid/api db:seed",
     "db:studio": "pnpm --filter @mawid/api db:studio",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
