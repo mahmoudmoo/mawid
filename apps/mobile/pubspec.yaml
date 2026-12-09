@@ -35,7 +35,10 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
-  generate: true
+  # No `generate: true`: gen-l10n output is committed and regenerated only by `pnpm mobile:gen`.
+  # The implicit run during `flutter pub get` on a fresh checkout formats before
+  # package_config.json exists, so it ignores `formatter.page_width` and rewrites the files at
+  # 80 columns, which fails the CI format check (MAW-3).
 
   # Bundled (not fetched at runtime): the app must render correctly offline and must not leak
   # requests to a font CDN. Both families are SIL Open Font License 1.1 (see assets/fonts/OFL-*.txt).

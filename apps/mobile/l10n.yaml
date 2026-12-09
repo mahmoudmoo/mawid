@@ -8,5 +8,5 @@ output-class: AppLocalizations
 synthetic-package: false
 nullable-getter: false
 required-resource-attributes: true
-# Run dart format on the output so builds (which regenerate it) leave the committed files unchanged.
+# Run dart format on the output so `pnpm mobile:gen` leaves the committed files in the checked format.
 format: true
