@@ -1,0 +1,456 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mawid clinic dashboard</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F4F7F6}
+a{color:#0F766E}a:hover{color:#115E59}
+button,input,select{font-family:inherit}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border-radius:10px;border:0;background:var(--accent);color:#fff;font-size:14px;font-weight:600;cursor:pointer}
+.btn:hover{filter:brightness(0.92)}
+.ghost{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 14px;border-radius:10px;border:1px solid #CBD5E1;background:#fff;color:#0F172A;font-size:14px;font-weight:500;cursor:pointer}
+.ghost:hover{background:#F1F5F9}
+.card{background:#fff;border:1px solid #E2E8F0;border-radius:14px}
+.inp{box-sizing:border-box;width:100%;min-height:44px;padding:8px 12px;border:1px solid #CBD5E1;border-radius:10px;font-size:14px;color:#0F172A;background:#fff}
+.lbl{display:block;font-size:13px;font-weight:600;color:#334155;margin-bottom:6px}
+.pill{display:inline-flex;align-items:center;min-height:24px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
+table{border-collapse:collapse;width:100%}th{font-size:12px;color:#475569;font-weight:600;text-align:start;padding:10px 14px;border-bottom:1px solid #E2E8F0;white-space:nowrap}td{font-size:14px;color:#0F172A;padding:12px 14px;border-bottom:1px solid #F1F5F9}
+</style>
+</helmet>
+<div dir="{{dir}}" lang="{{lang}}" style="--accent: {{accent}}; min-height: 100vh; font-family: {{font}}; color: #0F172A; background: #F4F7F6; display: flex; flex-wrap: wrap">
+
+<sc-if value="{{isLogin}}" hint-placeholder-val="{{ false }}">
+<div style="flex: 1 1 100%; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 32px 16px; box-sizing: border-box">
+<div class="card" style="width: 100%; max-width: 420px; box-sizing: border-box; padding: 32px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; align-items: center; justify-content: space-between; gap: 12px">
+<strong style="font-size: 22px">{{T.appName}}</strong>
+<button type="button" onClick="{{toggleLang}}" class="ghost" style="min-height: 36px; font-size: 13px">{{T.langBtn}}</button>
+</div>
+<h1 style="margin: 0; font-size: 24px">{{T.loginTitle}}</h1>
+<p style="margin: 0; font-size: 14px; color: #475569">{{T.loginSub}}</p>
+<button type="button" class="ghost" onClick="{{signIn}}" style="width: 100%; font-weight: 600">
+<svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9 3.5l6.7-6.7C35.6 2.4 30.2 0 24 0 14.6 0 6.6 5.4 2.7 13.3l7.8 6C12.4 13.6 17.7 9.5 24 9.5z"></path><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.6 5.9c4.4-4.1 7-10.1 7-17.6z"></path><path fill="#FBBC05" d="M10.5 28.7c-.5-1.5-.8-3-.8-4.7s.3-3.2.8-4.7l-7.8-6C1 16.6 0 20.2 0 24s1 7.4 2.7 10.7l7.8-6z"></path><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.3 2.3-6.3 0-11.6-4.2-13.5-9.9l-7.8 6C6.6 42.6 14.6 48 24 48z"></path></svg>
+{{T.google}}
+</button>
+<div style="display: flex; align-items: center; gap: 10px; font-size: 12px; color: #475569"><span style="flex: 1; height: 1px; background: #E2E8F0"></span>{{T.orDiv}}<span style="flex: 1; height: 1px; background: #E2E8F0"></span></div>
+<div><label class="lbl" for="aEmail">{{T.email}}</label><input id="aEmail" class="inp" type="email" dir="ltr" autocomplete="email" placeholder="admin@smilecare.example"></div>
+<div><label class="lbl" for="aPass">{{T.password}}</label><input id="aPass" class="inp" type="password" dir="ltr" autocomplete="current-password"></div>
+<button type="button" class="btn" onClick="{{signIn}}" style="width: 100%">{{T.signIn}}</button>
+<p style="margin: 0; font-size: 12px; line-height: 1.5; color: #475569">{{T.adminNote}}</p>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{notLogin}}" hint-placeholder-val="{{ true }}">
+<aside style="flex: 1 1 220px; max-width: 100%; box-sizing: border-box; background: #0F172A; color: #E2E8F0; padding: 20px 14px; display: flex; flex-direction: column; gap: 18px">
+<div style="display: flex; align-items: center; gap: 10px; padding: 0 6px">
+<span style="width: 36px; height: 36px; border-radius: 10px; background: #0F766E; display: flex; align-items: center; justify-content: center">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"></rect><path d="M3 10h18M8 3v4M16 3v4M9 15l2 2 4-4"></path></svg>
+</span>
+<div>
+<div style="font-size: 16px; font-weight: 700; color: #fff">{{T.appName}}</div>
+<div style="font-size: 12px; color: #94A3B8">{{T.clinic}}</div>
+</div>
+</div>
+<nav aria-label="{{T.mainNav}}" style="display: flex; flex-direction: column; gap: 4px">
+<sc-for list="{{nav}}" as="n" hint-placeholder-count="4">
+<button type="button" onClick="{{n.go}}" aria-current="{{n.cur}}" style="min-height: 44px; padding: 0 12px; border: 0; border-radius: 10px; background: {{n.bg}}; color: {{n.fg}}; font-size: 14px; font-weight: 500; text-align: start; cursor: pointer">{{n.label}}</button>
+</sc-for>
+</nav>
+<div style="margin-top: auto; display: flex; flex-direction: column; gap: 8px; padding: 0 6px">
+<button type="button" onClick="{{toggleLang}}" style="min-height: 40px; border-radius: 10px; border: 1px solid #334155; background: transparent; color: #fff; font-size: 13px; font-weight: 600; cursor: pointer">{{T.langBtn}}</button>
+<span style="font-size: 12px; color: #94A3B8">{{T.signedIn}}</span>
+<button type="button" onClick="{{signOut}}" style="min-height: 40px; border-radius: 10px; border: 0; background: transparent; color: #CBD5E1; font-size: 13px; text-align: start; cursor: pointer">{{T.signOut}}</button>
+</div>
+</aside>
+</sc-if>
+
+<sc-if value="{{notLogin}}" hint-placeholder-val="{{ true }}">
+<main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 28px 32px 48px; display: flex; flex-direction: column; gap: 20px">
+
+<sc-if value="{{isOverview}}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; gap: 20px">
+<div>
+<h1 style="margin: 0; font-size: 26px">{{T.overview}}</h1>
+<p style="margin: 4px 0 0; font-size: 14px; color: #475569">{{T.ovSub}}</p>
+</div>
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px">
+<sc-for list="{{stats}}" as="st" hint-placeholder-count="4">
+<div class="card" style="padding: 16px">
+<div style="font-size: 13px; color: #475569">{{st.k}}</div>
+<div style="font-size: 26px; font-weight: 700; margin-top: 4px">{{st.v}}</div>
+<div style="font-size: 12px; color: #0F766E; font-weight: 600; margin-top: 2px">{{st.note}}</div>
+</div>
+</sc-for>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+<div class="card" style="flex: 2 1 460px; min-width: 0">
+<div style="padding: 14px 16px; font-size: 15px; font-weight: 600">{{T.todayList}}</div>
+<div style="overflow-x: auto">
+<table>
+<thead><tr><th>{{T.thTime}}</th><th>{{T.thPatient}}</th><th>{{T.thDoctor}}</th><th>{{T.thSource}}</th><th>{{T.thStatus}}</th></tr></thead>
+<tbody>
+<sc-for list="{{todayRows}}" as="r" hint-placeholder-count="6">
+<tr><td style="white-space: nowrap; font-weight: 600">{{r.time}}</td><td>{{r.patient}}</td><td>{{r.doctor}}</td><td><span class="pill" style="background: {{r.sBg}}; color: {{r.sFg}}">{{r.source}}</span></td><td>{{r.status}}</td></tr>
+</sc-for>
+</tbody>
+</table>
+</div>
+</div>
+<div style="flex: 1 1 280px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+<div class="card" style="padding: 16px">
+<div style="font-size: 15px; font-weight: 600">{{T.byDay}}</div>
+<div role="img" aria-label="{{chartAria}}" style="display: flex; align-items: flex-end; gap: 10px; height: 140px; margin-top: 14px">
+<sc-for list="{{bars}}" as="b" hint-placeholder-count="7">
+<div style="flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; height: 100%; justify-content: flex-end">
+<span style="font-size: 11px; color: #475569">{{b.v}}</span>
+<div style="width: 100%; height: {{b.h}}; background: {{b.c}}; border-radius: 6px 6px 2px 2px"></div>
+<span style="font-size: 11px; color: #475569">{{b.d}}</span>
+</div>
+</sc-for>
+</div>
+</div>
+<div class="card" style="padding: 16px">
+<div style="font-size: 15px; font-weight: 600">{{T.askTitle}}</div>
+<div style="display: flex; flex-direction: column; gap: 10px; margin-top: 12px">
+<sc-for list="{{intents}}" as="it" hint-placeholder-count="4">
+<div>
+<div style="display: flex; justify-content: space-between; font-size: 13px"><span>{{it.k}}</span><strong>{{it.v}}</strong></div>
+<div style="height: 6px; border-radius: 6px; background: #E2E8F0; margin-top: 4px"><div style="height: 6px; border-radius: 6px; width: {{it.v}}; background: #0F766E"></div></div>
+</div>
+</sc-for>
+</div>
+</div>
+</div>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{isCalendar}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px">
+<div>
+<h1 style="margin: 0; font-size: 26px">{{T.calendar}}</h1>
+<p style="margin: 4px 0 0; font-size: 14px; color: #475569">{{T.calSub}}</p>
+</div>
+<div style="display: flex; align-items: center; gap: 8px">
+<button type="button" class="ghost" onClick="{{prevDay}}" aria-label="{{T.prev}}" style="width: 44px; padding: 0"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0F172A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="transform: scaleX({{flip}})"><path d="M15 18l-6-6 6-6"></path></svg></button>
+<strong style="min-width: 150px; text-align: center; font-size: 15px">{{calDay}}</strong>
+<button type="button" class="ghost" onClick="{{nextDay}}" aria-label="{{T.next}}" style="width: 44px; padding: 0"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0F172A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="transform: scaleX({{flip}})"><path d="M9 18l6-6-6-6"></path></svg></button>
+</div>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; color: #334155">
+<span style="display: flex; align-items: center; gap: 6px"><span style="width: 12px; height: 12px; border-radius: 3px; background: #CCFBF1"></span>{{T.lgApp}}</span>
+<span style="display: flex; align-items: center; gap: 6px"><span style="width: 12px; height: 12px; border-radius: 3px; background: #E0E7FF"></span>{{T.lgAgent}}</span>
+<span style="display: flex; align-items: center; gap: 6px"><span style="width: 12px; height: 12px; border-radius: 3px; background: #FEF3C7"></span>{{T.lgPhone}}</span>
+<span style="display: flex; align-items: center; gap: 6px"><span style="width: 12px; height: 12px; border-radius: 3px; background: #E2E8F0"></span>{{T.lgOff}}</span>
+</div>
+<sc-if value="{{hasDraft}}" hint-placeholder-val="{{ false }}">
+<div class="card" style="padding: 16px; display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; border-color: #5EEAD4">
+<div style="flex: 1 1 100%; font-size: 15px; font-weight: 600">{{draftTitle}}</div>
+<div style="flex: 1 1 200px"><label class="lbl" for="pName">{{T.pName}}</label><input id="pName" class="inp" value="{{pName}}" onChange="{{onPName}}"></div>
+<div style="flex: 1 1 180px"><label class="lbl" for="pPhone">{{T.pPhone}}</label><input id="pPhone" class="inp" dir="ltr" inputmode="tel" value="{{pPhone}}" onChange="{{onPPhone}}" placeholder="+20 10 1234 5678"></div>
+<button type="button" class="btn" onClick="{{saveDraft}}">{{T.save}}</button>
+<button type="button" class="ghost" onClick="{{cancelDraft}}">{{T.cancel}}</button>
+<sc-if value="{{draftErr}}" hint-placeholder-val="{{ false }}"><p role="alert" style="flex: 1 1 100%; margin: 0; font-size: 13px; color: #B91C1C">{{T.nameErr}}</p></sc-if>
+</div>
+</sc-if>
+<div class="card" style="overflow-x: auto">
+<div style="display: grid; grid-template-columns: 90px repeat(5, minmax(150px, 1fr)); min-width: 860px">
+<div style="padding: 12px; border-bottom: 1px solid #E2E8F0"></div>
+<sc-for list="{{calDocs}}" as="cd" hint-placeholder-count="5">
+<div style="padding: 12px; border-bottom: 1px solid #E2E8F0; border-inline-start: 1px solid #F1F5F9"><div style="font-size: 14px; font-weight: 600">{{cd.name}}</div><div style="font-size: 12px; color: #475569">{{cd.spec}}</div></div>
+</sc-for>
+<sc-for list="{{calRows}}" as="row" hint-placeholder-count="8">
+<div style="padding: 10px 12px; font-size: 13px; font-weight: 600; color: #334155; border-bottom: 1px solid #F1F5F9">{{row.time}}</div>
+<sc-for list="{{row.cells}}" as="c" hint-placeholder-count="5">
+<div style="padding: 4px; border-bottom: 1px solid #F1F5F9; border-inline-start: 1px solid #F1F5F9">
+<sc-if value="{{c.isFree}}" hint-placeholder-val="{{ false }}">
+<button type="button" onClick="{{c.add}}" aria-label="{{c.aria}}" style="width: 100%; min-height: 44px; border: 1px dashed #CBD5E1; border-radius: 8px; background: transparent; color: #64748B; font-size: 12px; cursor: pointer">{{T.addShort}}</button>
+</sc-if>
+<sc-if value="{{c.isBusy}}" hint-placeholder-val="{{ false }}">
+<div style="min-height: 44px; box-sizing: border-box; border-radius: 8px; background: {{c.bg}}; padding: 6px 8px; display: flex; flex-direction: column; justify-content: center">
+<span style="font-size: 13px; font-weight: 600">{{c.label}}</span>
+<span style="font-size: 11px; color: #334155">{{c.sub}}</span>
+</div>
+</sc-if>
+</div>
+</sc-for>
+</sc-for>
+</div>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{isDoctors}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px">
+<div>
+<h1 style="margin: 0; font-size: 26px">{{T.doctors}}</h1>
+<p style="margin: 4px 0 0; font-size: 14px; color: #475569">{{T.docSub}}</p>
+</div>
+<button type="button" class="btn" onClick="{{openAdd}}">{{T.addDoctor}}</button>
+</div>
+<sc-if value="{{adding}}" hint-placeholder-val="{{ false }}">
+<div class="card" style="padding: 16px; display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; border-color: #5EEAD4">
+<div style="flex: 1 1 200px"><label class="lbl" for="nName">{{T.dName}}</label><input id="nName" class="inp" value="{{nName}}" onChange="{{onNName}}"></div>
+<div style="flex: 1 1 160px"><label class="lbl" for="nSpec">{{T.thSpec}}</label>
+<select id="nSpec" class="inp" value="{{nSpec}}" onChange="{{onNSpec}}"><sc-for list="{{specOpts}}" as="o" hint-placeholder-count="4"><option value="{{o.v}}">{{o.label}}</option></sc-for></select></div>
+<div style="flex: 0 1 140px"><label class="lbl" for="nFee">{{T.thFee}}</label><input id="nFee" class="inp" inputmode="numeric" value="{{nFee}}" onChange="{{onNFee}}"></div>
+<button type="button" class="btn" onClick="{{saveDoc}}">{{T.save}}</button>
+<button type="button" class="ghost" onClick="{{closeAdd}}">{{T.cancel}}</button>
+<sc-if value="{{docErr}}" hint-placeholder-val="{{ false }}"><p role="alert" style="flex: 1 1 100%; margin: 0; font-size: 13px; color: #B91C1C">{{T.docErr}}</p></sc-if>
+</div>
+</sc-if>
+<div class="card" style="overflow-x: auto">
+<table>
+<thead><tr><th>{{T.thDoctor}}</th><th>{{T.thSpec}}</th><th>{{T.thFee}}</th><th>{{T.thLen}}</th><th>{{T.thHours}}</th><th>{{T.thBooking}}</th></tr></thead>
+<tbody>
+<sc-for list="{{docRows}}" as="d" hint-placeholder-count="5">
+<tr>
+<td style="font-weight: 600; white-space: nowrap">{{d.name}}</td><td>{{d.spec}}</td><td style="white-space: nowrap">{{d.fee}}</td><td style="white-space: nowrap">{{T.mins}}</td><td>{{d.hours}}</td>
+<td><button type="button" onClick="{{d.toggle}}" aria-pressed="{{d.onStr}}" style="min-height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid {{d.bd}}; background: {{d.bg}}; color: {{d.fg}}; font-size: 12px; font-weight: 600; cursor: pointer">{{d.state}}</button></td>
+</tr>
+</sc-for>
+</tbody>
+</table>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{isChats}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-direction: column; gap: 16px">
+<div>
+<h1 style="margin: 0; font-size: 26px">{{T.chats}}</h1>
+<p style="margin: 4px 0 0; font-size: 14px; color: #475569">{{T.chatSub}}</p>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+<div class="card" style="flex: 1 1 280px; min-width: 0; display: flex; flex-direction: column">
+<sc-for list="{{chatList}}" as="c" hint-placeholder-count="4">
+<button type="button" onClick="{{c.pick}}" aria-pressed="{{c.on}}" style="display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; border: 0; border-bottom: 1px solid #F1F5F9; background: {{c.bg}}; text-align: start; cursor: pointer; color: inherit">
+<span style="display: flex; justify-content: space-between; gap: 8px; width: 100%"><strong style="font-size: 14px">{{c.who}}</strong><span style="font-size: 12px; color: #475569">{{c.time}}</span></span>
+<span style="font-size: 13px; color: #475569">{{c.last}}</span>
+<span class="pill" style="align-self: flex-start; background: {{c.pBg}}; color: {{c.pFg}}">{{c.out}}</span>
+</button>
+</sc-for>
+</div>
+<div class="card" style="flex: 2 1 420px; min-width: 0; padding: 18px; display: flex; flex-direction: column; gap: 10px">
+<div style="font-size: 15px; font-weight: 600">{{chatTitle}}</div>
+<sc-for list="{{chatMsgs}}" as="m" hint-placeholder-count="5">
+<sc-if value="{{m.isTool}}" hint-placeholder-val="{{ false }}">
+<div dir="ltr" style="align-self: flex-start; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; color: #334155; background: #EEF2F2; border: 1px dashed #94A3B8; border-radius: 8px; padding: 6px 10px; text-align: left">{{m.text}}</div>
+</sc-if>
+<sc-if value="{{m.isUser}}" hint-placeholder-val="{{ false }}">
+<div style="align-self: flex-end; max-width: 75%; background: #0F766E; color: #fff; padding: 10px 14px; border-radius: 14px; font-size: 14px; line-height: 1.5">{{m.text}}</div>
+</sc-if>
+<sc-if value="{{m.isBot}}" hint-placeholder-val="{{ false }}">
+<div style="align-self: flex-start; max-width: 75%; background: #F1F5F9; padding: 10px 14px; border-radius: 14px; font-size: 14px; line-height: 1.5">{{m.text}}</div>
+</sc-if>
+</sc-for>
+<p style="margin: 6px 0 0; font-size: 12px; color: #475569">{{T.chatNote}}</p>
+</div>
+</div>
+</div>
+</sc-if>
+
+</main>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#0F766E","options":["#0F766E","#1D4ED8","#7C3AED","#BE123C"]},"startLang":{"editor":"enum","options":["ar","en"],"default":"ar"},"$preview":{"width":1440,"height":960}}'>
+class Component extends DCLogic {
+  DAYS = [
+    { en: 'Thu', ar: 'الخميس', d: 10 }, { en: 'Sat', ar: 'السبت', d: 12 }, { en: 'Sun', ar: 'الأحد', d: 13 }, { en: 'Mon', ar: 'الاثنين', d: 14 }
+  ];
+  DAYIDX = [0, 2, 3, 4];
+  SLOTS = ['16:00', '16:30', '17:00', '17:30', '18:00', '18:30', '19:00', '19:30'];
+  PATIENTS = [['Nour Hany', 'نور هاني'], ['Mariam Tarek', 'مريم طارق'], ['Hassan Mahmoud', 'حسن محمود'], ['Laila Fawzy', 'ليلى فوزي'], ['Youssef Ali', 'يوسف علي'], ['Salma Adel', 'سلمى عادل'], ['Ziad Kamal', 'زياد كمال'], ['Rana Samy', 'رنا سامي']];
+  state = {
+    lang: null, view: 'overview', dayI: 0, draft: null, pName: '', pPhone: '', draftErr: false, extra: [],
+    adding: false, nName: '', nSpec: 'dent', nFee: '300', docErr: false, chatSel: 0,
+    docs: [
+      { id: 'd1', en: 'Ahmed Samir', ar: 'أحمد سمير', spec: 'dent', fee: 300, on: true },
+      { id: 'd2', en: 'Mona Adel', ar: 'منى عادل', spec: 'dent', fee: 350, on: true },
+      { id: 'd3', en: 'Sara Nabil', ar: 'سارة نبيل', spec: 'derm', fee: 400, on: true },
+      { id: 'd4', en: 'Omar Fathy', ar: 'عمر فتحي', spec: 'peds', fee: 350, on: true },
+      { id: 'd5', en: 'Karim Hassan', ar: 'كريم حسن', spec: 'ortho', fee: 450, on: true }
+    ]
+  };
+  curLang() { return this.state.lang || this.props.startLang || 'ar'; }
+  fmtT(t, l) {
+    const p = t.split(':'); const h = Number(p[0]); const h12 = ((h + 11) % 12) + 1;
+    return h12 + ':' + p[1] + ' ' + (l === 'ar' ? (h < 12 ? 'ص' : 'م') : (h < 12 ? 'AM' : 'PM'));
+  }
+  dn(d, l) { return (l === 'ar' ? 'د. ' : 'Dr. ') + d[l]; }
+  cell(docIdx, dayI, si) {
+    const n = docIdx + 1; const day = this.DAYIDX[dayI];
+    const extra = this.state.extra.find((x) => x.doc === docIdx && x.day === dayI && x.si === si);
+    if (extra) return { kind: 'phone', p: [extra.name, extra.name] };
+    if (n === 1 && day === 3 && si < 4) return { kind: 'off' };
+    if ((si * 2 + day + n) % 4 === 0) {
+      const src = (si + n) % 3 === 0 ? 'agent' : ((si + n) % 5 === 0 ? 'phone' : 'app');
+      return { kind: src, p: this.PATIENTS[(si + n * 3 + dayI) % this.PATIENTS.length] };
+    }
+    return { kind: 'free' };
+  }
+
+  dict(l) {
+    const en = {
+      loginTitle: 'Clinic dashboard', loginSub: 'Sign in to manage doctors, bookings and the assistant.', google: 'Continue with Google', orDiv: 'or',
+      email: 'Email', password: 'Password', signIn: 'Sign in', signOut: 'Sign out', adminNote: 'Only clinic admins can open the dashboard. Doctors and patients use the mobile app.',
+      appName: 'Mawid', clinic: 'Smile Care Clinic', mainNav: 'Dashboard', langBtn: 'العربية', signedIn: 'Signed in as clinic admin',
+      nav: { overview: 'Overview', calendar: 'Calendar', doctors: 'Doctors', chats: 'Assistant chats' },
+      overview: 'Overview', ovSub: 'Wednesday 9 Dec · sample data', todayList: "Today's bookings",
+      stats: [['Bookings this week', '112', '+14% vs last week'], ['Booked by the assistant', '38%', '43 bookings'], ['No-show rate', '4.2%', 'Down from 6.1%'], ['Most booked', 'Dr. Sara Nabil', '27 visits']],
+      thTime: 'Time', thPatient: 'Patient', thDoctor: 'Doctor', thSource: 'Booked via', thStatus: 'Status', src: { app: 'App', agent: 'Assistant', phone: 'Phone' },
+      stt: { attended: 'Attended', upcoming: 'Upcoming', noshow: 'No-show' }, byDay: 'Bookings per day', chartAria: 'Bookings per day this week, highest on Thursday with 24',
+      askTitle: 'What patients ask the assistant', intents: [['Book a visit', '54%'], ['Prices and fees', '21%'], ['Reschedule or cancel', '17%'], ['Clinic hours', '8%']],
+      calendar: 'Calendar', calSub: 'Click a free time to add a phone booking. The app and the assistant see it instantly.', prev: 'Previous day', next: 'Next day',
+      lgApp: 'Booked in app', lgAgent: 'Booked by assistant', lgPhone: 'Phone booking', lgOff: 'Time off', addShort: '+ Add', offLabel: 'Time off', offSub: 'Conference',
+      newBooking: 'New phone booking', pName: 'Patient name', pPhone: 'Phone', save: 'Save', cancel: 'Cancel', nameErr: 'Enter the patient name.',
+      doctors: 'Doctors', docSub: 'Fees, visit length and working hours. Patients only see doctors who accept bookings.', addDoctor: 'Add doctor',
+      dName: 'Doctor name', thSpec: 'Specialty', thFee: 'Fee (EGP)', thLen: 'Visit', thHours: 'Working hours', thBooking: 'Bookings', mins: '30 min', egp: 'EGP',
+      hours: 'Sat–Thu · 4:00–8:00 PM', open: 'Accepting', paused: 'Paused', docErr: 'Enter a name and a fee.',
+      specs: { dent: 'Dentistry', derm: 'Dermatology', peds: 'Pediatrics', ortho: 'Orthopedics' },
+      chats: 'Assistant chats', chatSub: 'Every conversation with the booking assistant, with the tools it used.', chatNote: 'Tool calls are logged for every action, so you can audit what the assistant did.',
+      out: { booked: 'Booked', cancelled: 'Cancelled', info: 'Answered', none: 'No slot found' }
+    };
+    const ar = {
+      loginTitle: 'لوحة تحكم العيادة', loginSub: 'سجّل دخول عشان تدير الدكاترة والحجوزات والمساعد.', google: 'الدخول بجوجل', orDiv: 'أو',
+      email: 'الإيميل', password: 'كلمة السر', signIn: 'تسجيل الدخول', signOut: 'تسجيل الخروج', adminNote: 'لوحة التحكم لمديري العيادة بس. الدكاترة والمرضى بيستخدموا تطبيق الموبايل.',
+      appName: 'موعد', clinic: 'عيادة سمايل كير', mainNav: 'لوحة التحكم', langBtn: 'English', signedIn: 'داخل كمدير العيادة',
+      nav: { overview: 'نظرة عامة', calendar: 'الكالندر', doctors: 'الدكاترة', chats: 'محادثات المساعد' },
+      overview: 'نظرة عامة', ovSub: 'الأربعاء 9 ديسمبر · بيانات تجريبية', todayList: 'حجوزات النهارده',
+      stats: [['حجوزات الأسبوع', '112', '+14% عن الأسبوع اللي فات'], ['اتحجزت بالمساعد', '38%', '43 حجز'], ['نسبة الغياب', '4.2%', 'نزلت من 6.1%'], ['الأكتر حجزًا', 'د. سارة نبيل', '27 زيارة']],
+      thTime: 'الساعة', thPatient: 'المريض', thDoctor: 'الدكتور', thSource: 'اتحجز من', thStatus: 'الحالة', src: { app: 'التطبيق', agent: 'المساعد', phone: 'التليفون' },
+      stt: { attended: 'حضر', upcoming: 'جاي', noshow: 'ماحضرش' }, byDay: 'الحجوزات في اليوم', chartAria: 'الحجوزات في كل يوم الأسبوع ده، وأعلاها الخميس بـ 24',
+      askTitle: 'المرضى بيسألوا المساعد عن إيه', intents: [['حجز كشف', '54%'], ['الأسعار', '21%'], ['تأجيل أو إلغاء', '17%'], ['مواعيد العيادة', '8%']],
+      calendar: 'الكالندر', calSub: 'دوس على ميعاد فاضي عشان تضيف حجز بالتليفون. التطبيق والمساعد بيشوفوه على طول.', prev: 'اليوم اللي قبله', next: 'اليوم اللي بعده',
+      lgApp: 'اتحجز من التطبيق', lgAgent: 'اتحجز بالمساعد', lgPhone: 'حجز بالتليفون', lgOff: 'إجازة', addShort: '+ إضافة', offLabel: 'إجازة', offSub: 'مؤتمر',
+      newBooking: 'حجز جديد بالتليفون', pName: 'اسم المريض', pPhone: 'الموبايل', save: 'حفظ', cancel: 'إلغاء', nameErr: 'اكتب اسم المريض.',
+      doctors: 'الدكاترة', docSub: 'الأسعار ومدة الكشف ومواعيد الشغل. المرضى بيشوفوا بس الدكاترة اللي بيستقبلوا حجوزات.', addDoctor: 'إضافة دكتور',
+      dName: 'اسم الدكتور', thSpec: 'التخصص', thFee: 'الكشف (جنيه)', thLen: 'المدة', thHours: 'مواعيد الشغل', thBooking: 'الحجوزات', mins: '30 دقيقة', egp: 'جنيه',
+      hours: 'السبت–الخميس · 4–8 م', open: 'بيستقبل', paused: 'موقوف', docErr: 'اكتب الاسم وسعر الكشف.',
+      specs: { dent: 'أسنان', derm: 'جلدية', peds: 'أطفال', ortho: 'عظام' },
+      chats: 'محادثات المساعد', chatSub: 'كل محادثة مع مساعد الحجز، ومعاها الأدوات اللي استخدمها.', chatNote: 'كل أداة بتتسجل، فتقدر تراجع المساعد عمل إيه بالظبط.',
+      out: { booked: 'اتحجز', cancelled: 'اتلغى', info: 'اتجاوب', none: 'مالقاش ميعاد' }
+    };
+    return l === 'ar' ? ar : en;
+  }
+  chats(l) {
+    const A = l === 'ar';
+    return [
+      { who: A ? 'مريم طارق' : 'Mariam Tarek', time: A ? 'من 12 دقيقة' : '12 min ago', out: 'booked', msgs: [
+        ['u', A ? 'عايزة دكتور أسنان بكره بعد الساعة 5' : 'I need a dentist tomorrow after 5'],
+        ['t', 'search_doctors(specialty: "dentistry")'], ['t', 'get_availability(date: "2026-12-10", after: "17:00")'],
+        ['b', A ? 'متاح د. أحمد سمير 5:30 م أو د. منى عادل 6:00 م. تختاري أنهي؟' : 'Dr. Ahmed Samir at 5:30 PM or Dr. Mona Adel at 6:00 PM. Which one?'],
+        ['u', A ? 'د. أحمد 5:30' : 'Dr. Ahmed 5:30'], ['t', 'hold_slot(doctor: "d1", start: "2026-12-10T17:30")'],
+        ['b', A ? 'أكّدي الحجز: د. أحمد سمير، الخميس 10 ديسمبر 5:30 م، 300 جنيه.' : 'Please confirm: Dr. Ahmed Samir, Thu 10 Dec 5:30 PM, 300 EGP.'],
+        ['u', A ? '[دست تأكيد]' : '[tapped Confirm]'], ['t', 'create_booking(doctor: "d1", start: "2026-12-10T17:30") → MW-2039'],
+        ['b', A ? 'تمام، الحجز MW-2039 اتأكد.' : 'Done — booking MW-2039 is confirmed.']
+      ] },
+      { who: A ? 'حسن محمود' : 'Hassan Mahmoud', time: A ? 'من ساعة' : '1 h ago', out: 'cancelled', msgs: [
+        ['u', A ? 'الغي حجزي بتاع السبت' : 'Cancel my Saturday booking'], ['t', 'list_my_bookings(status: "upcoming")'],
+        ['b', A ? 'لقيت حجزك مع د. سارة نبيل السبت 6:00 م. تلغيه؟' : 'Found your booking with Dr. Sara Nabil on Sat 6:00 PM. Cancel it?'],
+        ['u', A ? '[دس أيوه، الغي]' : '[tapped Yes, cancel]'], ['t', 'cancel_booking(id: "MW-2021")'],
+        ['b', A ? 'اتلغى، والميعاد بقى متاح.' : 'Cancelled. The slot is free again.']
+      ] },
+      { who: A ? 'زياد كمال' : 'Ziad Kamal', time: A ? 'من 3 ساعات' : '3 h ago', out: 'info', msgs: [
+        ['u', A ? 'كشف الجلدية بكام؟' : 'How much is a dermatology visit?'], ['t', 'search_doctors(specialty: "dermatology")'],
+        ['b', A ? 'كشف د. سارة نبيل 400 جنيه، والمدة 30 دقيقة. تحب أحجزلك؟' : "Dr. Sara Nabil's visit is 400 EGP for 30 minutes. Want me to book one?"]
+      ] },
+      { who: A ? 'رنا سامي' : 'Rana Samy', time: A ? 'امبارح' : 'Yesterday', out: 'none', msgs: [
+        ['u', A ? 'عايزة دكتور عظام الجمعة' : 'I need an orthopedist on Friday'], ['t', 'get_availability(specialty: "orthopedics", date: "2026-12-11")'],
+        ['b', A ? 'العيادة مقفولة يوم الجمعة. أقرب ميعاد مع د. كريم حسن الأحد 4:30 م. أحجزهولك؟' : 'The clinic is closed on Fridays. The nearest time is Dr. Karim Hassan on Sun 4:30 PM. Shall I book it?']
+      ] }
+    ];
+  }
+
+  renderVals() {
+    const l = this.curLang(); const T = this.dict(l); const s = this.state; const ar = l === 'ar'; const v = s.view;
+    const nav = ['overview', 'calendar', 'doctors', 'chats'].map((k) => ({ label: T.nav[k], cur: v === k ? 'page' : 'false', go: () => this.setState({ view: k }), bg: v === k ? '#0F766E' : 'transparent', fg: v === k ? '#FFFFFF' : '#CBD5E1' }));
+    const srcC = { app: ['#CCFBF1', '#115E59'], agent: ['#E0E7FF', '#3730A3'], phone: ['#FEF3C7', '#92400E'] };
+
+    const stats = T.stats.map((x) => ({ k: x[0], v: x[1], note: x[2] }));
+    const todayData = [['16:00', 4, 'd1', 'app', 'attended'], ['16:00', 5, 'd3', 'agent', 'attended'], ['16:30', 0, 'd1', 'app', 'upcoming'], ['17:00', 6, 'd4', 'phone', 'upcoming'], ['17:30', 1, 'd1', 'agent', 'upcoming'], ['18:00', 7, 'd3', 'app', 'noshow'], ['18:30', 2, 'd5', 'agent', 'upcoming']];
+    const todayRows = todayData.map((r) => {
+      const d = s.docs.find((x) => x.id === r[2]);
+      return { time: this.fmtT(r[0], l), patient: this.PATIENTS[r[1]][ar ? 1 : 0], doctor: this.dn(d, l), source: T.src[r[3]], sBg: srcC[r[3]][0], sFg: srcC[r[3]][1], status: T.stt[r[4]] };
+    });
+    const barData = ar ? [['سبت', 18], ['حد', 15], ['اتنين', 14], ['تلات', 16], ['أربع', 20], ['خميس', 24]] : [['Sat', 18], ['Sun', 15], ['Mon', 14], ['Tue', 16], ['Wed', 20], ['Thu', 24]];
+    const bars = barData.map((b) => ({ d: b[0], v: b[1], h: Math.round((b[1] / 24) * 100) + 'px', c: b[1] === 24 ? '#0F766E' : '#99D5CF' }));
+    const intents = T.intents.map((x) => ({ k: x[0], v: x[1] }));
+
+    const dayI = s.dayI; const D = this.DAYS[dayI];
+    const calDay = ar ? D.ar + ' ' + D.d + ' ديسمبر' : D.en + ' ' + D.d + ' Dec';
+    const calDocs = s.docs.slice(0, 5).map((d) => ({ name: this.dn(d, l), spec: T.specs[d.spec] }));
+    const bgK = { app: '#CCFBF1', agent: '#E0E7FF', phone: '#FEF3C7', off: '#E2E8F0' };
+    const calRows = this.SLOTS.map((t, si) => ({
+      time: this.fmtT(t, l),
+      cells: s.docs.slice(0, 5).map((d, di) => {
+        const c = this.cell(di, dayI, si);
+        if (c.kind === 'free') return { isFree: true, isBusy: false, aria: T.addShort + ' · ' + this.dn(d, l) + ' · ' + this.fmtT(t, l), add: () => this.setState({ draft: { doc: di, si: si }, pName: '', pPhone: '', draftErr: false }) };
+        if (c.kind === 'off') return { isFree: false, isBusy: true, bg: bgK.off, label: T.offLabel, sub: T.offSub };
+        return { isFree: false, isBusy: true, bg: bgK[c.kind], label: c.p[ar ? 1 : 0], sub: T.src[c.kind] };
+      })
+    }));
+    const dr = s.draft;
+    const draftTitle = dr ? T.newBooking + ' · ' + this.dn(s.docs[dr.doc], l) + ' · ' + calDay + ' · ' + this.fmtT(this.SLOTS[dr.si], l) : '';
+
+    const docRows = s.docs.map((d, i) => ({
+      name: this.dn(d, l), spec: T.specs[d.spec], fee: d.fee + ' ' + T.egp, hours: T.hours, state: d.on ? T.open : T.paused, onStr: d.on ? 'true' : 'false',
+      bg: d.on ? '#DCFCE7' : '#F1F5F9', fg: d.on ? '#166534' : '#475569', bd: d.on ? '#86EFAC' : '#CBD5E1',
+      toggle: () => this.setState((x) => ({ docs: x.docs.map((y, j) => (j === i ? Object.assign({}, y, { on: !y.on }) : y)) }))
+    }));
+    const specOpts = ['dent', 'derm', 'peds', 'ortho'].map((k) => ({ v: k, label: T.specs[k] }));
+
+    const outC = { booked: ['#DCFCE7', '#166534'], cancelled: ['#FEE2E2', '#991B1B'], info: ['#E0F2FE', '#075985'], none: ['#FEF3C7', '#92400E'] };
+    const chats = this.chats(l);
+    const chatList = chats.map((c, i) => ({
+      who: c.who, time: c.time, last: c.msgs[c.msgs.length - 1][1], out: T.out[c.out], pBg: outC[c.out][0], pFg: outC[c.out][1],
+      on: s.chatSel === i ? 'true' : 'false', bg: s.chatSel === i ? '#F0FDFA' : '#FFFFFF', pick: () => this.setState({ chatSel: i })
+    }));
+    const sel = chats[s.chatSel];
+    const chatMsgs = sel.msgs.map((m) => ({ isUser: m[0] === 'u', isBot: m[0] === 'b', isTool: m[0] === 't', text: m[0] === 't' ? 'tool → ' + m[1] : m[1] }));
+
+    return {
+      T: T, lang: l, dir: ar ? 'rtl' : 'ltr', flip: ar ? '-1' : '1', accent: this.props.accent ?? '#0F766E',
+      font: ar ? "'IBM Plex Sans Arabic', 'Inter', system-ui, sans-serif" : "'Inter', 'IBM Plex Sans Arabic', system-ui, sans-serif",
+      toggleLang: () => this.setState({ lang: ar ? 'en' : 'ar' }), nav: nav,
+      isLogin: v === 'login', notLogin: v !== 'login', signIn: () => this.setState({ view: 'overview' }), signOut: () => this.setState({ view: 'login' }),
+      isOverview: v === 'overview', isCalendar: v === 'calendar', isDoctors: v === 'doctors', isChats: v === 'chats',
+      stats: stats, todayRows: todayRows, bars: bars, chartAria: T.chartAria, intents: intents,
+      calDay: calDay, calDocs: calDocs, calRows: calRows,
+      prevDay: () => this.setState({ dayI: (dayI + this.DAYS.length - 1) % this.DAYS.length, draft: null }),
+      nextDay: () => this.setState({ dayI: (dayI + 1) % this.DAYS.length, draft: null }),
+      hasDraft: !!dr, draftTitle: draftTitle, pName: s.pName, pPhone: s.pPhone, draftErr: s.draftErr,
+      onPName: (e) => this.setState({ pName: e.target.value, draftErr: false }), onPPhone: (e) => this.setState({ pPhone: e.target.value }),
+      cancelDraft: () => this.setState({ draft: null }),
+      saveDraft: () => {
+        const n = s.pName.trim();
+        if (!n) { this.setState({ draftErr: true }); return; }
+        this.setState({ extra: s.extra.concat([{ doc: dr.doc, day: dayI, si: dr.si, name: n }]), draft: null });
+      },
+      adding: s.adding, nName: s.nName, nSpec: s.nSpec, nFee: s.nFee, docErr: s.docErr, specOpts: specOpts, docRows: docRows,
+      openAdd: () => this.setState({ adding: true, nName: '', nFee: '300', docErr: false }), closeAdd: () => this.setState({ adding: false }),
+      onNName: (e) => this.setState({ nName: e.target.value, docErr: false }), onNSpec: (e) => this.setState({ nSpec: e.target.value }), onNFee: (e) => this.setState({ nFee: e.target.value, docErr: false }),
+      saveDoc: () => {
+        const n = s.nName.trim(); const f = Number(s.nFee);
+        if (!n || !f) { this.setState({ docErr: true }); return; }
+        this.setState({ adding: false, docs: s.docs.concat([{ id: 'd' + (s.docs.length + 1), en: n, ar: n, spec: s.nSpec, fee: f, on: true }]) });
+      },
+      chatList: chatList, chatTitle: sel.who, chatMsgs: chatMsgs
+    };
+  }
+}
+</script>
+</body>
+</html>
