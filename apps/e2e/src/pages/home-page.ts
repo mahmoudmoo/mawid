@@ -6,7 +6,9 @@ import { BasePage } from './base-page';
 /** The bilingual placeholder home (`/[locale]`). */
 export class HomePage extends BasePage {
   async expectRendered(): Promise<void> {
-    await expect(this.page.getByRole('heading', { level: 1 })).toHaveText('intentional failure');
+    await expect(this.page.getByRole('heading', { level: 1 })).toHaveText(
+      message(this.lang, 'home.title'),
+    );
     await expect(this.page).toHaveTitle(message(this.lang, 'home.meta.title'));
   }
 

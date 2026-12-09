@@ -25,7 +25,7 @@ void main() {
 
         final health = await app.container.read(healthRepositoryProvider).fetch();
 
-        expect(health.status, 'broken');
+        expect(health.status, 'ok');
         expect(health.version, isNotEmpty);
       });
 
