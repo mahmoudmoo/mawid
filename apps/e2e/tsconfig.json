@@ -1,0 +1,8 @@
+{
+  "extends": "@mawid/config/tsconfig/node.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "types": ["node"]
+  },
+  "include": ["src", "tests", "playwright.config.ts", "eslint.config.mjs"]
+}

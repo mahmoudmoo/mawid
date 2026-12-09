@@ -31,10 +31,11 @@
     "mobile:format": "node scripts/mobile.mjs format",
     "mobile:test": "node scripts/mobile.mjs test",
     "mobile:l10n:check": "node scripts/check-arb-parity.mjs",
-    "mobile:integration": "echo \"mobile:integration is added in MAW-5\"",
+    "mobile:integration": "node scripts/mobile-integration.mjs",
     "mobile:run:web": "node scripts/mobile.mjs run:web",
     "mobile:build:web": "node scripts/mobile.mjs build:web",
-    "mobile:build:apk": "node scripts/mobile.mjs build:apk"
+    "mobile:build:apk": "node scripts/mobile.mjs build:apk",
+    "db:test:up": "docker compose up -d --wait db-test"
   },
   "devDependencies": {
     "@commitlint/cli": "^21.3.0",

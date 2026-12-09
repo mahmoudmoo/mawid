@@ -124,20 +124,61 @@ jobs:
     needs: setup
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    # Same address as `db-test` in docker-compose.yml, so local and CI use one default URL.
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: mawid
+          POSTGRES_PASSWORD: mawid
+          POSTGRES_DB: mawid_test
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U mawid -d mawid_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup-workspace
         with:
           turbo-cache-key: e2e
-      # Placeholder until MAW-5 adds apps/e2e (Playwright, en + ar) with a Postgres service, the
-      # browser install and report upload. Today `pnpm test:e2e` builds api + web (its turbo
-      # dependencies) and finds no suites, so the job is already wired as a required check.
+      - name: Install Playwright Chromium
+        run: pnpm --filter @mawid/e2e exec playwright install --with-deps chromium
+      # Builds api + web (turbo dependencies), migrates and seeds the Postgres service above, starts
+      # both apps (AI_PROVIDER=fake) and runs the en + ar Playwright projects (apps/e2e).
       - run: pnpm test:e2e
+      # Report and traces are only worth keeping when something failed.
+      - name: Upload Playwright report and traces
+        if: ${{ failure() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-report
+          path: |
+            apps/e2e/playwright-report
+            apps/e2e/test-results
+          if-no-files-found: warn
+          retention-days: 14
 
   mobile:
     name: mobile
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: mawid
+          POSTGRES_PASSWORD: mawid
+          POSTGRES_DB: mawid_test
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U mawid -d mawid_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup-flutter
@@ -152,7 +193,16 @@ jobs:
         run: pnpm mobile:test
       - name: ARB key parity
         run: pnpm mobile:l10n:check
-      # `flutter test integration_test` against the API joins this job in MAW-5.
+      # Journeys in apps/mobile/integration_test run on Chrome through `flutter drive` against the
+      # real API (built here) and the Postgres service. The runner image ships Chrome and a matching
+      # chromedriver. Dependencies are installed with pnpm only for the API, not for Flutter.
+      - uses: ./.github/actions/setup-workspace
+        with:
+          turbo-cache-key: mobile
+      - name: Build API for the integration tests
+        run: pnpm turbo run build --filter=@mawid/api
+      - name: Integration tests (Chrome, real API)
+        run: pnpm mobile:integration
       - name: Upload coverage report
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
