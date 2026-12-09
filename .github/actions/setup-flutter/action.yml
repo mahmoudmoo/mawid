@@ -1,0 +1,32 @@
+name: Setup Flutter
+description: >
+  Installs the Flutter SDK pinned in apps/mobile/pubspec.yaml (`environment.flutter`), with the
+  SDK and pub cache restored between runs, plus pnpm and Node so the `pnpm mobile:*` wrappers
+  (Node scripts with no npm dependencies) run exactly as they do locally. Fetches the app's
+  packages from pubspec.lock.
+
+runs:
+  using: composite
+  steps:
+    # One source of truth for the SDK version: bumping `flutter:` in pubspec.yaml bumps CI too.
+    - name: Install Flutter
+      uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+      with:
+        channel: stable
+        flutter-version-file: apps/mobile/pubspec.yaml
+        cache: true
+        pub-cache: true
+
+    - name: Install pnpm
+      uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+    - name: Install Node.js
+      uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version-file: .nvmrc
+
+    # --enforce-lockfile: fail instead of silently resolving different versions than pubspec.lock.
+    - name: Get Dart packages
+      shell: bash
+      working-directory: apps/mobile
+      run: flutter pub get --enforce-lockfile
