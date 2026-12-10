@@ -40,3 +40,29 @@ describe('proxy', () => {
     expect(response.status).toBe(200);
   });
 });
+
+describe('proxy dashboard gate', () => {
+  it.each(['overview', 'calendar', 'doctors', 'chats'])(
+    'sends a signed-out visitor of /en/%s to the login page, remembering the target',
+    (section) => {
+      expect(location(run(`/en/${section}`))).toBe(
+        `http://localhost:3000/en/login?next=%2F${section}`,
+      );
+    },
+  );
+
+  it('keeps the visitor language in the redirect', () => {
+    expect(location(run('/ar/calendar'))).toBe('http://localhost:3000/ar/login?next=%2Fcalendar');
+  });
+
+  it.each(['access_token=a', 'has_session=1'])('lets a visitor with the cookie %s in', (cookie) => {
+    const response = run('/en/doctors', { cookie });
+    expect(location(response)).toBeNull();
+    expect(response.status).toBe(200);
+  });
+
+  it('does not gate the login page or the landing page', () => {
+    expect(location(run('/en/login'))).toBeNull();
+    expect(location(run('/en'))).toBeNull();
+  });
+});
