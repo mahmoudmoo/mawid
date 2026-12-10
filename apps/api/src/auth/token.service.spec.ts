@@ -56,9 +56,12 @@ describe('TokenService', () => {
       expect(service.verifyAccessToken(token)).toBeNull();
     });
 
-    it.each(['', 'garbage', 'a.b.c'])('rejects the malformed token %j', (token) => {
-      expect(makeService().verifyAccessToken(token)).toBeNull();
-    });
+    it.each([undefined, '', 'garbage', 'a.b.c'])(
+      'rejects the missing or malformed token %j',
+      (token) => {
+        expect(makeService().verifyAccessToken(token)).toBeNull();
+      },
+    );
 
     it('rejects a token signed with another secret', () => {
       const forged = jwt.sign({ sub: 'u', role: 'PATIENT', cid: null }, { secret: 'x'.repeat(40) });

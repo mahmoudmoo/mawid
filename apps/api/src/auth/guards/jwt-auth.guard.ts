@@ -49,8 +49,10 @@ export class JwtAuthGuard implements CanActivate {
     }
 
     const req = context.switchToHttp().getRequest<AuthenticatedRequest>();
-    const token = bearerToken(req) ?? this.cookies.readAccessToken(req);
-    const principal = token === undefined ? null : this.tokens.verifyAccessToken(token);
+    // Every outcome (no token, bad token) is decided by the signature check alone.
+    const principal = this.tokens.verifyAccessToken(
+      bearerToken(req) ?? this.cookies.readAccessToken(req),
+    );
     if (!principal) {
       throw new UnauthorizedException('Authentication required');
     }

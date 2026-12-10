@@ -58,10 +58,13 @@ export class TokenService {
 
   /**
    * Returns the principal of a valid, unexpired access token, or `null` for anything else
-   * (expired, malformed, wrong signature, missing claims). Tokens signed with
+   * (absent, expired, malformed, wrong signature, missing claims). Tokens signed with
    * `JWT_ACCESS_SECRET_PREVIOUS` are still accepted so a secret rotation logs nobody out.
    */
-  verifyAccessToken(token: string): AuthPrincipal | null {
+  verifyAccessToken(token: string | undefined): AuthPrincipal | null {
+    if (!token) {
+      return null;
+    }
     const secrets = [
       this.config.get('JWT_ACCESS_SECRET'),
       this.config.get('JWT_ACCESS_SECRET_PREVIOUS'),
