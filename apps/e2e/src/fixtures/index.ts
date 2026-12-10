@@ -4,6 +4,7 @@ import { E2E, type Language } from '../env';
 import { DashboardPage } from '../pages/dashboard-page';
 import { HomePage } from '../pages/home-page';
 import { LoginPage } from '../pages/login-page';
+import { stubGoogleIdentity } from '../support/fake-google';
 import { a11y, type A11y } from './a11y';
 import { ApiClient } from './api-client';
 import { seedData, type SeedData } from './seed-data';
@@ -28,6 +29,11 @@ export interface Options {
  */
 export const test = base.extend<Fixtures & Options>({
   lang: ['en', { option: true }],
+  // Every page gets the Google Identity Services stub: no journey may reach Google.
+  page: async ({ page }, use) => {
+    await stubGoogleIdentity(page);
+    await use(page);
+  },
   apiClient: async ({ playwright }, use) => {
     const context = await playwright.request.newContext({
       baseURL: E2E.apiUrl,

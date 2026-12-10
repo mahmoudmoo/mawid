@@ -59,12 +59,125 @@ void main() {
         );
       });
 
-      testWidgets('the Google button is disabled and explains why', (tester) async {
-        await launch(tester);
+      group('Continue with Google', () {
+        late FakeGoogleAuthClient google;
 
-        final button = tester.widget<OutlinedButton>(find.byKey(const Key('google-button')));
-        expect(button.onPressed, isNull);
-        expect(find.byTooltip(l10n.googleComingSoon), findsOneWidget);
+        setUp(() => google = FakeGoogleAuthClient());
+
+        Future<void> launchWithGoogle(WidgetTester tester) async {
+          _phoneSize(tester);
+          await tester.pumpMawidApp(deviceLocale: locale, auth: repository, google: google);
+        }
+
+        testWidgets('the Google button sends the ID token and the app language, then lands home', (
+          tester,
+        ) async {
+          await launchWithGoogle(tester);
+
+          await _tap(tester, 'google-button');
+
+          expect(google.signInCount, 1);
+          expect(repository.calls, ['google:google-id-token:${locale.languageCode}']);
+          expect(find.widgetWithText(AppBar, l10n.tabHome), findsOneWidget);
+        });
+
+        testWidgets('a cancelled Google picker shows no error banner and stays on sign-in', (
+          tester,
+        ) async {
+          google.nextToken = null;
+          await launchWithGoogle(tester);
+
+          await _tap(tester, 'google-button');
+
+          expect(find.byKey(const Key('error-banner')), findsNothing);
+          expect(repository.calls, isEmpty);
+          expect(find.text(l10n.signInAction), findsOneWidget);
+          final button = tester.widget<OutlinedButton>(find.byKey(const Key('google-button')));
+          expect(button.onPressed, isNotNull);
+        });
+
+        testWidgets('a Google-side failure shows a localized error', (tester) async {
+          google.signInFailure = const AppFailure(code: AppErrorCode.googleUnavailable);
+          await launchWithGoogle(tester);
+
+          await _tap(tester, 'google-button');
+
+          expect(find.byKey(const Key('error-banner')), findsOneWidget);
+          expect(find.text(l10n.errorGoogleFailed), findsOneWidget);
+        });
+
+        for (final (code, message) in [
+          (AppErrorCode.googleTokenInvalid, l10n.errorGoogleFailed),
+          (AppErrorCode.googleEmailUnverified, l10n.errorGoogleEmailUnverified),
+          (AppErrorCode.googleSignInDisabled, l10n.errorGoogleDisabled),
+        ]) {
+          testWidgets('an API ${code.wireValue} answer shows its localized message', (
+            tester,
+          ) async {
+            repository.googleFailure = AppFailure(code: code);
+            await launchWithGoogle(tester);
+
+            await _tap(tester, 'google-button');
+
+            expect(find.text(message), findsOneWidget);
+            expect(find.text(l10n.signInAction), findsOneWidget);
+          });
+        }
+
+        testWidgets('the form is locked while Google sign-in runs', (tester) async {
+          final gate = Completer<void>();
+          repository.gate = gate.future;
+          await launchWithGoogle(tester);
+
+          await tester.tap(find.byKey(const Key('google-button')));
+          await tester.pump();
+
+          expect(
+            tester.widget<OutlinedButton>(find.byKey(const Key('google-button'))).onPressed,
+            isNull,
+          );
+          expect(tester.widget<FilledButton>(find.byKey(const Key('submit'))).onPressed, isNull);
+
+          gate.complete();
+          await tester.pumpAndSettle();
+        });
+
+        testWidgets('Google sign-in is hidden, with its divider, when not configured', (
+          tester,
+        ) async {
+          google = FakeGoogleAuthClient(isEnabled: false);
+          await launchWithGoogle(tester);
+
+          expect(find.byKey(const Key('google-button')), findsNothing);
+          expect(find.text(l10n.authOr), findsNothing);
+          expect(find.byKey(const Key('submit')), findsOneWidget);
+        });
+
+        testWidgets("on the web Google's own button is shown and its tokens sign in", (
+          tester,
+        ) async {
+          google = FakeGoogleAuthClient(supportsButtonTap: false);
+          await launchWithGoogle(tester);
+
+          expect(find.byKey(const Key('google-button')), findsNothing);
+          expect(find.text('web-google-button:${locale.languageCode}'), findsOneWidget);
+
+          google.emitToken('web-id-token');
+          await tester.pumpAndSettle();
+
+          expect(repository.calls, ['google:web-id-token:${locale.languageCode}']);
+          expect(find.widgetWithText(AppBar, l10n.tabHome), findsOneWidget);
+        });
+
+        testWidgets('a web Google error shows a localized banner', (tester) async {
+          google = FakeGoogleAuthClient(supportsButtonTap: false);
+          await launchWithGoogle(tester);
+
+          google.emitError(const AppFailure(code: AppErrorCode.googleUnavailable));
+          await tester.pumpAndSettle();
+
+          expect(find.text(l10n.errorGoogleFailed), findsOneWidget);
+        });
       });
 
       testWidgets('empty submit shows localized validation errors and does not call the API', (

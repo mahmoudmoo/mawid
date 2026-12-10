@@ -82,6 +82,28 @@ export const EnvSchema = z
       .string()
       .refine(isPathPrefix, { error: 'must be empty or like /api' })
       .default('/api'),
+    // OAuth client ids (web + Android) whose Google ID tokens the API accepts as `aud`. Optional
+    // so a deploy without them still boots: Google sign-in then answers 503
+    // GOOGLE_SIGN_IN_DISABLED while email sign-in keeps working.
+    GOOGLE_CLIENT_IDS: z
+      .string()
+      .default('')
+      .transform((value) =>
+        value
+          .split(',')
+          .map((id) => id.trim())
+          .filter((id) => id.length > 0),
+      )
+      .pipe(
+        z.array(
+          z.string().regex(/^[\w.-]+\.apps\.googleusercontent\.com$/, {
+            error: 'must be OAuth client ids ending in .apps.googleusercontent.com',
+          }),
+        ),
+      ),
+    // `fake` swaps Google's verifier for a deterministic test double (E2E, local integration).
+    // Refused outside NODE_ENV=test below: in production it would accept forged tokens.
+    GOOGLE_TOKEN_VERIFIER: z.enum(['google', 'fake']).default('google'),
   })
   .superRefine((env, ctx) => {
     if (env.NODE_ENV === 'production' && env.JWT_ACCESS_SECRET === EXAMPLE_JWT_SECRET) {
@@ -97,6 +119,15 @@ export const EnvSchema = z
         code: 'custom',
         path: ['AUTH_RATE_LIMIT'],
         message: 'must be at most 5 when NODE_ENV=production',
+      });
+    }
+    // Security: the fake verifier trusts any well-formed token, i.e. anyone could sign in as
+    // anyone. Only the test harnesses may turn it on; dev and production always verify for real.
+    if (env.GOOGLE_TOKEN_VERIFIER === 'fake' && env.NODE_ENV !== 'test') {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['GOOGLE_TOKEN_VERIFIER'],
+        message: 'can only be "fake" when NODE_ENV=test',
       });
     }
   })

@@ -99,17 +99,23 @@ default.
 | `AUTH_COOKIE_PATH_PREFIX`    | Not set: defaults to `/api`, the dashboard's proxy prefix, which the refresh cookie's path must include.                                                                                                                                                                                               |
 | `APP_VERSION`                | **Not set in the dashboard.** The workflow passes the commit SHA per deployment (`--env`); a Git-built deployment would fall back to Vercel's `VERCEL_GIT_COMMIT_SHA`; locally it is the package version.                                                                                              |
 
-Later issues add their variables (Google client ids, the AI provider key); each one
+| `GOOGLE_CLIENT_IDS` | Comma-separated Google OAuth client ids: the **web** client id and the **Android** client id (`…apps.googleusercontent.com`). Public identifiers, not secrets. ID tokens whose `aud` is not in this list are refused. Unset: `POST /auth/google` answers 503 `GOOGLE_SIGN_IN_DISABLED`, the rest of the API works. See [Google sign-in setup](#google-sign-in-setup). |
+
+Never set `GOOGLE_TOKEN_VERIFIER` in Vercel: it exists for the E2E harness only and the API refuses
+`fake` unless `NODE_ENV=test`.
+
+Later issues add their variables (the AI provider key); each one
 documents its variable here when it lands. `VERCEL=1` is set by Vercel and makes the API trust
 `X-Forwarded-For` (Vercel's edge overwrites it). `API_PORT` is ignored on Vercel (the runtime owns the
 socket).
 
 ### Vercel — `mawid-web` (Production)
 
-| Variable               | Value / notes                                                                                                                                                                                                                          |
-| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `NEXT_PUBLIC_API_URL`  | `https://mawid-api-omega.vercel.app` — destination of the `/api/*` proxy, baked in at build time (redeploy after changing it). A plain variable, never _Sensitive_: sensitive values are not available to the prebuilt `vercel build`. |
-| `NEXT_PUBLIC_SITE_URL` | **Optional — leave unset.** Public origin for absolute metadata URLs; defaults to `https://mawid-web-seven.vercel.app`.                                                                                                                |
+| Variable                       | Value / notes                                                                                                                                                                                                                          |
+| ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `NEXT_PUBLIC_API_URL`          | `https://mawid-api-omega.vercel.app` — destination of the `/api/*` proxy, baked in at build time (redeploy after changing it). A plain variable, never _Sensitive_: sensitive values are not available to the prebuilt `vercel build`. |
+| `NEXT_PUBLIC_SITE_URL`         | **Optional — leave unset.** Public origin for absolute metadata URLs; defaults to `https://mawid-web-seven.vercel.app`.                                                                                                                |
+| `NEXT_PUBLIC_GOOGLE_CLIENT_ID` | The Google OAuth **web** client id. Baked in at build time (redeploy after setting it); a plain variable, never _Sensitive_. Unset: the dashboard hides "Continue with Google".                                                        |
 
 ### Vercel — `mawid-mobile`
 
@@ -117,16 +123,52 @@ None. The API URL is compiled into the Flutter build by `deploy.yml` (`API_URL` 
 
 ### GitHub — repository secrets (Settings → Secrets and variables → Actions)
 
-| Secret                  | Used by                           | How to get it                                                                    |
-| ----------------------- | --------------------------------- | -------------------------------------------------------------------------------- |
-| `VERCEL_TOKEN`          | `deploy.yml` (Vercel CLI)         | Vercel → Account Settings → Tokens (scope: the account that owns the 3 projects) |
-| `VERCEL_ORG_ID`         | `deploy.yml`                      | Vercel → Settings → General → Team/User ID                                       |
-| `VERCEL_PROJECT_ID_API` | `deploy.yml`                      | `mawid-api` → Settings → General → Project ID                                    |
-| `VERCEL_PROJECT_ID_WEB` | `deploy.yml`                      | `mawid-web` → Settings → General → Project ID                                    |
-| `VERCEL_PROJECT_ID_APP` | `deploy.yml`                      | `mawid-mobile` → Settings → General → Project ID                                 |
-| `DIRECT_URL`            | `deploy.yml`, migration step only | Neon → Connection details → **un**-pooled connection string                      |
+| Secret                          | Used by                                | How to get it                                                                                                                                                                                              |
+| ------------------------------- | -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `VERCEL_TOKEN`                  | `deploy.yml` (Vercel CLI)              | Vercel → Account Settings → Tokens (scope: the account that owns the 3 projects)                                                                                                                           |
+| `VERCEL_ORG_ID`                 | `deploy.yml`                           | Vercel → Settings → General → Team/User ID                                                                                                                                                                 |
+| `VERCEL_PROJECT_ID_API`         | `deploy.yml`                           | `mawid-api` → Settings → General → Project ID                                                                                                                                                              |
+| `VERCEL_PROJECT_ID_WEB`         | `deploy.yml`                           | `mawid-web` → Settings → General → Project ID                                                                                                                                                              |
+| `VERCEL_PROJECT_ID_APP`         | `deploy.yml`                           | `mawid-mobile` → Settings → General → Project ID                                                                                                                                                           |
+| `DIRECT_URL`                    | `deploy.yml`, migration step only      | Neon → Connection details → **un**-pooled connection string                                                                                                                                                |
+| `GOOGLE_WEB_CLIENT_ID`          | `deploy.yml`, Flutter web + APK builds | The Google OAuth **web** client id (same value as `NEXT_PUBLIC_GOOGLE_CLIENT_ID`). Unset: the app hides Google sign-in.                                                                                    |
+| `ANDROID_DEBUG_KEYSTORE_BASE64` | `deploy.yml`, APK build (until MAW-26) | Base64 of one fixed debug keystore, so every APK has the SHA-1 registered in Google Cloud. See [Google sign-in setup](#google-sign-in-setup). Unset: the APK still builds, but Google sign-in fails on it. |
 
 The `apk` job uses the workflow's own `GITHUB_TOKEN`. CI on pull requests uses none of these.
+
+## Google sign-in setup
+
+"Continue with Google" (MAW-10, [ADR 0004](adr/0004-google-sign-in-and-account-linking.md)) needs
+two OAuth clients in Google Cloud Console (project "Mawid"). Until they exist every app hides or
+disables Google sign-in on its own, so nothing breaks.
+
+1. **OAuth consent screen**: External, app name Mawid, scopes `openid email profile`; add test users
+   while the app is in testing mode.
+2. **Web client** (type _Web application_). Authorized JavaScript origins (no paths, no trailing
+   slash; no redirect URIs are needed, both apps use the popup/FedCM flow):
+   - `https://mawid-web-seven.vercel.app` (dashboard)
+   - `https://mawid-mobile.vercel.app` (Flutter web)
+   - `http://localhost:3000` (dashboard, `pnpm dev`)
+   - `http://localhost:5000` (Flutter web, `pnpm mobile:run:web`)
+   - `http://localhost` (Google requires the bare origin next to localhost ports for FedCM/One Tap)
+3. **Android client** (type _Android_): package `com.mawid.app` and the SHA-1 of the signing key.
+   Until MAW-26 the release APK is **debug-signed**, and a fresh CI runner creates a new debug
+   keystore on every build, so its SHA-1 would never match. Pin one keystore instead:
+   - Use your local `~/.android/debug.keystore` (created by any local `flutter build apk`), or create
+     one: `keytool -genkeypair -v -keystore debug.keystore -alias androiddebugkey -storepass android -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"`.
+   - Read its SHA-1: `keytool -list -v -keystore ~/.android/debug.keystore -alias androiddebugkey -storepass android` and register it on the Android client.
+   - Store it as the GitHub secret `ANDROID_DEBUG_KEYSTORE_BASE64`
+     (`base64 -w0 ~/.android/debug.keystore`, or in PowerShell
+     `[Convert]::ToBase64String([IO.File]::ReadAllBytes("$HOME\.android\debug.keystore"))`). The
+     `apk` job restores it and prints its SHA-1 in the log, so you can check the two match.
+   - Never commit a keystore (`*.jks`/`*.keystore` are git-ignored). When MAW-26 adds the release
+     keystore, register its SHA-1 as well.
+4. Set the ids: `GOOGLE_CLIENT_IDS` = `<web id>,<android id>` in `mawid-api`;
+   `NEXT_PUBLIC_GOOGLE_CLIENT_ID` = `<web id>` in `mawid-web`; GitHub secret
+   `GOOGLE_WEB_CLIENT_ID` = `<web id>`. Then re-run the deploy (the web ids are baked in at build).
+
+The Android app sends the **web** client id as `serverClientId`, so its ID tokens carry the web id as
+audience; the Android client id is what lets Google accept the app (package + SHA-1).
 
 ## Serverless constraints (API on Vercel)
 

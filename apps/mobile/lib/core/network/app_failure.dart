@@ -20,7 +20,19 @@ enum AppErrorCode {
 
   /// 401 on refresh: the refresh token is expired, revoked or reused; sign in again.
   sessionExpired('SESSION_EXPIRED'),
+
+  /// 401 on Google sign-in: the API rejected the Google ID token.
+  googleTokenInvalid('GOOGLE_TOKEN_INVALID'),
+
+  /// 403 on Google sign-in: Google has not verified the account's email.
+  googleEmailUnverified('GOOGLE_EMAIL_UNVERIFIED'),
+
+  /// 503 on Google sign-in: the API has no Google client ids configured.
+  googleSignInDisabled('GOOGLE_SIGN_IN_DISABLED'),
   internalError('INTERNAL_ERROR'),
+
+  /// Google's own sign-in step failed on the device (not reachable, misconfigured, interrupted).
+  googleUnavailable(null),
 
   /// No response at all: offline, DNS, refused connection, timeout, CORS rejection.
   network(null),

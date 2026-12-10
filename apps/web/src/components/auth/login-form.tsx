@@ -1,16 +1,32 @@
 'use client';
 
-import { useTranslations } from 'next-intl';
-import { useEffect, useState, type SyntheticEvent } from 'react';
+import { useLocale, useTranslations } from 'next-intl';
+import { useCallback, useEffect, useState, type SyntheticEvent } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { FormField } from '@/components/ui/form-field';
 import { Input } from '@/components/ui/input';
 import { ApiRequestError } from '@/lib/api/client';
-import { useLogin, useMe } from '@/lib/auth/session';
+import { googleClientId } from '@/lib/auth/google-identity';
+import { useGoogleLogin, useLogin, useMe } from '@/lib/auth/session';
 import { LoginSchema } from '@mawid/shared';
 
-import { GoogleIcon } from './google-icon';
+import { GoogleSignInButton } from './google-sign-in-button';
+
+/** API error codes with their own message; everything else is the generic one. */
+const KNOWN_ERRORS = [
+  'INVALID_CREDENTIALS',
+  'RATE_LIMITED',
+  'GOOGLE_TOKEN_INVALID',
+  'GOOGLE_EMAIL_UNVERIFIED',
+  'GOOGLE_SIGN_IN_DISABLED',
+] as const;
+type KnownError = (typeof KNOWN_ERRORS)[number];
+
+function errorKey(error: Error): KnownError | 'generic' {
+  const code = error instanceof ApiRequestError ? error.code : '';
+  return KNOWN_ERRORS.find((known) => known === code) ?? 'generic';
+}
 
 interface LoginFormProps {
   /** Called once a session exists (after sign-in, or when the visitor was already signed in). */
@@ -26,8 +42,11 @@ type FieldErrors = Partial<Record<'email' | 'password', string>>;
  */
 export function LoginForm({ onSignedIn }: LoginFormProps) {
   const t = useTranslations('auth');
+  const locale = useLocale();
   const me = useMe();
   const login = useLogin();
+  const google = useGoogleLogin();
+  const clientId = googleClientId();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
@@ -52,37 +71,43 @@ export function LoginForm({ onSignedIn }: LoginFormProps) {
       return;
     }
     setFieldErrors({});
+    google.reset();
     // On success the session lands in the `me` cache, which triggers `onSignedIn` above.
     login.mutate(parsed.data);
   }
 
-  const serverError =
-    login.error instanceof ApiRequestError && login.error.code === 'INVALID_CREDENTIALS'
-      ? t('errors.INVALID_CREDENTIALS')
-      : login.error instanceof ApiRequestError && login.error.code === 'RATE_LIMITED'
-        ? t('errors.RATE_LIMITED')
-        : login.error
-          ? t('errors.generic')
-          : null;
+  const { reset: resetLogin } = login;
+  const { mutate: googleSignIn } = google;
+  const signInWithGoogle = useCallback(
+    (idToken: string) => {
+      resetLogin();
+      // Same as password sign-in: success lands in the `me` cache and triggers `onSignedIn`.
+      googleSignIn({ idToken, locale: locale === 'ar' ? 'ar' : 'en' });
+    },
+    [resetLogin, googleSignIn, locale],
+  );
+
+  // Only the latest attempt's error is shown, whichever way the user tried to sign in.
+  const failure = login.error ?? google.error;
+  const serverError = failure ? t(`errors.${errorKey(failure)}`) : null;
 
   return (
     <div className="flex flex-col gap-5">
-      {/* Enabled by the "Sign in with Google" issue (MAW-10). */}
-      <Button
-        variant="secondary"
-        disabled
-        title={t('login.googleSoon')}
-        className="w-full gap-3 py-3 text-base font-semibold"
-      >
-        <GoogleIcon />
-        {t('login.google')}
-      </Button>
-
-      <div className="text-muted-foreground flex items-center gap-3 text-sm" aria-hidden="true">
-        <span className="bg-border h-px flex-1" />
-        {t('login.or')}
-        <span className="bg-border h-px flex-1" />
-      </div>
+      {clientId ? (
+        <>
+          <GoogleSignInButton clientId={clientId} onCredential={signInWithGoogle} />
+          {google.isPending ? (
+            <p role="status" className="text-muted-foreground text-center text-sm">
+              {t('login.googleSigningIn')}
+            </p>
+          ) : null}
+          <div className="text-muted-foreground flex items-center gap-3 text-sm" aria-hidden="true">
+            <span className="bg-border h-px flex-1" />
+            {t('login.or')}
+            <span className="bg-border h-px flex-1" />
+          </div>
+        </>
+      ) : null}
 
       <form onSubmit={submit} noValidate className="flex flex-col gap-4">
         <FormField label={t('login.email')} error={fieldErrors.email}>

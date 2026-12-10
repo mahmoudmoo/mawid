@@ -4,7 +4,7 @@
  * workspace, and PowerShell and bash disagree on `cd`, `&&` and env syntax, so every task is a
  * list of commands spawned from Node with `apps/mobile` as the working directory.
  *
- * `API_URL` (env) is forwarded as `--dart-define=API_URL=…`; extra CLI args are passed to the main
+ * `API_URL` and `GOOGLE_WEB_CLIENT_ID` (env) are forwarded as `--dart-define`s; extra CLI args are passed to the main
  * command, e.g. `pnpm mobile:test test/app`.
  */
 import { spawnSync } from 'node:child_process';
@@ -14,7 +14,17 @@ import { fileURLToPath } from 'node:url';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const mobileDir = join(root, 'apps', 'mobile');
 const apiUrl = process.env.API_URL ?? 'http://localhost:4000';
-const define = `--dart-define=API_URL=${apiUrl}`;
+/**
+ * `--dart-define`s for every build/run task. `GOOGLE_WEB_CLIENT_ID` (a public OAuth client id,
+ * set as a GitHub secret for CI builds) is only forwarded when set: without it the app hides
+ * Google sign-in.
+ */
+const defines = [
+  `--dart-define=API_URL=${apiUrl}`,
+  ...(process.env.GOOGLE_WEB_CLIENT_ID?.trim()
+    ? [`--dart-define=GOOGLE_WEB_CLIENT_ID=${process.env.GOOGLE_WEB_CLIENT_ID.trim()}`]
+    : []),
+];
 /** Fixed port so the API's CORS allow-list can name the Flutter web origin. */
 const webPort = process.env.MOBILE_WEB_PORT ?? '5000';
 
@@ -47,14 +57,14 @@ const TASKS = {
       webPort,
       '--web-hostname',
       'localhost',
-      define,
+      ...defines,
     ],
   ],
-  'build:web': [['flutter', 'build', 'web', '--release', define]],
-  'build:apk': [['flutter', 'build', 'apk', '--debug', define]],
+  'build:web': [['flutter', 'build', 'web', '--release', ...defines]],
+  'build:apk': [['flutter', 'build', 'apk', '--debug', ...defines]],
   // Release build for the rolling `latest` GitHub Release (deploy.yml). Debug-signed until the
   // release keystore arrives from CI secrets (MAW-26, android/app/build.gradle.kts).
-  'build:apk:release': [['flutter', 'build', 'apk', '--release', define]],
+  'build:apk:release': [['flutter', 'build', 'apk', '--release', ...defines]],
 };
 
 const [task, ...extra] = process.argv.slice(2);

@@ -84,9 +84,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get continueWithGoogle => 'الدخول بجوجل';
 
   @override
-  String get googleComingSoon => 'الدخول بجوجل جاي قريب';
-
-  @override
   String get authOr => 'أو';
 
   @override
@@ -145,6 +142,16 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get errorRateLimited => 'محاولات كتير. استنى دقيقة وحاول تاني.';
+
+  @override
+  String get errorGoogleFailed => 'الدخول بجوجل منجحش. حاول تاني.';
+
+  @override
+  String get errorGoogleEmailUnverified =>
+      'إيميل حساب جوجل بتاعك لسه متأكدش. أكّده من جوجل وحاول تاني.';
+
+  @override
+  String get errorGoogleDisabled => 'الدخول بجوجل مش متاح دلوقتي. ادخل بالإيميل وكلمة السر.';
 
   @override
   String get accountMenuLabel => 'قائمة الحساب';

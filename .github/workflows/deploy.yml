@@ -127,7 +127,11 @@ jobs:
       - uses: ./.github/actions/setup-flutter
 
       # The app talks to the production API; the URL is compiled in (--dart-define=API_URL).
+      # GOOGLE_WEB_CLIENT_ID (a public OAuth client id) turns on "Continue with Google"; unset,
+      # the app hides the button (MAW-10).
       - name: Build Flutter web
+        env:
+          GOOGLE_WEB_CLIENT_ID: ${{ secrets.GOOGLE_WEB_CLIENT_ID }}
         run: pnpm mobile:build:web
 
       # apps/mobile/vercel.json serves the prebuilt build/web as static files (Vercel's build
@@ -190,8 +194,27 @@ jobs:
             apps/mobile/android/app/*.gradle*
             apps/mobile/android/gradle/wrapper/gradle-wrapper.properties
 
+      # Google sign-in on Android matches the APK by its signing-key SHA-1, but every fresh runner
+      # generates a new debug keystore. Until the release keystore lands (MAW-26), restore one
+      # stable debug keystore from a secret so the SHA-1 registered in Google Cloud stays valid.
+      # Without the secret the build still works; only Google sign-in on that APK fails.
+      - name: Restore the stable debug keystore
+        env:
+          ANDROID_DEBUG_KEYSTORE_BASE64: ${{ secrets.ANDROID_DEBUG_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$ANDROID_DEBUG_KEYSTORE_BASE64" ]; then
+            echo "::warning::ANDROID_DEBUG_KEYSTORE_BASE64 is not set: this APK gets a throwaway signing key, so Google sign-in will fail on it (docs/deploy.md)."
+            exit 0
+          fi
+          mkdir -p ~/.android
+          printf '%s' "$ANDROID_DEBUG_KEYSTORE_BASE64" | base64 --decode > ~/.android/debug.keystore
+          # The SHA-1 to register on the Android OAuth client (public, safe to log).
+          keytool -list -v -keystore ~/.android/debug.keystore -alias androiddebugkey -storepass android | grep 'SHA1:'
+
       # Release build, debug-signed until the release keystore arrives from secrets (MAW-26).
       - name: Build release APK
+        env:
+          GOOGLE_WEB_CLIENT_ID: ${{ secrets.GOOGLE_WEB_CLIENT_ID }}
         run: |
           pnpm mobile:build:apk:release
           cp apps/mobile/build/app/outputs/flutter-apk/app-release.apk mawid.apk

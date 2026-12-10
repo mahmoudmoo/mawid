@@ -1,9 +1,13 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mawid/core/l10n/l10n.dart';
 import 'package:mawid/core/network/app_failure.dart';
 import 'package:mawid/core/widgets/brand_logo.dart';
+import 'package:mawid/core/widgets/google_logo.dart';
 import 'package:mawid/core/widgets/language_switch.dart';
+import 'package:mawid/features/auth/data/google_auth_client.dart';
 import 'package:mawid/features/auth/presentation/auth_error_message.dart';
 import 'package:mawid/features/auth/presentation/auth_notifier.dart';
 import 'package:mawid/features/auth/presentation/auth_validators.dart';
@@ -32,8 +36,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   AppFailure? _failure;
   Object? _unexpected;
 
+  StreamSubscription<String>? _googleTokens;
+
   @override
   void dispose() {
+    unawaited(_googleTokens?.cancel());
     _name.dispose();
     _email.dispose();
     _password.dispose();
@@ -48,29 +55,31 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     _formKey.currentState?.reset();
   });
 
-  Future<void> _submit() async {
-    setState(() => _autovalidate = true);
-    if (!(_formKey.currentState?.validate() ?? false)) return;
+  @override
+  void initState() {
+    super.initState();
+    // On the web Google draws its own button; the ID token arrives on this stream instead of
+    // from a tap handler of ours.
+    final google = ref.read(googleAuthClientProvider);
+    if (google.isEnabled && !google.supportsButtonTap) {
+      _googleTokens = google.idTokens.listen(
+        (idToken) => _run(() => _exchangeGoogleToken(idToken)),
+        onError: (Object error) => _run(() => Future<void>.error(error)),
+      );
+    }
+  }
 
-    final auth = ref.read(authNotifierProvider.notifier);
-    final email = _email.text.trim();
-    final languageCode = Localizations.localeOf(context).languageCode;
+  String get _apiLocale => Localizations.localeOf(context).languageCode == 'ar' ? 'ar' : 'en';
+
+  /// Runs one sign-in attempt: disables the form, clears the old error, shows the new one.
+  Future<void> _run(Future<void> Function() attempt) async {
     setState(() {
       _submitting = true;
       _failure = null;
       _unexpected = null;
     });
     try {
-      if (_mode == _Mode.signIn) {
-        await auth.signIn(email: email, password: _password.text);
-      } else {
-        await auth.signUp(
-          fullName: _name.text.trim(),
-          email: email,
-          password: _password.text,
-          locale: languageCode == 'ar' ? 'ar' : 'en',
-        );
-      }
+      await attempt();
     } on AppFailure catch (failure) {
       if (mounted) setState(() => _failure = failure);
     } on Object catch (error) {
@@ -80,12 +89,44 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     }
   }
 
+  Future<void> _submit() async {
+    setState(() => _autovalidate = true);
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+
+    final auth = ref.read(authNotifierProvider.notifier);
+    final email = _email.text.trim();
+    final locale = _apiLocale;
+    await _run(() async {
+      if (_mode == _Mode.signIn) {
+        await auth.signIn(email: email, password: _password.text);
+      } else {
+        await auth.signUp(
+          fullName: _name.text.trim(),
+          email: email,
+          password: _password.text,
+          locale: locale,
+        );
+      }
+    });
+  }
+
+  /// Android: our button starts Google's account picker. A cancelled picker is not an error.
+  Future<void> _continueWithGoogle() => _run(() async {
+    final idToken = await ref.read(googleAuthClientProvider).signIn();
+    if (idToken != null) await _exchangeGoogleToken(idToken);
+  });
+
+  Future<void> _exchangeGoogleToken(String idToken) => ref
+      .read(authNotifierProvider.notifier)
+      .signInWithGoogle(idToken: idToken, locale: _apiLocale);
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final theme = Theme.of(context);
     final isSignUp = _mode == _Mode.signUp;
     final error = _failure ?? _unexpected;
+    final google = ref.watch(googleAuthClientProvider);
 
     return Scaffold(
       appBar: AppBar(actions: const [LanguageSwitch()]),
@@ -125,10 +166,19 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         ),
                       ),
                       const SizedBox(height: 20),
-                      const _GoogleButton(),
-                      const SizedBox(height: 16),
-                      const _OrDivider(),
-                      const SizedBox(height: 16),
+                      if (google.isEnabled) ...[
+                        if (google.supportsButtonTap)
+                          _GoogleButton(onPressed: _submitting ? null : _continueWithGoogle)
+                        else
+                          Center(
+                            child: google.webButton(
+                              locale: Localizations.localeOf(context).languageCode,
+                            ),
+                          ),
+                        const SizedBox(height: 16),
+                        const _OrDivider(),
+                        const SizedBox(height: 16),
+                      ],
                       if (error != null) ...[
                         _ErrorBanner(message: authErrorMessage(l10n, error)),
                         const SizedBox(height: 16),
@@ -281,30 +331,31 @@ class _LabeledField extends StatelessWidget {
   }
 }
 
-/// "Continue with Google" placeholder: present so the layout matches the design, disabled until
-/// Google sign-in ships (MAW-10).
+/// "Continue with Google" on Android, styled per Google's branding rules: white button, grey
+/// outline, the four-colour "G", and the localized label.
 class _GoogleButton extends StatelessWidget {
-  const _GoogleButton();
+  const _GoogleButton({required this.onPressed});
+
+  final VoidCallback? onPressed;
 
   @override
   Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    return Tooltip(
-      message: l10n.googleComingSoon,
-      child: OutlinedButton(
-        key: const Key('google-button'),
-        onPressed: null,
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const Text(
-              'G',
-              style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18, color: Color(0xFF4285F4)),
-            ),
-            const SizedBox(width: 8),
-            Text(l10n.continueWithGoogle),
-          ],
-        ),
+    return OutlinedButton(
+      key: const Key('google-button'),
+      onPressed: onPressed,
+      style: OutlinedButton.styleFrom(
+        backgroundColor: Colors.white,
+        foregroundColor: const Color(0xFF1F1F1F),
+        side: const BorderSide(color: Color(0xFF747775)),
+        minimumSize: const Size.fromHeight(48),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          const GoogleLogo(),
+          const SizedBox(width: 12),
+          Flexible(child: Text(context.l10n.continueWithGoogle, overflow: TextOverflow.ellipsis)),
+        ],
       ),
     );
   }

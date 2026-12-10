@@ -7,6 +7,7 @@ import 'package:mawid/core/l10n/l10n.dart';
 import 'package:mawid/core/l10n/locale_controller.dart';
 import 'package:mawid/core/storage/secure_store.dart';
 import 'package:mawid/features/auth/data/dio_auth_repository.dart';
+import 'package:mawid/features/auth/data/google_auth_client.dart';
 import 'package:mawid/features/auth/domain/session.dart';
 import 'package:mawid/features/auth/presentation/auth_notifier.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -19,6 +20,7 @@ Future<List<Override>> baseOverrides({
   Locale deviceLocale = const Locale('en'),
   Map<String, Object> preferences = const {},
   FakeAuthRepository? auth,
+  GoogleAuthClient? google,
   SecureStore? store,
 }) async {
   SharedPreferences.setMockInitialValues(preferences);
@@ -26,6 +28,8 @@ Future<List<Override>> baseOverrides({
   return [
     // Tests never touch the network or the real keystore.
     authRepositoryProvider.overrideWithValue(auth ?? FakeAuthRepository()),
+    // Google is never contacted: an enabled, tap-style (Android) fake unless a test says otherwise.
+    googleAuthClientProvider.overrideWithValue(google ?? FakeGoogleAuthClient()),
     secureStoreProvider.overrideWithValue(store ?? MemorySecureStore()),
     sharedPreferencesProvider.overrideWithValue(prefs),
     deviceLocalesProvider.overrideWithValue([deviceLocale]),
@@ -45,6 +49,7 @@ extension PumpApp on WidgetTester {
     List<Override> overrides = const [],
     UserRole? signInAs,
     FakeAuthRepository? auth,
+    GoogleAuthClient? google,
     MemorySecureStore? store,
     bool settle = true,
   }) async {
@@ -60,6 +65,7 @@ extension PumpApp on WidgetTester {
           deviceLocale: deviceLocale,
           preferences: preferences,
           auth: repository,
+          google: google,
           store: keystore,
         ),
         ...overrides,

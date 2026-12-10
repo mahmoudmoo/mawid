@@ -88,6 +88,31 @@ void main() {
     });
   });
 
+  group('google', () {
+    test('posts the ID token and locale in bearer mode and parses the session', () async {
+      final session = await repository.google(idToken: 'id-token', locale: 'ar');
+
+      expect(lastRequest().path, '/auth/google');
+      expect(lastRequest().data, {'idToken': 'id-token', 'locale': 'ar'});
+      expect(lastRequest().headers[clientHeader], mobileClient);
+      expect(session.accessToken, 'access-1');
+    });
+
+    for (final (status, wire, code) in [
+      (401, 'GOOGLE_TOKEN_INVALID', AppErrorCode.googleTokenInvalid),
+      (403, 'GOOGLE_EMAIL_UNVERIFIED', AppErrorCode.googleEmailUnverified),
+      (503, 'GOOGLE_SIGN_IN_DISABLED', AppErrorCode.googleSignInDisabled),
+    ]) {
+      test('maps $wire', () async {
+        reply = Reply(status, errorJson(wire));
+        await expectLater(
+          repository.google(idToken: 'x', locale: 'en'),
+          throwsA(isA<AppFailure>().having((f) => f.code, 'code', code)),
+        );
+      });
+    }
+  });
+
   group('refresh', () {
     test('sends the refresh token in the body', () async {
       final session = await repository.refresh('r-old');

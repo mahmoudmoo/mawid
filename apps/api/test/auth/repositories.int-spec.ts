@@ -1,3 +1,7 @@
+import {
+  AuthIdentityRepository,
+  IdentityConflictError,
+} from '../../src/auth/auth-identity.repository';
 import { RefreshTokenRepository } from '../../src/auth/refresh-token.repository';
 import { RateLimitRepository } from '../../src/common/throttler/rate-limit.repository';
 import { EmailTakenError, UsersRepository } from '../../src/users/users.repository';
@@ -45,6 +49,56 @@ describe('auth repositories (integration)', () => {
       await expect(users.updateProfile('missing', { locale: 'en' })).resolves.toBeNull();
       const untouched = await db.prisma.user.findUniqueOrThrow({ where: { id: other.id } });
       expect(untouched.phone).toBe('+201000000000');
+    });
+  });
+
+  describe('AuthIdentityRepository', () => {
+    const google = { fullName: 'Nour', email: 'nour@gmail.example', locale: 'en' as const };
+
+    it('creates a password-less patient with its Google identity in one write', async () => {
+      const identities = new AuthIdentityRepository(prisma());
+
+      const user = await identities.createGooglePatient({ ...google, subject: 'sub-1' });
+
+      expect(user).toMatchObject({ role: 'PATIENT', clinicId: null, passwordHash: null });
+      await expect(identities.findUserByGoogleSubject('sub-1')).resolves.toMatchObject({
+        id: user.id,
+      });
+      await expect(identities.hasGoogleIdentity(user.id)).resolves.toBe(true);
+      await expect(identities.findUserByGoogleSubject('unknown')).resolves.toBeNull();
+    });
+
+    it('maps a duplicate email or sub to IdentityConflictError and writes nothing', async () => {
+      const identities = new AuthIdentityRepository(prisma());
+      await identities.createGooglePatient({ ...google, subject: 'sub-1' });
+
+      await expect(
+        identities.createGooglePatient({ ...google, subject: 'sub-2' }),
+      ).rejects.toBeInstanceOf(IdentityConflictError);
+      await expect(
+        identities.createGooglePatient({
+          ...google,
+          email: 'other@gmail.example',
+          subject: 'sub-1',
+        }),
+      ).rejects.toBeInstanceOf(IdentityConflictError);
+      expect(await db.prisma.user.count()).toBe(1);
+    });
+
+    it('links a Google account to an existing user once', async () => {
+      const identities = new AuthIdentityRepository(prisma());
+      const user = await createUser(db.prisma);
+      const other = await createUser(db.prisma);
+
+      await expect(identities.hasGoogleIdentity(user.id)).resolves.toBe(false);
+      await identities.linkGoogle(user.id, 'sub-9');
+
+      await expect(identities.findUserByGoogleSubject('sub-9')).resolves.toMatchObject({
+        id: user.id,
+      });
+      await expect(identities.linkGoogle(other.id, 'sub-9')).rejects.toBeInstanceOf(
+        IdentityConflictError,
+      );
     });
   });
 

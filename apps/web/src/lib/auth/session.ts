@@ -3,7 +3,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { apiFetch, ApiRequestError } from '@/lib/api/client';
-import { MeSchema, WebSessionSchema, type LoginInput, type Me } from '@mawid/shared';
+import {
+  MeSchema,
+  WebSessionSchema,
+  type GoogleSignInInput,
+  type LoginInput,
+  type Me,
+} from '@mawid/shared';
 
 export const ME_KEY = ['me'] as const;
 
@@ -33,6 +39,20 @@ export function useLogin() {
     mutationFn: async (input: LoginInput): Promise<Me> =>
       WebSessionSchema.parse(
         await apiFetch<unknown>('/auth/login', { method: 'POST', body: input }),
+      ).user,
+    onSuccess: (user) => {
+      queryClient.setQueryData(ME_KEY, user);
+    },
+  });
+}
+
+/** `POST /auth/google` in cookie mode: the API verifies the Google ID token and sets the session. */
+export function useGoogleLogin() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: GoogleSignInInput): Promise<Me> =>
+      WebSessionSchema.parse(
+        await apiFetch<unknown>('/auth/google', { method: 'POST', body: input }),
       ).user,
     onSuccess: (user) => {
       queryClient.setQueryData(ME_KEY, user);

@@ -5,6 +5,7 @@ import 'package:mawid/core/network/app_failure.dart';
 import 'package:mawid/core/network/auth_interceptor.dart';
 import 'package:mawid/core/storage/secure_store.dart';
 import 'package:mawid/features/auth/data/dio_auth_repository.dart';
+import 'package:mawid/features/auth/data/google_auth_client.dart';
 import 'package:mawid/features/auth/domain/session.dart';
 
 /// Keystore key of the refresh token — the only credential that is persisted.
@@ -64,11 +65,18 @@ class AuthNotifier extends AsyncNotifier<Session?> implements TokenAuthority {
     );
   }
 
+  /// Exchanges a Google ID token for a Mawid session (the API verifies the token).
+  Future<void> signInWithGoogle({required String idToken, required String locale}) async {
+    await _adopt(await ref.read(authRepositoryProvider).google(idToken: idToken, locale: locale));
+  }
+
   /// Signs out locally first (instant UI), then revokes the refresh token server-side on a
   /// best-effort basis: a failed revoke must never trap the user in a session they left.
+  /// Google's account choice is forgotten too, so a shared phone shows the picker again.
   Future<void> signOut() async {
     final session = state.valueOrNull;
     await _endSession();
+    unawaited(ref.read(googleAuthClientProvider).signOut());
     if (session == null) return;
     try {
       await ref.read(authRepositoryProvider).logout(session.refreshToken);

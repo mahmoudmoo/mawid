@@ -56,3 +56,11 @@ export function mapPrismaError(error: unknown): unknown {
   }
   return error;
 }
+
+/** True for a unique-constraint violation, however the driver adapter reports it. */
+export function isUniqueViolation(error: unknown): boolean {
+  return (
+    error instanceof Prisma.PrismaClientKnownRequestError &&
+    (error.code === 'P2002' || postgresErrorCode(error) === PG_UNIQUE_VIOLATION)
+  );
+}
