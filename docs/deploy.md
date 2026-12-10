@@ -86,16 +86,20 @@ default.
 
 ### Vercel — `mawid-api` (Production; mark secrets _Sensitive_)
 
-| Variable       | Value / notes                                                                                                                                                                                                                                                                                          |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `NODE_ENV`     | `production`                                                                                                                                                                                                                                                                                           |
-| `LOG_LEVEL`    | `info`                                                                                                                                                                                                                                                                                                 |
-| `DATABASE_URL` | **Secret.** Neon **pooled** connection string (`…-pooler….neon.tech/…?sslmode=require`). The app never uses the direct URL.                                                                                                                                                                            |
-| `CORS_ORIGINS` | `https://mawid-web-seven.vercel.app,https://mawid-mobile.vercel.app` — the dashboard and the Flutter web app. Exact origins only; broad patterns such as `https://*.vercel.app` are rejected at boot.                                                                                                  |
-| `CRON_SECRET`  | **Secret**, ≥ 16 chars. Vercel Cron sends it as `Authorization: Bearer …` to `GET /internal/cron/daily` (03:00 UTC). Generate: `node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"`. Unset: that route answers 401 to everyone (fail closed) and the daily job never runs. |
-| `APP_VERSION`  | **Not set in the dashboard.** The workflow passes the commit SHA per deployment (`--env`); a Git-built deployment would fall back to Vercel's `VERCEL_GIT_COMMIT_SHA`; locally it is the package version.                                                                                              |
+| Variable                     | Value / notes                                                                                                                                                                                                                                                                                          |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `NODE_ENV`                   | `production`                                                                                                                                                                                                                                                                                           |
+| `LOG_LEVEL`                  | `info`                                                                                                                                                                                                                                                                                                 |
+| `DATABASE_URL`               | **Secret.** Neon **pooled** connection string (`…-pooler….neon.tech/…?sslmode=require`). The app never uses the direct URL.                                                                                                                                                                            |
+| `CORS_ORIGINS`               | `https://mawid-web-seven.vercel.app,https://mawid-mobile.vercel.app` — the dashboard and the Flutter web app. Exact origins only; broad patterns such as `https://*.vercel.app` are rejected at boot.                                                                                                  |
+| `CRON_SECRET`                | **Secret**, ≥ 16 chars. Vercel Cron sends it as `Authorization: Bearer …` to `GET /internal/cron/daily` (03:00 UTC). Generate: `node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"`. Unset: that route answers 401 to everyone (fail closed) and the daily job never runs. |
+| `JWT_ACCESS_SECRET`          | **Secret, required** (the API refuses to boot without it), ≥ 32 chars; the `.env.example` placeholder is refused in production. Signs the 15-minute access tokens. Generate: `node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"`.                                         |
+| `JWT_ACCESS_SECRET_PREVIOUS` | Optional. Only during a rotation (see below).                                                                                                                                                                                                                                                          |
+| `AUTH_RATE_LIMIT`            | Not set: defaults to 5 signup/login attempts per minute per IP; production refuses anything higher.                                                                                                                                                                                                    |
+| `AUTH_COOKIE_PATH_PREFIX`    | Not set: defaults to `/api`, the dashboard's proxy prefix, which the refresh cookie's path must include.                                                                                                                                                                                               |
+| `APP_VERSION`                | **Not set in the dashboard.** The workflow passes the commit SHA per deployment (`--env`); a Git-built deployment would fall back to Vercel's `VERCEL_GIT_COMMIT_SHA`; locally it is the package version.                                                                                              |
 
-Later issues add their variables (`JWT_*` with auth in MAW-7, Google client ids, the AI provider key); each one
+Later issues add their variables (Google client ids, the AI provider key); each one
 documents its variable here when it lands. `VERCEL=1` is set by Vercel and makes the API trust
 `X-Forwarded-For` (Vercel's edge overwrites it). `API_PORT` is ignored on Vercel (the runtime owns the
 socket).
@@ -192,6 +196,10 @@ on `main`.
    prove it works, then delete the old token.
 3. **`CRON_SECRET`:** generate a new value, replace it in Vercel `mawid-api`, redeploy. Vercel Cron picks
    up the new value automatically; nothing else stores it.
+4. **`JWT_ACCESS_SECRET`:** copy the current value to `JWT_ACCESS_SECRET_PREVIOUS`, set a new
+   `JWT_ACCESS_SECRET`, redeploy. Access tokens signed with the old key keep working for their last
+   ≤ 15 minutes; after that, delete `JWT_ACCESS_SECRET_PREVIOUS` and redeploy. If the old key leaked,
+   skip the grace period (everyone refreshes once; refresh tokens are not JWTs and stay valid).
 
 If a secret leaked into Git history: rotate it first, then clean history; gitleaks in CI blocks new leaks.
 

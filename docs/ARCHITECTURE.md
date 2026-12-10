@@ -12,12 +12,13 @@ flowchart LR
     App -->|"Bearer access token"| API
     Web -->|"/api/* rewrite, cookies"| API
     subgraph API [NestJS API]
+        Auth[auth + me]
         Health[health]
     end
     API --> PG[(PostgreSQL 16<br/>btree_gist)]
 ```
 
-Planned: auth (email + Google), clinics and doctors, availability engine, bookings with an exclusion
+Planned: Google sign-in, clinics and doctors, availability engine, bookings with an exclusion
 constraint, the AI agent (Gemini function calling behind an `LlmProvider`, pending actions confirmed by
 the patient), the dashboard's calendar and conversation audit.
 
@@ -39,8 +40,68 @@ the patient), the dashboard's calendar and conversation audit.
 - **Errors:** one envelope `{ error: { code, message, requestId, details? } }` (`AllExceptionsFilter`);
   no stack traces or internals leave the server.
 - **Logging:** pino JSON logs with a request id per request; credentials and PII redacted.
-- **HTTP hardening:** Helmet, strict CORS allow-list.
+- **HTTP hardening:** Helmet, strict CORS allow-list, per-IP rate limits on signup and login.
+- **Auth:** every route is private unless marked `@Public()`; see [Authentication](#authentication).
 - **Health:** `GET /health` (liveness + build version), `GET /health/ready` (database reachable, else 503).
+
+## Authentication
+
+Email + password accounts (Google sign-in follows in a later issue). One API serves two kinds of
+client, so a session can travel in two ways; the `X-Client` header picks one
+([ADR 0003](adr/0003-cookie-sessions-for-web-bearer-for-mobile.md)).
+
+|                                 | Web mode (dashboard, default)                                                             | Mobile mode (`X-Client: mobile`)                                     |
+| ------------------------------- | ----------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| Signup / login / refresh answer | `{ user }` + `Set-Cookie`                                                                 | `{ user, accessToken, refreshToken, expiresIn }`, never a cookie     |
+| Access token sent as            | `access_token` cookie (`HttpOnly`, `SameSite=Lax`, `Path=/`, `Secure` in production)      | `Authorization: Bearer …`                                            |
+| Refresh token sent as           | `refresh_token` cookie (`HttpOnly`, `SameSite=Strict`, `Path=/api/auth`)                  | `{ refreshToken }` in the body of `/auth/refresh` and `/auth/logout` |
+| CSRF defense                    | `SameSite` + `OriginGuard`: POST/PATCH/PUT/DELETE need an allowed `Origin` (or `Referer`) | none needed: no ambient credentials, cookies are ignored             |
+| Client storage                  | browser cookie jar (no tokens in JS)                                                      | `flutter_secure_storage` (session storage on Flutter web)            |
+
+The dashboard calls the API through its own `/api/*` rewrite, so cookies stay first-party; the
+refresh cookie's path therefore includes the `/api` prefix (`AUTH_COOKIE_PATH_PREFIX`). A
+non-secret `has_session` cookie tells the dashboard's middleware that a refresh cookie exists.
+
+```mermaid
+sequenceDiagram
+    participant C as Client
+    participant A as API
+    participant DB as Postgres
+    C->>A: POST /auth/login {email, password}
+    A->>DB: user by email · argon2id verify (dummy verify for unknown emails)
+    A->>DB: RefreshToken {sha256(token), familyId: new}
+    A-->>C: access JWT (15 min) + refresh token (30 days)
+    C->>A: POST /auth/refresh (token)
+    A->>DB: revoke old, insert new (same family) in one transaction
+    A-->>C: new pair
+    C->>A: POST /auth/refresh (the OLD token again)
+    A->>DB: revoke every live token of that family
+    A-->>C: 401 SESSION_EXPIRED
+```
+
+- **Tokens:** access = JWT HS256 `{ sub, role, cid }`, 15 min, algorithm pinned on verify,
+  `JWT_ACCESS_SECRET_PREVIOUS` accepted during a rotation. Refresh = 32 random bytes, only its SHA-256
+  stored, rotated on every use with a compare-and-set, so two concurrent uses cannot both win.
+- **Reuse detection:** a rotated token presented again means it was copied; its whole family (that one
+  login) is revoked. Other devices keep their own families.
+- **Guards (global, in order):** `OriginGuard` (CSRF, web mode) → `JwtAuthGuard` (`@Public()` opt-out)
+  → `RolesGuard` (`@Roles(...)`; doctors/admins without a clinic are refused).
+- **Scoping:** `@CurrentUser()` gives `{ userId, role, clinicId }` from the token; admin/doctor routes
+  take `@CurrentClinicId()`, never a clinic id from the request.
+- **Signup** always creates a `PATIENT`; there is no role field (unknown keys are stripped).
+- **Rate limit:** signup and login, 5/min/IP (`@nestjs/throttler`) with counters in Postgres
+  (`RateLimitBucket`) because serverless instances share no memory. Bucket keys are hashes, not IPs.
+- **Logs:** failed logins log a masked email (`y***@mawid.example`); tokens, cookies and passwords are
+  redacted by pino.
+
+| Endpoint             | Success                                                                 | Errors                                                     |
+| -------------------- | ----------------------------------------------------------------------- | ---------------------------------------------------------- |
+| `POST /auth/signup`  | 201                                                                     | 400 `VALIDATION_ERROR`, 403 origin, 409 `EMAIL_TAKEN`, 429 |
+| `POST /auth/login`   | 200                                                                     | 400, 401 `INVALID_CREDENTIALS`, 403 origin, 429            |
+| `POST /auth/refresh` | 200                                                                     | 400, 401 `SESSION_EXPIRED`                                 |
+| `POST /auth/logout`  | 204                                                                     | —                                                          |
+| `GET /me`            | 200 `{ id, fullName, email, phone, role, clinicId, doctorId?, locale }` | 401                                                        |
+| `PATCH /me`          | 200                                                                     | 400, 401                                                   |
 
 ## Data model
 
