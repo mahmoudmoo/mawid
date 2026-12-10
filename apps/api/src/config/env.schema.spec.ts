@@ -17,6 +17,7 @@ describe('validateEnv', () => {
       LOG_LEVEL: 'warn',
       DATABASE_URL: 'postgresql://user:pass@localhost:5432/mawid',
       APP_VERSION: undefined,
+      CRON_SECRET: undefined,
       TRUST_PROXY: false,
     });
   });
@@ -49,6 +50,21 @@ describe('validateEnv', () => {
 
     it.each(['', 'has spaces', '<script>', 'x'.repeat(65)])('rejects %j', (value) => {
       expect(() => validateEnv({ ...validEnv, APP_VERSION: value })).toThrow(/APP_VERSION/);
+    });
+  });
+
+  describe('CRON_SECRET', () => {
+    it('is optional (the cron route then fails closed)', () => {
+      expect(validateEnv(validEnv).CRON_SECRET).toBeUndefined();
+    });
+
+    it('rejects a secret shorter than 16 characters', () => {
+      expect(() => validateEnv({ ...validEnv, CRON_SECRET: 'short' })).toThrow(/CRON_SECRET/);
+    });
+
+    it('accepts a long enough secret', () => {
+      const secret = 'c'.repeat(32);
+      expect(validateEnv({ ...validEnv, CRON_SECRET: secret }).CRON_SECRET).toBe(secret);
     });
   });
 

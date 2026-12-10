@@ -7,6 +7,7 @@ import { buildPinoParams } from './common/logging/pino.config';
 import { ZodValidationPipe } from './common/pipes/zod-validation.pipe';
 import { AppConfigService } from './config/app-config.service';
 import { AppConfigModule } from './config/config.module';
+import { CronModule } from './cron/cron.module';
 import { DatabaseModule } from './database/database.module';
 import { HealthModule } from './health/health.module';
 
@@ -20,6 +21,7 @@ import { HealthModule } from './health/health.module';
     }),
     DatabaseModule,
     HealthModule,
+    CronModule,
   ],
   providers: [
     { provide: APP_PIPE, useClass: ZodValidationPipe },

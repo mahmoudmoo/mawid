@@ -13,7 +13,7 @@ const BuildId = z
 /**
  * Every environment variable the API reads. Validated once at boot so a
  * misconfigured deploy crashes immediately instead of failing on first use.
- * Later issues add their own variables here (auth secrets, AI provider, cron secret).
+ * Later issues add their own variables here (auth secrets, AI provider).
  */
 export const EnvSchema = z
   .object({
@@ -47,6 +47,10 @@ export const EnvSchema = z
     // Set to "1" by the Vercel runtime. Vercel's edge overwrites X-Forwarded-For with the real
     // client IP, so only there is it safe to trust that header for per-IP rate limits.
     VERCEL: z.string().optional(),
+    // Shared secret Vercel Cron sends as "Authorization: Bearer <CRON_SECRET>" to
+    // /internal/cron/daily. Optional so a missing value never takes the whole API down; the cron
+    // route then refuses every caller (fail closed, see CronSecretGuard).
+    CRON_SECRET: z.string().min(16, { error: 'must be at least 16 characters' }).optional(),
   })
   .transform(({ APP_VERSION, VERCEL_GIT_COMMIT_SHA, VERCEL, ...env }) => ({
     ...env,
