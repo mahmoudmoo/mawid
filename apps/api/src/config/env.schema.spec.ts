@@ -1,4 +1,6 @@
-import { EnvSchema, validateEnv } from './env.schema';
+import { EnvSchema, EXAMPLE_JWT_SECRET, validateEnv } from './env.schema';
+
+const TEST_SECRET = 's'.repeat(32);
 
 const validEnv = {
   NODE_ENV: 'production',
@@ -6,6 +8,7 @@ const validEnv = {
   CORS_ORIGINS: 'http://localhost:3000, https://app.mawid.test',
   LOG_LEVEL: 'warn',
   DATABASE_URL: 'postgresql://user:pass@localhost:5432/mawid',
+  JWT_ACCESS_SECRET: TEST_SECRET,
 };
 
 describe('validateEnv', () => {
@@ -18,6 +21,10 @@ describe('validateEnv', () => {
       DATABASE_URL: 'postgresql://user:pass@localhost:5432/mawid',
       APP_VERSION: undefined,
       CRON_SECRET: undefined,
+      JWT_ACCESS_SECRET: TEST_SECRET,
+      JWT_ACCESS_SECRET_PREVIOUS: undefined,
+      AUTH_RATE_LIMIT: 5,
+      AUTH_COOKIE_PATH_PREFIX: '/api',
       TRUST_PROXY: false,
     });
   });
@@ -26,6 +33,7 @@ describe('validateEnv', () => {
     const env = validateEnv({
       CORS_ORIGINS: 'http://localhost:3000',
       DATABASE_URL: 'postgres://localhost/mawid',
+      JWT_ACCESS_SECRET: TEST_SECRET,
     });
 
     expect(env).toMatchObject({ NODE_ENV: 'development', API_PORT: 4000, LOG_LEVEL: 'info' });
@@ -109,6 +117,58 @@ describe('validateEnv', () => {
     ['NODE_ENV', { NODE_ENV: 'staging' }],
   ])('rejects an invalid %s', (name, override) => {
     expect(() => validateEnv({ ...validEnv, ...override })).toThrow(name);
+  });
+
+  describe('auth', () => {
+    it('requires JWT_ACCESS_SECRET with at least 32 characters', () => {
+      expect(() => validateEnv({ ...validEnv, JWT_ACCESS_SECRET: undefined })).toThrow(
+        /JWT_ACCESS_SECRET/,
+      );
+      expect(() => validateEnv({ ...validEnv, JWT_ACCESS_SECRET: 'x'.repeat(31) })).toThrow(
+        /JWT_ACCESS_SECRET: must be at least 32 characters/,
+      );
+    });
+
+    it('accepts an optional previous secret for rotation, with the same rules', () => {
+      expect(() => validateEnv({ ...validEnv, JWT_ACCESS_SECRET_PREVIOUS: 'short' })).toThrow(
+        /JWT_ACCESS_SECRET_PREVIOUS/,
+      );
+      expect(
+        validateEnv({ ...validEnv, JWT_ACCESS_SECRET_PREVIOUS: 'y'.repeat(32) })
+          .JWT_ACCESS_SECRET_PREVIOUS,
+      ).toBe('y'.repeat(32));
+    });
+
+    it('refuses the .env.example placeholder in production only', () => {
+      expect(() => validateEnv({ ...validEnv, JWT_ACCESS_SECRET: EXAMPLE_JWT_SECRET })).toThrow(
+        /JWT_ACCESS_SECRET: is the public .env.example placeholder/,
+      );
+      expect(
+        validateEnv({ ...validEnv, NODE_ENV: 'development', JWT_ACCESS_SECRET: EXAMPLE_JWT_SECRET })
+          .JWT_ACCESS_SECRET,
+      ).toBe(EXAMPLE_JWT_SECRET);
+    });
+
+    it('caps AUTH_RATE_LIMIT at 5 in production, but lets test harnesses raise it', () => {
+      expect(() => validateEnv({ ...validEnv, AUTH_RATE_LIMIT: '6' })).toThrow(
+        /AUTH_RATE_LIMIT: must be at most 5/,
+      );
+      expect(
+        validateEnv({ ...validEnv, NODE_ENV: 'test', AUTH_RATE_LIMIT: '50' }).AUTH_RATE_LIMIT,
+      ).toBe(50);
+    });
+
+    it.each(['', '/api', '/api/v1'])('accepts the cookie path prefix %j', (prefix) => {
+      expect(
+        validateEnv({ ...validEnv, AUTH_COOKIE_PATH_PREFIX: prefix }).AUTH_COOKIE_PATH_PREFIX,
+      ).toBe(prefix);
+    });
+
+    it.each(['api', '/api/', '/A PI'])('rejects the cookie path prefix %j', (prefix) => {
+      expect(() => validateEnv({ ...validEnv, AUTH_COOKIE_PATH_PREFIX: prefix })).toThrow(
+        /AUTH_COOKIE_PATH_PREFIX/,
+      );
+    });
   });
 
   it('exposes the schema for reuse', () => {

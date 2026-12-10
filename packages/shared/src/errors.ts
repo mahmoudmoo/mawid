@@ -12,6 +12,12 @@ export const ErrorCode = {
   CONFLICT: 'CONFLICT',
   /** 409: the doctor already has a confirmed booking overlapping the requested time. */
   SLOT_TAKEN: 'SLOT_TAKEN',
+  /** 409: signup with an email that already has an account. */
+  EMAIL_TAKEN: 'EMAIL_TAKEN',
+  /** 401: wrong email or password — deliberately the same for both (no account enumeration). */
+  INVALID_CREDENTIALS: 'INVALID_CREDENTIALS',
+  /** 401: the refresh token is missing, unknown, expired, revoked or reused; sign in again. */
+  SESSION_EXPIRED: 'SESSION_EXPIRED',
   RATE_LIMITED: 'RATE_LIMITED',
   BAD_REQUEST: 'BAD_REQUEST',
   INTERNAL_ERROR: 'INTERNAL_ERROR',

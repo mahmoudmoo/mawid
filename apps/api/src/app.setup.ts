@@ -1,4 +1,5 @@
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
 import { Logger } from 'nestjs-pino';
 
@@ -41,6 +42,9 @@ export function configureApp(app: INestApplication): void {
     credentials: true,
   });
 
+  // Web-mode session tokens arrive as HttpOnly cookies (see auth/auth-cookies.ts).
+  app.use(cookieParser());
+
   app.enableShutdownHooks();
 
   // API docs for developers only: production does not advertise its surface.
@@ -49,7 +53,11 @@ export function configureApp(app: INestApplication): void {
       app,
       new DocumentBuilder()
         .setTitle('Mawid API')
-        .setDescription('Clinic booking API: doctors, availability, bookings and the AI agent.')
+        .setDescription(
+          'Clinic booking API: doctors, availability, bookings and the AI agent. Browsers get ' +
+            'HttpOnly session cookies; send `X-Client: mobile` for bearer tokens instead.',
+        )
+        .addBearerAuth()
         .build(),
     );
     SwaggerModule.setup('docs', app, document);
