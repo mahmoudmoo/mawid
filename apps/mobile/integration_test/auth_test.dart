@@ -3,9 +3,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
 import 'package:mawid/l10n/gen/app_localizations.dart';
 
-import '../test/helpers/memory_secure_store.dart';
 import 'robots/login_robot.dart';
 import 'robots/shell_robot.dart';
+import 'support/memory_secure_store.dart';
 import 'support/test_app.dart';
 
 /// Seeded doctor account (`apps/api/prisma/seed/demo-data.ts`). The password is whatever the

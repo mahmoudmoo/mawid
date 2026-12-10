@@ -8,7 +8,7 @@ import 'package:mawid/core/l10n/locale_controller.dart';
 import 'package:mawid/core/storage/secure_store.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../../test/helpers/memory_secure_store.dart';
+import 'memory_secure_store.dart';
 
 /// Launches the real [MawidApp] for a journey. Everything is real (router, theme, Dio talking to
 /// the API at `API_URL`) except three things a test must control: the device language, the
