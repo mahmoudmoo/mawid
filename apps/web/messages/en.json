@@ -31,14 +31,15 @@
       "title": "Clinic dashboard",
       "subtitle": "Sign in to manage doctors, bookings and the assistant.",
       "google": "Continue with Google",
-      "googleSoon": "Available soon",
       "or": "or",
       "email": "Email",
       "emailPlaceholder": "admin@smilecare.example",
       "password": "Password",
       "submit": "Sign in",
       "submitting": "Signing in…",
-      "adminsOnly": "Only clinic admins can open the dashboard. Doctors and patients use the mobile app."
+      "adminsOnly": "Only clinic admins can open the dashboard. Doctors and patients use the mobile app.",
+      "googleUnavailable": "Google sign-in could not load. Use your email and password instead.",
+      "googleSigningIn": "Signing in with Google…"
     },
     "errors": {
       "emailInvalid": "Enter a valid email address.",
@@ -46,7 +47,10 @@
       "passwordTooLong": "That password is too long.",
       "INVALID_CREDENTIALS": "Wrong email or password.",
       "RATE_LIMITED": "Too many attempts. Wait a minute and try again.",
-      "generic": "Something went wrong. Please try again."
+      "generic": "Something went wrong. Please try again.",
+      "GOOGLE_TOKEN_INVALID": "Google sign-in failed. Please try again.",
+      "GOOGLE_EMAIL_UNVERIFIED": "Your Google account email is not verified yet. Verify it with Google, then try again.",
+      "GOOGLE_SIGN_IN_DISABLED": "Google sign-in is not available right now. Use your email and password instead."
     },
     "notAdmin": {
       "title": "This dashboard is for clinic admins",

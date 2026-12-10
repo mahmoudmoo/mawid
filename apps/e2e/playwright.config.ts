@@ -1,6 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
 import { E2E } from './src/env';
+import { E2E_GOOGLE_CLIENT_ID } from './src/support/fake-google';
 
 import type { Options } from './src/fixtures';
 
@@ -53,6 +54,8 @@ export default defineConfig<Options>({
         AI_PROVIDER: 'fake',
         // Many journeys sign in from one IP within a minute; the production limit (5/min) would 429 them.
         AUTH_RATE_LIMIT: '1000',
+        // Test-only Google verifier: the API refuses it unless NODE_ENV=test (env.schema.ts).
+        GOOGLE_TOKEN_VERIFIER: 'fake',
       },
     },
     {
@@ -63,7 +66,12 @@ export default defineConfig<Options>({
       url: `${E2E.webUrl}/en`,
       reuseExistingServer: false,
       timeout: 240_000,
-      env: { AI_PROVIDER: 'fake', NEXT_PUBLIC_API_URL: E2E.apiUrl },
+      env: {
+        AI_PROVIDER: 'fake',
+        NEXT_PUBLIC_API_URL: E2E.apiUrl,
+        // Shows the Google button; the GIS script itself is stubbed per page (src/support/fake-google.ts).
+        NEXT_PUBLIC_GOOGLE_CLIENT_ID: E2E_GOOGLE_CLIENT_ID,
+      },
     },
   ],
 });
