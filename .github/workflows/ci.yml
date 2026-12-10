@@ -222,8 +222,12 @@ jobs:
       - uses: ./.github/actions/setup-workspace
         with:
           turbo-cache-key: build
-      # Production builds of shared, api and web.
+      # Production builds of shared, api (plus its Vercel function bundle) and web.
       - run: pnpm build
+      # Boots the API's Vercel function bundle with require(esm) switched off, as the Vercel
+      # launcher does (ADR 0002), so a bundle that would crash in production fails here instead.
+      - name: API function smoke test
+        run: pnpm --filter @mawid/api smoke:function
       - uses: ./.github/actions/setup-flutter
       - name: Flutter web build
         run: pnpm mobile:build:web

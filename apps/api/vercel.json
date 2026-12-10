@@ -1,0 +1,15 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "cd ../.. && pnpm turbo run build --filter=@mawid/api",
+  "outputDirectory": "dist/function",
+  "regions": ["fra1"],
+  "git": {
+    "deploymentEnabled": false
+  },
+  "crons": [
+    {
+      "path": "/internal/cron/daily",
+      "schedule": "0 3 * * *"
+    }
+  ]
+}
