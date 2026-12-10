@@ -12,4 +12,9 @@ abstract final class Env {
     'DASHBOARD_URL',
     defaultValue: 'https://mawid-web-seven.vercel.app',
   );
+
+  /// OAuth **web** client id (a public identifier, not a secret). Empty disables Google
+  /// sign-in and hides its button. On Android it is the `serverClientId`: the audience of the
+  /// ID token the API verifies.
+  static const String googleWebClientId = String.fromEnvironment('GOOGLE_WEB_CLIENT_ID');
 }

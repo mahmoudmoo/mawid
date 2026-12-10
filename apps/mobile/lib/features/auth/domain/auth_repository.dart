@@ -13,6 +13,10 @@ abstract interface class AuthRepository {
     required String locale,
   });
 
+  /// `POST /auth/google`: the API verifies the Google [idToken], then signs in, links or creates
+  /// a patient. Throws `googleTokenInvalid`, `googleEmailUnverified` or `googleSignInDisabled`.
+  Future<Session> google({required String idToken, required String locale});
+
   /// `POST /auth/refresh`: rotates the refresh token. The old one is dead after this call.
   Future<Session> refresh(String refreshToken);
 

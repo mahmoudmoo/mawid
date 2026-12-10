@@ -105,11 +105,7 @@
   },
   "continueWithGoogle": "Continue with Google",
   "@continueWithGoogle": {
-    "description": "Google button (disabled until Google sign-in ships)."
-  },
-  "googleComingSoon": "Google sign-in is coming soon",
-  "@googleComingSoon": {
-    "description": "Tooltip of the disabled Google button."
+    "description": "Google sign-in button label (Android; on the web Google renders its own label)."
   },
   "authOr": "or",
   "@authOr": {
@@ -190,6 +186,18 @@
   "errorRateLimited": "Too many attempts. Wait a minute and try again.",
   "@errorRateLimited": {
     "description": "Rate limited by the API."
+  },
+  "errorGoogleFailed": "Google sign-in didn't work. Please try again.",
+  "@errorGoogleFailed": {
+    "description": "Google sign-in failed on the device or the API rejected the token."
+  },
+  "errorGoogleEmailUnverified": "Your Google account email isn't verified yet. Verify it with Google, then try again.",
+  "@errorGoogleEmailUnverified": {
+    "description": "API refused a Google account whose email Google has not verified."
+  },
+  "errorGoogleDisabled": "Google sign-in isn't available right now. Use your email and password.",
+  "@errorGoogleDisabled": {
+    "description": "The API has Google sign-in turned off."
   },
   "accountMenuLabel": "Account menu",
   "@accountMenuLabel": {

@@ -225,17 +225,11 @@ abstract class AppLocalizations {
   /// **'Create your account and book your doctor in seconds.'**
   String get authSubtitleSignUp;
 
-  /// Google button (disabled until Google sign-in ships).
+  /// Google sign-in button label (Android; on the web Google renders its own label).
   ///
   /// In en, this message translates to:
   /// **'Continue with Google'**
   String get continueWithGoogle;
-
-  /// Tooltip of the disabled Google button.
-  ///
-  /// In en, this message translates to:
-  /// **'Google sign-in is coming soon'**
-  String get googleComingSoon;
 
   /// Divider between Google and email sign-in.
   ///
@@ -356,6 +350,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Too many attempts. Wait a minute and try again.'**
   String get errorRateLimited;
+
+  /// Google sign-in failed on the device or the API rejected the token.
+  ///
+  /// In en, this message translates to:
+  /// **'Google sign-in didn\'t work. Please try again.'**
+  String get errorGoogleFailed;
+
+  /// API refused a Google account whose email Google has not verified.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Google account email isn\'t verified yet. Verify it with Google, then try again.'**
+  String get errorGoogleEmailUnverified;
+
+  /// The API has Google sign-in turned off.
+  ///
+  /// In en, this message translates to:
+  /// **'Google sign-in isn\'t available right now. Use your email and password.'**
+  String get errorGoogleDisabled;
 
   /// Screen-reader label of the avatar menu.
   ///

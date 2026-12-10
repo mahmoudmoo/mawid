@@ -9,6 +9,9 @@ String authErrorMessage(AppLocalizations l10n, Object error) {
     AppErrorCode.invalidCredentials => l10n.errorInvalidCredentials,
     AppErrorCode.emailTaken => l10n.errorEmailTaken,
     AppErrorCode.rateLimited => l10n.errorRateLimited,
+    AppErrorCode.googleTokenInvalid || AppErrorCode.googleUnavailable => l10n.errorGoogleFailed,
+    AppErrorCode.googleEmailUnverified => l10n.errorGoogleEmailUnverified,
+    AppErrorCode.googleSignInDisabled => l10n.errorGoogleDisabled,
     AppErrorCode.network => l10n.errorNetwork,
     _ => l10n.errorGeneric,
   };

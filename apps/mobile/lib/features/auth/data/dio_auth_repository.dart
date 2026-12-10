@@ -39,6 +39,13 @@ class DioAuthRepository implements AuthRepository {
   );
 
   @override
+  Future<Session> google({required String idToken, required String locale}) => guardRequest(
+    () async => Session.fromJson(
+      (await _dio.post<Object?>('/auth/google', data: {'idToken': idToken, 'locale': locale})).data,
+    ),
+  );
+
+  @override
   Future<Session> refresh(String refreshToken) => guardRequest(
     () async => Session.fromJson(
       (await _dio.post<Object?>('/auth/refresh', data: {'refreshToken': refreshToken})).data,

@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mawid/core/network/app_failure.dart';
 import 'package:mawid/core/storage/secure_store.dart';
 import 'package:mawid/features/auth/data/dio_auth_repository.dart';
+import 'package:mawid/features/auth/data/google_auth_client.dart';
 import 'package:mawid/features/auth/domain/session.dart';
 import 'package:mawid/features/auth/presentation/auth_notifier.dart';
 
@@ -16,12 +17,14 @@ class _ThrowingStore extends MemorySecureStore {
 void main() {
   late FakeAuthRepository repository;
   late MemorySecureStore store;
+  late FakeGoogleAuthClient google;
 
   ProviderContainer containerWith({SecureStore? secureStore}) {
     final container = ProviderContainer(
       overrides: [
         authRepositoryProvider.overrideWithValue(repository),
         secureStoreProvider.overrideWithValue(secureStore ?? store),
+        googleAuthClientProvider.overrideWithValue(google),
       ],
     );
     addTearDown(container.dispose);
@@ -31,6 +34,7 @@ void main() {
   setUp(() {
     repository = FakeAuthRepository();
     store = MemorySecureStore();
+    google = FakeGoogleAuthClient();
   });
 
   group('restore at start-up', () {
@@ -130,6 +134,35 @@ void main() {
       expect(store.values[refreshTokenKey], 'r-new');
     });
 
+    test('signInWithGoogle exchanges the ID token and stores the session', () async {
+      repository.googleResult = makeSession(refresh: 'g-refresh');
+      final container = containerWith();
+      await container.read(authNotifierProvider.future);
+
+      await container
+          .read(authNotifierProvider.notifier)
+          .signInWithGoogle(idToken: 'id-token', locale: 'ar');
+
+      expect(repository.calls, ['google:id-token:ar']);
+      expect(container.read(authNotifierProvider).valueOrNull?.refreshToken, 'g-refresh');
+      expect(store.values[refreshTokenKey], 'g-refresh');
+    });
+
+    test('a rejected Google token throws and leaves the user signed out', () async {
+      repository.googleFailure = const AppFailure(code: AppErrorCode.googleTokenInvalid);
+      final container = containerWith();
+      await container.read(authNotifierProvider.future);
+
+      await expectLater(
+        container
+            .read(authNotifierProvider.notifier)
+            .signInWithGoogle(idToken: 'bad', locale: 'en'),
+        throwsA(isA<AppFailure>()),
+      );
+      expect(container.read(authNotifierProvider).valueOrNull, isNull);
+      expect(store.values, isEmpty);
+    });
+
     test('a failed signUp throws', () async {
       repository.signupFailure = const AppFailure(code: AppErrorCode.emailTaken);
       final container = containerWith();
@@ -157,6 +190,7 @@ void main() {
       expect(container.read(authNotifierProvider).valueOrNull, isNull);
       expect(store.values, isEmpty);
       expect(repository.calls.last, 'logout:r-1');
+      expect(google.signOutCount, 1, reason: 'the Google account choice is forgotten too');
     });
 
     test('still signs out when revoking fails', () async {

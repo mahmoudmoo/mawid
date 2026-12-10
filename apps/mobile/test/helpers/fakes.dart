@@ -1,8 +1,11 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
+import 'package:flutter/widgets.dart';
 import 'package:mawid/core/network/app_failure.dart';
+import 'package:mawid/features/auth/data/google_auth_client.dart';
 import 'package:mawid/features/auth/domain/auth_repository.dart';
 import 'package:mawid/features/auth/domain/session.dart';
 
@@ -30,6 +33,8 @@ class FakeAuthRepository implements AuthRepository {
   Session? refreshResult;
   AppFailure? loginFailure;
   AppFailure? signupFailure;
+  Session? googleResult;
+  AppFailure? googleFailure;
   AppFailure? refreshFailure;
   AppFailure? logoutFailure;
 
@@ -59,6 +64,14 @@ class FakeAuthRepository implements AuthRepository {
     await gate;
     if (signupFailure != null) throw signupFailure!;
     return signupResult ?? makeSession();
+  }
+
+  @override
+  Future<Session> google({required String idToken, required String locale}) async {
+    calls.add('google:$idToken:$locale');
+    await gate;
+    if (googleFailure != null) throw googleFailure!;
+    return googleResult ?? makeSession();
   }
 
   @override
@@ -151,4 +164,44 @@ class AppFailureStub {
 
   AppFailure get expired => const AppFailure(code: AppErrorCode.sessionExpired);
   AppFailure get offline => const AppFailure(code: AppErrorCode.network);
+}
+
+/// Scriptable [GoogleAuthClient]: no Google, no plugin. [nextToken] is what the account picker
+/// "returns" (`null` = the user cancelled); [signInFailure] makes it fail instead. On the web
+/// shape ([supportsButtonTap] false) tests push tokens with [emitToken] / [emitError].
+class FakeGoogleAuthClient implements GoogleAuthClient {
+  FakeGoogleAuthClient({this.isEnabled = true, this.supportsButtonTap = true});
+
+  @override
+  final bool isEnabled;
+
+  @override
+  final bool supportsButtonTap;
+
+  String? nextToken = 'google-id-token';
+  AppFailure? signInFailure;
+  int signInCount = 0;
+  int signOutCount = 0;
+  final _tokens = StreamController<String>.broadcast();
+
+  @override
+  Future<String?> signIn() async {
+    signInCount++;
+    if (signInFailure != null) throw signInFailure!;
+    return nextToken;
+  }
+
+  @override
+  Stream<String> get idTokens => _tokens.stream;
+
+  void emitToken(String token) => _tokens.add(token);
+
+  void emitError(Object error) => _tokens.addError(error);
+
+  @override
+  Widget webButton({required String locale}) =>
+      Text('web-google-button:$locale', key: const Key('google-web-button'));
+
+  @override
+  Future<void> signOut() async => signOutCount++;
 }

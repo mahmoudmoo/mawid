@@ -84,9 +84,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get continueWithGoogle => 'Continue with Google';
 
   @override
-  String get googleComingSoon => 'Google sign-in is coming soon';
-
-  @override
   String get authOr => 'or';
 
   @override
@@ -145,6 +142,17 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get errorRateLimited => 'Too many attempts. Wait a minute and try again.';
+
+  @override
+  String get errorGoogleFailed => 'Google sign-in didn\'t work. Please try again.';
+
+  @override
+  String get errorGoogleEmailUnverified =>
+      'Your Google account email isn\'t verified yet. Verify it with Google, then try again.';
+
+  @override
+  String get errorGoogleDisabled =>
+      'Google sign-in isn\'t available right now. Use your email and password.';
 
   @override
   String get accountMenuLabel => 'Account menu';
