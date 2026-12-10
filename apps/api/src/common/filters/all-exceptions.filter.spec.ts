@@ -7,6 +7,7 @@ import {
   HttpStatus,
   Logger,
   NotFoundException,
+  ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
 
@@ -104,6 +105,22 @@ describe('AllExceptionsFilter', () => {
 
     expect(status).toBe(503);
     expect(JSON.stringify(body)).not.toContain('db down');
+  });
+
+  it('passes a deliberate 5xx with a stable code through, without an error log', () => {
+    const { status, body } = invoke(
+      new ServiceUnavailableException({
+        code: 'GOOGLE_SIGN_IN_DISABLED',
+        message: 'Not available',
+      }),
+    );
+
+    expect(status).toBe(503);
+    expect(ApiErrorSchema.parse(body).error).toMatchObject({
+      code: 'GOOGLE_SIGN_IN_DISABLED',
+      message: 'Not available',
+    });
+    expect(logError).not.toHaveBeenCalled();
   });
 
   it('falls back to "unknown" when no request id was assigned', () => {

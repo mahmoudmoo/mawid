@@ -4,12 +4,14 @@ import { ThrottlerGuard } from '@nestjs/throttler';
 
 import { AuthController } from './auth.controller';
 import { IS_PUBLIC_KEY } from './decorators/public.decorator';
+import { GoogleSignInDto } from './dto/google-sign-in.dto';
 import { LoginDto } from './dto/login.dto';
 import { RefreshDto } from './dto/refresh.dto';
 import { SignupDto } from './dto/signup.dto';
 
 import type { AuthCookies } from './auth-cookies';
 import type { AuthResult, AuthService } from './auth.service';
+import type { GoogleAuthService } from './google-auth.service';
 import type { Request, Response } from 'express';
 
 const user = {
@@ -36,14 +38,23 @@ function setup(mode: 'web' | 'mobile' = 'web') {
     clear: jest.fn(),
     readRefreshToken: jest.fn().mockReturnValue('cookie-token'),
   };
+  const googleAuth = { signIn: jest.fn().mockResolvedValue(result) };
   const controller = new AuthController(
     auth as unknown as AuthService,
     cookies as unknown as AuthCookies,
+    googleAuth as unknown as GoogleAuthService,
   );
   const headers: Record<string, string> = mode === 'mobile' ? { 'x-client': 'mobile' } : {};
   const fakeReq: unknown = { get: (name: string) => headers[name.toLowerCase()] };
   const fakeRes: unknown = {};
-  return { controller, auth, cookies, req: fakeReq as Request, res: fakeRes as Response };
+  return {
+    controller,
+    auth,
+    googleAuth,
+    cookies,
+    req: fakeReq as Request,
+    res: fakeRes as Response,
+  };
 }
 
 const signupBody = Object.assign(new SignupDto(), {
@@ -55,6 +66,10 @@ const signupBody = Object.assign(new SignupDto(), {
 const loginBody = Object.assign(new LoginDto(), {
   email: 'youssef@mawid.example',
   password: 'longenough',
+});
+const googleBody = Object.assign(new GoogleSignInDto(), {
+  idToken: 'google.id.token',
+  locale: 'en',
 });
 const bodyWith = (refreshToken?: string) =>
   Object.assign(new RefreshDto(), refreshToken === undefined ? {} : { refreshToken });
@@ -75,6 +90,26 @@ describe('AuthController', () => {
       await expect(controller.login(loginBody, req, res)).resolves.toEqual({ user });
       expect(auth.login).toHaveBeenCalledWith(loginBody);
       expect(cookies.set).toHaveBeenCalledWith(res, tokens);
+    });
+
+    it('google: passes the validated body to GoogleAuthService and sets cookies', async () => {
+      const { controller, googleAuth, cookies, req, res } = setup();
+
+      await expect(controller.googleSignIn(googleBody, req, res)).resolves.toEqual({ user });
+      expect(googleAuth.signIn).toHaveBeenCalledWith(googleBody);
+      expect(cookies.set).toHaveBeenCalledWith(res, tokens);
+    });
+
+    it('google: lets service errors through untouched (the filter maps them)', async () => {
+      const { controller, googleAuth, cookies, req, res } = setup();
+      googleAuth.signIn.mockRejectedValue(
+        new UnauthorizedException({ code: 'GOOGLE_TOKEN_INVALID' }),
+      );
+
+      await expect(controller.googleSignIn(googleBody, req, res)).rejects.toBeInstanceOf(
+        UnauthorizedException,
+      );
+      expect(cookies.set).not.toHaveBeenCalled();
     });
 
     it('refresh: reads the cookie, never the body', async () => {
@@ -114,6 +149,16 @@ describe('AuthController', () => {
       expect(cookies.set).not.toHaveBeenCalled();
     });
 
+    it('google: returns the token pair and never sets cookies', async () => {
+      const { controller, cookies, req, res } = setup('mobile');
+
+      await expect(controller.googleSignIn(googleBody, req, res)).resolves.toEqual({
+        user,
+        ...tokens,
+      });
+      expect(cookies.set).not.toHaveBeenCalled();
+    });
+
     it('refresh: reads the body token, never the cookie, and clears nothing on failure', async () => {
       const { controller, auth, cookies, req, res } = setup('mobile');
 
@@ -142,7 +187,7 @@ describe('AuthController', () => {
     });
   });
 
-  it('is public (it starts sessions) and rate limits signup and login only', () => {
+  it('is public (it starts sessions) and rate limits signup, login and Google sign-in only', () => {
     const reflector = new Reflector();
     expect(reflector.get<boolean>(IS_PUBLIC_KEY, AuthController)).toBe(true);
     const guardsOf = (name: keyof AuthController) =>
@@ -152,6 +197,7 @@ describe('AuthController', () => {
       );
     expect(guardsOf('signup')).toEqual([ThrottlerGuard]);
     expect(guardsOf('login')).toEqual([ThrottlerGuard]);
+    expect(guardsOf('googleSignIn')).toEqual([ThrottlerGuard]);
     expect(guardsOf('refresh')).toBeUndefined();
   });
 });

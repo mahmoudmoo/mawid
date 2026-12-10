@@ -9,8 +9,11 @@ import { RateLimitRepository } from '../common/throttler/rate-limit.repository';
 import { AppConfigService } from '../config/app-config.service';
 import { UsersModule } from '../users/users.module';
 import { AuthCookies } from './auth-cookies';
+import { AuthIdentityRepository } from './auth-identity.repository';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
+import { googleTokenVerifierProvider } from './google/google-verifier.provider';
+import { GoogleAuthService } from './google-auth.service';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import { RolesGuard } from './guards/roles.guard';
 import { PasswordHasher } from './password-hasher';
@@ -36,6 +39,9 @@ const ONE_MINUTE_MS = 60_000;
   providers: [
     AuthService,
     AuthCookies,
+    AuthIdentityRepository,
+    GoogleAuthService,
+    googleTokenVerifierProvider,
     PasswordHasher,
     TokenService,
     RefreshTokenRepository,

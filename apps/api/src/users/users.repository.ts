@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 
 import type { Locale, Role } from '@mawid/shared';
 
-import { PG_UNIQUE_VIOLATION, postgresErrorCode } from '../database/prisma-errors';
+import { isUniqueViolation } from '../database/prisma-errors';
 import { PrismaService } from '../database/prisma.service';
 import { Prisma } from '../generated/prisma/client';
 
@@ -41,7 +41,8 @@ export class EmailTakenError extends Error {
   }
 }
 
-const SELECT = {
+/** Columns of a `UserRecord`; shared with the auth-identity repository. */
+export const USER_RECORD_SELECT = {
   id: true,
   email: true,
   fullName: true,
@@ -53,24 +54,17 @@ const SELECT = {
   doctor: { select: { id: true } },
 } satisfies Prisma.UserSelect;
 
-function isUniqueViolation(error: unknown): boolean {
-  return (
-    error instanceof Prisma.PrismaClientKnownRequestError &&
-    (error.code === 'P2002' || postgresErrorCode(error) === PG_UNIQUE_VIOLATION)
-  );
-}
-
 /** Database access for users (module pattern: the only layer that touches Prisma). */
 @Injectable()
 export class UsersRepository {
   constructor(private readonly prisma: PrismaService) {}
 
   findByEmail(email: string): Promise<UserRecord | null> {
-    return this.prisma.user.findUnique({ where: { email }, select: SELECT });
+    return this.prisma.user.findUnique({ where: { email }, select: USER_RECORD_SELECT });
   }
 
   findById(id: string): Promise<UserRecord | null> {
-    return this.prisma.user.findUnique({ where: { id }, select: SELECT });
+    return this.prisma.user.findUnique({ where: { id }, select: USER_RECORD_SELECT });
   }
 
   /**
@@ -84,7 +78,7 @@ export class UsersRepository {
     try {
       return await this.prisma.user.create({
         data: { ...patient, role: 'PATIENT', clinicId: null },
-        select: SELECT,
+        select: USER_RECORD_SELECT,
       });
     } catch (error) {
       if (isUniqueViolation(error)) {

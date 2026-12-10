@@ -13,6 +13,7 @@ import { z } from 'zod';
 
 import {
   CLIENT_HEADER,
+  GoogleSignInSchema,
   LoginSchema,
   MobileSessionSchema,
   type MobileSession,
@@ -25,9 +26,11 @@ import {
 import { AuthCookies } from './auth-cookies';
 import { type AuthResult, AuthService } from './auth.service';
 import { Public } from './decorators/public.decorator';
+import { GoogleSignInDto } from './dto/google-sign-in.dto';
 import { LoginDto } from './dto/login.dto';
 import { RefreshDto } from './dto/refresh.dto';
 import { SignupDto } from './dto/signup.dto';
+import { GoogleAuthService } from './google-auth.service';
 import { sessionModeOf } from './session-mode';
 
 import type { Request, Response } from 'express';
@@ -46,7 +49,7 @@ type SessionBody = WebSession | MobileSession;
  * Session endpoints for both modes (see session-mode.ts). HTTP only: every decision lives in
  * `AuthService`. Web mode answers `{ user }` and sets `HttpOnly` cookies; mobile mode
  * (`X-Client: mobile`) answers the token pair as JSON and never sets a cookie.
- * Signup and login are rate limited per IP (brute force, credential stuffing), and web-mode POSTs
+ * Signup, login and Google sign-in are rate limited per IP (brute force, credential stuffing), and web-mode POSTs
  * pass the global `OriginGuard` (CSRF).
  */
 @ApiTags('auth')
@@ -57,6 +60,7 @@ export class AuthController {
   constructor(
     private readonly auth: AuthService,
     private readonly cookies: AuthCookies,
+    private readonly googleAuth: GoogleAuthService,
   ) {}
 
   @Post('signup')
@@ -85,6 +89,25 @@ export class AuthController {
     @Res({ passthrough: true }) res: Response,
   ): Promise<SessionBody> {
     return this.respond(req, res, await this.auth.login(body));
+  }
+
+  @Post('google')
+  @UseGuards(ThrottlerGuard)
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Sign in (or sign up as a patient) with a Google ID token',
+    description:
+      '401 `GOOGLE_TOKEN_INVALID`, 403 `GOOGLE_EMAIL_UNVERIFIED`, 409 `CONFLICT` (email linked ' +
+      'to another Google account), 503 `GOOGLE_SIGN_IN_DISABLED` (no client ids configured).',
+  })
+  @ApiBody({ schema: schemaOf(GoogleSignInSchema) })
+  @ApiOkResponse(SESSION_DOC)
+  async googleSignIn(
+    @Body() body: GoogleSignInDto,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<SessionBody> {
+    return this.respond(req, res, await this.googleAuth.signIn(body));
   }
 
   @Post('refresh')

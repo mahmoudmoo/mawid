@@ -68,6 +68,23 @@ export const LoginSchema = z.object({
 });
 export type LoginInput = z.infer<typeof LoginSchema>;
 
+/**
+ * Google ID tokens are compact JWTs of roughly 1-1.5 kB; the cap keeps an attacker from making
+ * the API parse megabytes before the signature check rejects them.
+ */
+export const GOOGLE_ID_TOKEN_MAX_LENGTH = 4096;
+
+/**
+ * Body of `POST /auth/google`. Only the Google ID token is trusted input, and only after the API
+ * verified it: name and email come from the verified token, never from the client. `locale` is
+ * the UI language at sign-in, used as the preference of a newly created account.
+ */
+export const GoogleSignInSchema = z.object({
+  idToken: z.string().trim().min(1).max(GOOGLE_ID_TOKEN_MAX_LENGTH),
+  locale: LocaleSchema.optional(),
+});
+export type GoogleSignInInput = z.infer<typeof GoogleSignInSchema>;
+
 /** Opaque refresh tokens are 32 random bytes in base64url (43 chars); the bound is generous. */
 const RefreshTokenValueSchema = z.string().min(1).max(512);
 

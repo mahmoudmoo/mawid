@@ -35,11 +35,24 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 /**
+ * A 5xx the code threw on purpose with a stable `code` and a curated message (e.g. 503
+ * `GOOGLE_SIGN_IN_DISABLED`). Those are safe to show; every other 5xx is masked.
+ */
+function isDeliberate(exception: unknown): boolean {
+  if (!(exception instanceof HttpException)) {
+    return false;
+  }
+  const response = exception.getResponse();
+  return isRecord(response) && typeof response.code === 'string';
+}
+
+/**
  * Turns every thrown error into the `{ error: { code, message, requestId } }`
  * envelope (see `ApiErrorSchema`).
  *
  * Threat: leaking stack traces or driver messages tells an attacker about
- * internals. 5xx responses therefore always carry a generic message; the real
+ * internals. 5xx responses therefore carry a generic message (unless thrown on purpose with a
+ * stable `code`, see `isDeliberate`); the real
  * error is only logged server-side, correlated by `requestId`.
  */
 @Catch()
@@ -53,20 +66,19 @@ export class AllExceptionsFilter implements ExceptionFilter {
 
     const status =
       exception instanceof HttpException ? exception.getStatus() : HttpStatus.INTERNAL_SERVER_ERROR;
-    const body = this.toBody(exception, status, requestId);
+    const masked = status >= 500 && !isDeliberate(exception);
+    const body = masked
+      ? { error: { code: ErrorCode.INTERNAL_ERROR, message: GENERIC_MESSAGE, requestId } }
+      : this.toBody(exception as HttpException, status, requestId);
 
-    if (status >= 500) {
+    if (masked) {
       this.logger.error({ err: exception, requestId }, 'Unhandled error');
     }
 
     res.status(status).json(body);
   }
 
-  private toBody(exception: unknown, status: number, requestId: string): ApiError {
-    if (status >= 500 || !(exception instanceof HttpException)) {
-      return { error: { code: ErrorCode.INTERNAL_ERROR, message: GENERIC_MESSAGE, requestId } };
-    }
-
+  private toBody(exception: HttpException, status: number, requestId: string): ApiError {
     const response = exception.getResponse();
     const overrides: ErrorBodyOverrides = isRecord(response) ? response : {};
     const code =

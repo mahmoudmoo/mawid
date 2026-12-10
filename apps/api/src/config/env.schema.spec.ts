@@ -25,6 +25,8 @@ describe('validateEnv', () => {
       JWT_ACCESS_SECRET_PREVIOUS: undefined,
       AUTH_RATE_LIMIT: 5,
       AUTH_COOKIE_PATH_PREFIX: '/api',
+      GOOGLE_CLIENT_IDS: [],
+      GOOGLE_TOKEN_VERIFIER: 'google',
       TRUST_PROXY: false,
     });
   });
@@ -156,6 +158,44 @@ describe('validateEnv', () => {
       expect(
         validateEnv({ ...validEnv, NODE_ENV: 'test', AUTH_RATE_LIMIT: '50' }).AUTH_RATE_LIMIT,
       ).toBe(50);
+    });
+
+    it('leaves Google sign-in off when GOOGLE_CLIENT_IDS is unset, so the API still boots', () => {
+      const env = validateEnv(validEnv);
+      expect(env.GOOGLE_CLIENT_IDS).toEqual([]);
+      expect(env.GOOGLE_TOKEN_VERIFIER).toBe('google');
+    });
+
+    it('splits and trims GOOGLE_CLIENT_IDS', () => {
+      expect(
+        validateEnv({
+          ...validEnv,
+          GOOGLE_CLIENT_IDS:
+            ' 1-web.apps.googleusercontent.com, 1-android.apps.googleusercontent.com,',
+        }).GOOGLE_CLIENT_IDS,
+      ).toEqual(['1-web.apps.googleusercontent.com', '1-android.apps.googleusercontent.com']);
+    });
+
+    it('rejects a GOOGLE_CLIENT_IDS entry that is not an OAuth client id', () => {
+      expect(() => validateEnv({ ...validEnv, GOOGLE_CLIENT_IDS: 'my-secret' })).toThrow(
+        /GOOGLE_CLIENT_IDS/,
+      );
+    });
+
+    it.each(['production', 'development'])(
+      'refuses the fake Google verifier when NODE_ENV=%s (it would accept forged tokens)',
+      (nodeEnv) => {
+        expect(() =>
+          validateEnv({ ...validEnv, NODE_ENV: nodeEnv, GOOGLE_TOKEN_VERIFIER: 'fake' }),
+        ).toThrow(/GOOGLE_TOKEN_VERIFIER: can only be "fake" when NODE_ENV=test/);
+      },
+    );
+
+    it('allows the fake Google verifier in tests', () => {
+      expect(
+        validateEnv({ ...validEnv, NODE_ENV: 'test', GOOGLE_TOKEN_VERIFIER: 'fake' })
+          .GOOGLE_TOKEN_VERIFIER,
+      ).toBe('fake');
     });
 
     it.each(['', '/api', '/api/v1'])('accepts the cookie path prefix %j', (prefix) => {

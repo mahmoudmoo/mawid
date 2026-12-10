@@ -156,7 +156,11 @@ export class AuthService {
     }
   }
 
-  private async startSession(user: UserRecord): Promise<AuthResult> {
+  /**
+   * Starts a new session (a fresh refresh-token family) for a user another flow has already
+   * authenticated, e.g. Google sign-in. Callers must have proven who the user is.
+   */
+  async startSession(user: UserRecord): Promise<AuthResult> {
     const refresh = this.tokens.generateRefreshToken();
     await this.refreshTokens.create(
       this.newTokenRow(user.id, this.tokens.newFamilyId(), refresh.hash),

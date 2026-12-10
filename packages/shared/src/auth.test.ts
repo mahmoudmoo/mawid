@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  GOOGLE_ID_TOKEN_MAX_LENGTH,
+  GoogleSignInSchema,
   LoginSchema,
   MeSchema,
   MobileSessionSchema,
@@ -77,6 +79,30 @@ describe('LoginSchema', () => {
     expect(firstMessage(LoginSchema.safeParse({ email: 'a@b.eg', password: '' }))).toBe(
       'passwordRequired',
     );
+  });
+});
+
+describe('GoogleSignInSchema', () => {
+  it('accepts an ID token with an optional locale', () => {
+    expect(GoogleSignInSchema.parse({ idToken: ' a.b.c ' })).toEqual({ idToken: 'a.b.c' });
+    expect(GoogleSignInSchema.parse({ idToken: 'a.b.c', locale: 'en' }).locale).toBe('en');
+  });
+
+  it('rejects an empty or oversized token', () => {
+    expect(GoogleSignInSchema.safeParse({ idToken: '' }).success).toBe(false);
+    expect(
+      GoogleSignInSchema.safeParse({ idToken: 'x'.repeat(GOOGLE_ID_TOKEN_MAX_LENGTH + 1) }).success,
+    ).toBe(false);
+  });
+
+  it('strips client-sent identity fields: name and email only come from the verified token', () => {
+    expect(
+      GoogleSignInSchema.parse({
+        idToken: 't',
+        email: 'admin@mawid.example',
+        role: 'CLINIC_ADMIN',
+      }),
+    ).toEqual({ idToken: 't' });
   });
 });
 
