@@ -1,53 +1,79 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mawid/app/routes.dart';
 import 'package:mawid/features/auth/domain/session.dart';
 
+import '../helpers/fakes.dart';
+
 void main() {
-  const patient = Session(role: UserRole.patient);
-  const doctor = Session(role: UserRole.doctor);
+  final patient = AsyncData(makeSession());
+  final doctor = AsyncData(makeSession(role: UserRole.doctor));
+  final admin = AsyncData(makeSession(role: UserRole.clinicAdmin));
+  const signedOut = AsyncData<Session?>(null);
+  const restoring = AsyncLoading<Session?>();
+
+  String? go(AsyncValue<Session?> auth, String location) =>
+      redirectFor(auth: auth, location: location);
 
   group('redirectFor', () {
+    test('restoring the session: only the splash shows', () {
+      expect(go(restoring, AppRoutes.login), AppRoutes.splash);
+      expect(go(restoring, AppRoutes.patientHome), AppRoutes.splash);
+      expect(go(restoring, AppRoutes.splash), isNull);
+    });
+
     test('signed out: everything goes to /login, /login stays', () {
-      expect(redirectFor(session: null, location: AppRoutes.patientHome), AppRoutes.login);
-      expect(redirectFor(session: null, location: AppRoutes.doctorToday), AppRoutes.login);
-      expect(redirectFor(session: null, location: '/'), AppRoutes.login);
-      expect(redirectFor(session: null, location: AppRoutes.login), isNull);
+      expect(go(signedOut, AppRoutes.patientHome), AppRoutes.login);
+      expect(go(signedOut, AppRoutes.doctorToday), AppRoutes.login);
+      expect(go(signedOut, AppRoutes.useWeb), AppRoutes.login);
+      expect(go(signedOut, AppRoutes.splash), AppRoutes.login);
+      expect(go(signedOut, '/'), AppRoutes.login);
+      expect(go(signedOut, AppRoutes.login), isNull);
+    });
+
+    test('an auth error is treated as signed out', () {
+      final failed = AsyncError<Session?>(Exception('boom'), StackTrace.empty);
+      expect(go(failed, AppRoutes.patientHome), AppRoutes.login);
     });
 
     test('debug routes are reachable in any state', () {
-      expect(redirectFor(session: null, location: AppRoutes.debugHealth), isNull);
-      expect(redirectFor(session: doctor, location: AppRoutes.debugHealth), isNull);
+      expect(go(signedOut, AppRoutes.debugHealth), isNull);
+      expect(go(restoring, AppRoutes.debugHealth), isNull);
+      expect(go(doctor, AppRoutes.debugHealth), isNull);
     });
 
-    test('signed in: /login and / go to the role home', () {
-      expect(redirectFor(session: patient, location: AppRoutes.login), AppRoutes.patientHome);
-      expect(redirectFor(session: patient, location: '/'), AppRoutes.patientHome);
-      expect(redirectFor(session: doctor, location: AppRoutes.login), AppRoutes.doctorToday);
+    test('PATIENT: /login, splash and / go to /patient/home', () {
+      expect(go(patient, AppRoutes.login), AppRoutes.patientHome);
+      expect(go(patient, AppRoutes.splash), AppRoutes.patientHome);
+      expect(go(patient, '/'), AppRoutes.patientHome);
+      expect(go(patient, AppRoutes.patientBookings), isNull);
+    });
+
+    test('DOCTOR: /login goes to /doctor/today, own area stays', () {
+      expect(go(doctor, AppRoutes.login), AppRoutes.doctorToday);
+      expect(go(doctor, AppRoutes.doctorTimeOff), isNull);
+    });
+
+    test('CLINIC_ADMIN: everything goes to the use-the-web-dashboard screen', () {
+      expect(go(admin, AppRoutes.login), AppRoutes.useWeb);
+      expect(go(admin, AppRoutes.patientHome), AppRoutes.useWeb);
+      expect(go(admin, AppRoutes.doctorToday), AppRoutes.useWeb);
+      expect(go(admin, AppRoutes.useWeb), isNull);
     });
 
     test("a role never sees the other role's area", () {
-      expect(
-        redirectFor(session: patient, location: AppRoutes.doctorTimeOff),
-        AppRoutes.patientHome,
-      );
-      expect(
-        redirectFor(session: doctor, location: AppRoutes.patientBookings),
-        AppRoutes.doctorToday,
-      );
+      expect(go(patient, AppRoutes.doctorTimeOff), AppRoutes.patientHome);
+      expect(go(doctor, AppRoutes.patientBookings), AppRoutes.doctorToday);
     });
 
     test('unknown locations go to the role home', () {
-      expect(redirectFor(session: patient, location: '/nowhere'), AppRoutes.patientHome);
-    });
-
-    test('own area stays', () {
-      expect(redirectFor(session: patient, location: AppRoutes.patientAssistant), isNull);
-      expect(redirectFor(session: doctor, location: AppRoutes.doctorTimeOff), isNull);
+      expect(go(patient, '/nowhere'), AppRoutes.patientHome);
     });
   });
 
   test('homeFor maps every role', () {
     expect(AppRoutes.homeFor(UserRole.patient), AppRoutes.patientHome);
     expect(AppRoutes.homeFor(UserRole.doctor), AppRoutes.doctorToday);
+    expect(AppRoutes.homeFor(UserRole.clinicAdmin), AppRoutes.useWeb);
   });
 }

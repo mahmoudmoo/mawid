@@ -5,17 +5,28 @@ import 'package:mawid/app/app.dart';
 import 'package:mawid/app/theme.dart';
 import 'package:mawid/core/l10n/l10n.dart';
 import 'package:mawid/core/l10n/locale_controller.dart';
+import 'package:mawid/core/storage/secure_store.dart';
+import 'package:mawid/features/auth/data/dio_auth_repository.dart';
+import 'package:mawid/features/auth/domain/session.dart';
+import 'package:mawid/features/auth/presentation/auth_notifier.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'fakes.dart';
 
 /// Builds the provider overrides every widget test needs: in-memory preferences and a fake
 /// device locale (so a test can pretend to run on an Arabic phone).
 Future<List<Override>> baseOverrides({
   Locale deviceLocale = const Locale('en'),
   Map<String, Object> preferences = const {},
+  FakeAuthRepository? auth,
+  SecureStore? store,
 }) async {
   SharedPreferences.setMockInitialValues(preferences);
   final prefs = await SharedPreferences.getInstance();
   return [
+    // Tests never touch the network or the real keystore.
+    authRepositoryProvider.overrideWithValue(auth ?? FakeAuthRepository()),
+    secureStoreProvider.overrideWithValue(store ?? MemorySecureStore()),
     sharedPreferencesProvider.overrideWithValue(prefs),
     deviceLocalesProvider.overrideWithValue([deviceLocale]),
   ];
@@ -23,20 +34,45 @@ Future<List<Override>> baseOverrides({
 
 extension PumpApp on WidgetTester {
   /// Pumps the full app (router, theme, localization) and returns its provider container.
+  ///
+  /// [settle] false takes a single frame instead of waiting for animations to finish.
+  ///
+  /// [signInAs] starts the app with a stored session for that role (as after a relaunch), so
+  /// the router restores it and lands on the role's home.
   Future<ProviderContainer> pumpMawidApp({
     Locale deviceLocale = const Locale('en'),
     Map<String, Object> preferences = const {},
     List<Override> overrides = const [],
+    UserRole? signInAs,
+    FakeAuthRepository? auth,
+    MemorySecureStore? store,
+    bool settle = true,
   }) async {
+    final repository = auth ?? FakeAuthRepository();
+    final keystore = store ?? MemorySecureStore();
+    if (signInAs != null) {
+      keystore.values[refreshTokenKey] = 'stored-refresh';
+      repository.refreshResult = makeSession(role: signInAs);
+    }
     final container = ProviderContainer(
       overrides: [
-        ...await baseOverrides(deviceLocale: deviceLocale, preferences: preferences),
+        ...await baseOverrides(
+          deviceLocale: deviceLocale,
+          preferences: preferences,
+          auth: repository,
+          store: keystore,
+        ),
         ...overrides,
       ],
     );
     addTearDown(container.dispose);
     await pumpWidget(UncontrolledProviderScope(container: container, child: const MawidApp()));
-    await pumpAndSettle();
+    // A screen with an endless animation (the splash spinner) never settles.
+    if (settle) {
+      await pumpAndSettle();
+    } else {
+      await pump();
+    }
     return container;
   }
 

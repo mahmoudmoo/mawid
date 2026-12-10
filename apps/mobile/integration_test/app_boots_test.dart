@@ -14,10 +14,10 @@ void main() {
 
   for (final locale in const [Locale('en'), Locale('ar', 'EG')]) {
     group('app boots (${locale.languageCode})', () {
-      testWidgets('shows the login screen in the device language and direction', (tester) async {
+      testWidgets('shows the sign-in screen in the device language and direction', (tester) async {
         await TestApp.launch(tester, deviceLocale: locale);
 
-        LoginRobot(tester, locale).expectWelcome();
+        LoginRobot(tester, locale).expectSignIn();
       });
 
       testWidgets('the real API client reaches GET /health', (tester) async {

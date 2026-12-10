@@ -31,6 +31,14 @@ test('driveArgs targets the journey on web-server with the API url injected', ()
   assert.equal(args[args.indexOf('-d') + 1], 'web-server');
 });
 
+test('driveArgs passes the seed password to the journeys only when given', () => {
+  const base = { journey: 'x_test.dart', apiUrl: 'u', webPort: 1, headless: true };
+  assert.ok(
+    driveArgs({ ...base, seedPassword: 'pw-123' }).includes('--dart-define=SEED_PASSWORD=pw-123'),
+  );
+  assert.ok(!driveArgs(base).some((arg) => arg.includes('SEED_PASSWORD')));
+});
+
 test('driveArgs can run headed', () => {
   const args = driveArgs({ journey: 'x_test.dart', apiUrl: 'u', webPort: 1, headless: false });
   assert.ok(args.includes('--no-headless'));

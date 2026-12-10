@@ -1,60 +1,218 @@
 {
   "@@locale": "en",
   "appTitle": "Mawid",
-  "@appTitle": { "description": "App name shown in the task switcher and browser tab." },
+  "@appTitle": {
+    "description": "App name shown in the task switcher and browser tab."
+  },
   "mainNavLabel": "Main navigation",
-  "@mainNavLabel": { "description": "Screen-reader label of the bottom tab bar." },
+  "@mainNavLabel": {
+    "description": "Screen-reader label of the bottom tab bar."
+  },
   "tabHome": "Home",
-  "@tabHome": { "description": "Patient tab: doctors and specialties." },
+  "@tabHome": {
+    "description": "Patient tab: doctors and specialties."
+  },
   "tabAssistant": "Assistant",
-  "@tabAssistant": { "description": "Patient tab: chat with the AI assistant." },
+  "@tabAssistant": {
+    "description": "Patient tab: chat with the AI assistant."
+  },
   "tabBookings": "Bookings",
-  "@tabBookings": { "description": "Patient tab: the patient's own bookings." },
+  "@tabBookings": {
+    "description": "Patient tab: the patient's own bookings."
+  },
   "tabToday": "Today",
-  "@tabToday": { "description": "Doctor tab: today's patients." },
+  "@tabToday": {
+    "description": "Doctor tab: today's patients."
+  },
   "tabTimeOff": "Time off",
-  "@tabTimeOff": { "description": "Doctor tab: blocked hours and days." },
+  "@tabTimeOff": {
+    "description": "Doctor tab: blocked hours and days."
+  },
   "switchLanguage": "العربية",
-  "@switchLanguage": { "description": "Language switch button: the name of the OTHER language, written in that language." },
+  "@switchLanguage": {
+    "description": "Language switch button: the name of the OTHER language, written in that language."
+  },
   "switchLanguageHint": "Switch the app language to Arabic",
-  "@switchLanguageHint": { "description": "Screen-reader hint of the language switch." },
-  "loginTitle": "Welcome to Mawid",
-  "@loginTitle": { "description": "Login screen heading." },
-  "loginPreviewSubtitle": "Sign-in is coming soon. Preview the app as:",
-  "@loginPreviewSubtitle": { "description": "Placeholder login text until real sign-in lands." },
-  "loginAsPatient": "Patient",
-  "@loginAsPatient": { "description": "Preview the patient app." },
-  "loginAsDoctor": "Doctor",
-  "@loginAsDoctor": { "description": "Preview the doctor app." },
+  "@switchLanguageHint": {
+    "description": "Screen-reader hint of the language switch."
+  },
   "signOut": "Sign out",
-  "@signOut": { "description": "Sign-out button." },
+  "@signOut": {
+    "description": "Sign-out button."
+  },
   "comingSoon": "This screen is coming soon.",
-  "@comingSoon": { "description": "Body of placeholder screens." },
+  "@comingSoon": {
+    "description": "Body of placeholder screens."
+  },
   "apiStatusTitle": "API status",
-  "@apiStatusTitle": { "description": "Debug-only screen that calls GET /health." },
+  "@apiStatusTitle": {
+    "description": "Debug-only screen that calls GET /health."
+  },
   "apiStatusOpen": "API status (debug)",
-  "@apiStatusOpen": { "description": "Debug-only button that opens the API status screen." },
+  "@apiStatusOpen": {
+    "description": "Debug-only button that opens the API status screen."
+  },
   "apiStatusOk": "The API is up",
-  "@apiStatusOk": { "description": "Shown when GET /health answers ok." },
+  "@apiStatusOk": {
+    "description": "Shown when GET /health answers ok."
+  },
   "apiStatusVersion": "Version: {version}",
   "@apiStatusVersion": {
     "description": "Deployed API build.",
-    "placeholders": { "version": { "type": "String" } }
+    "placeholders": {
+      "version": {
+        "type": "String"
+      }
+    }
   },
   "apiStatusUptime": "Uptime: {seconds} s",
   "@apiStatusUptime": {
     "description": "API process uptime in seconds.",
-    "placeholders": { "seconds": { "type": "int" } }
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
   },
   "retry": "Retry",
-  "@retry": { "description": "Retry button on error states." },
+  "@retry": {
+    "description": "Retry button on error states."
+  },
   "errorNetwork": "Can't reach the server. Check your connection and try again.",
-  "@errorNetwork": { "description": "Network failure or timeout." },
+  "@errorNetwork": {
+    "description": "Network failure or timeout."
+  },
   "errorGeneric": "Something went wrong. Please try again.",
-  "@errorGeneric": { "description": "Any other failure." },
+  "@errorGeneric": {
+    "description": "Any other failure."
+  },
   "errorReference": "Reference: {requestId}",
   "@errorReference": {
     "description": "Request id shown under an error so support can find it in the logs.",
-    "placeholders": { "requestId": { "type": "String" } }
+    "placeholders": {
+      "requestId": {
+        "type": "String"
+      }
+    }
+  },
+  "authSubtitleSignIn": "Welcome back. Book your doctor in seconds.",
+  "@authSubtitleSignIn": {
+    "description": "Sign-in screen subtitle."
+  },
+  "authSubtitleSignUp": "Create your account and book your doctor in seconds.",
+  "@authSubtitleSignUp": {
+    "description": "Sign-up screen subtitle."
+  },
+  "continueWithGoogle": "Continue with Google",
+  "@continueWithGoogle": {
+    "description": "Google button (disabled until Google sign-in ships)."
+  },
+  "googleComingSoon": "Google sign-in is coming soon",
+  "@googleComingSoon": {
+    "description": "Tooltip of the disabled Google button."
+  },
+  "authOr": "or",
+  "@authOr": {
+    "description": "Divider between Google and email sign-in."
+  },
+  "fieldFullName": "Full name",
+  "@fieldFullName": {
+    "description": "Sign-up name field label."
+  },
+  "fieldFullNameHint": "Youssef Ali",
+  "@fieldFullNameHint": {
+    "description": "Sign-up name field placeholder."
+  },
+  "fieldEmail": "Email",
+  "@fieldEmail": {
+    "description": "Email field label."
+  },
+  "fieldEmailHint": "youssef@example.com",
+  "@fieldEmailHint": {
+    "description": "Email field placeholder (an address, kept in Latin script)."
+  },
+  "fieldPassword": "Password",
+  "@fieldPassword": {
+    "description": "Password field label."
+  },
+  "showPassword": "Show password",
+  "@showPassword": {
+    "description": "Tooltip of the show-password toggle."
+  },
+  "hidePassword": "Hide password",
+  "@hidePassword": {
+    "description": "Tooltip of the hide-password toggle."
+  },
+  "signInAction": "Sign in",
+  "@signInAction": {
+    "description": "Primary button of the sign-in form."
+  },
+  "signUpAction": "Create account",
+  "@signUpAction": {
+    "description": "Primary button of the sign-up form."
+  },
+  "switchToSignUp": "New here? Create an account",
+  "@switchToSignUp": {
+    "description": "Link that switches the form to sign-up."
+  },
+  "switchToSignIn": "Already have an account? Sign in",
+  "@switchToSignIn": {
+    "description": "Link that switches the form to sign-in."
+  },
+  "validationNameRequired": "Enter your full name (at least 2 characters).",
+  "@validationNameRequired": {
+    "description": "Name field validation."
+  },
+  "validationEmailRequired": "Enter your email.",
+  "@validationEmailRequired": {
+    "description": "Email field empty."
+  },
+  "validationEmailInvalid": "Enter a valid email address.",
+  "@validationEmailInvalid": {
+    "description": "Email field malformed."
+  },
+  "validationPasswordRequired": "Enter your password.",
+  "@validationPasswordRequired": {
+    "description": "Password field empty."
+  },
+  "validationPasswordTooShort": "Use at least 8 characters.",
+  "@validationPasswordTooShort": {
+    "description": "Sign-up password too short."
+  },
+  "errorInvalidCredentials": "Wrong email or password.",
+  "@errorInvalidCredentials": {
+    "description": "Login rejected by the API."
+  },
+  "errorEmailTaken": "This email already has an account. Try signing in.",
+  "@errorEmailTaken": {
+    "description": "Signup with a used email."
+  },
+  "errorRateLimited": "Too many attempts. Wait a minute and try again.",
+  "@errorRateLimited": {
+    "description": "Rate limited by the API."
+  },
+  "accountMenuLabel": "Account menu",
+  "@accountMenuLabel": {
+    "description": "Screen-reader label of the avatar menu."
+  },
+  "loadingLabel": "Loading",
+  "@loadingLabel": {
+    "description": "Screen-reader label of the splash spinner."
+  },
+  "useWebTitle": "Use the web dashboard",
+  "@useWebTitle": {
+    "description": "Heading shown to clinic admins."
+  },
+  "useWebBody": "Clinic accounts are managed from the web dashboard, not from this app.",
+  "@useWebBody": {
+    "description": "Explains why admins cannot use the app."
+  },
+  "useWebOpen": "Open the dashboard",
+  "@useWebOpen": {
+    "description": "Link to the web dashboard."
+  },
+  "useWebOpenFailed": "Could not open the link. Open the dashboard in your browser.",
+  "@useWebOpenFailed": {
+    "description": "Shown when the dashboard link cannot be opened."
   }
 }

@@ -36,18 +36,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get switchLanguageHint => 'غيّر لغة التطبيق للإنجليزي';
 
   @override
-  String get loginTitle => 'أهلاً بيك في موعد';
-
-  @override
-  String get loginPreviewSubtitle => 'تسجيل الدخول جاي قريب. جرّب التطبيق كـ:';
-
-  @override
-  String get loginAsPatient => 'مريض';
-
-  @override
-  String get loginAsDoctor => 'دكتور';
-
-  @override
   String get signOut => 'خروج';
 
   @override
@@ -85,4 +73,94 @@ class AppLocalizationsAr extends AppLocalizations {
   String errorReference(String requestId) {
     return 'رقم المرجع: $requestId';
   }
+
+  @override
+  String get authSubtitleSignIn => 'أهلاً بيك تاني. احجز دكتورك في ثواني.';
+
+  @override
+  String get authSubtitleSignUp => 'اعمل حسابك واحجز دكتورك في ثواني.';
+
+  @override
+  String get continueWithGoogle => 'الدخول بجوجل';
+
+  @override
+  String get googleComingSoon => 'الدخول بجوجل جاي قريب';
+
+  @override
+  String get authOr => 'أو';
+
+  @override
+  String get fieldFullName => 'الاسم بالكامل';
+
+  @override
+  String get fieldFullNameHint => 'يوسف علي';
+
+  @override
+  String get fieldEmail => 'الإيميل';
+
+  @override
+  String get fieldEmailHint => 'youssef@example.com';
+
+  @override
+  String get fieldPassword => 'كلمة السر';
+
+  @override
+  String get showPassword => 'أظهر كلمة السر';
+
+  @override
+  String get hidePassword => 'اخفي كلمة السر';
+
+  @override
+  String get signInAction => 'تسجيل الدخول';
+
+  @override
+  String get signUpAction => 'إنشاء الحساب';
+
+  @override
+  String get switchToSignUp => 'أول مرة؟ اعمل حساب';
+
+  @override
+  String get switchToSignIn => 'عندك حساب؟ سجّل دخول';
+
+  @override
+  String get validationNameRequired => 'اكتب اسمك بالكامل (حرفين على الأقل).';
+
+  @override
+  String get validationEmailRequired => 'اكتب الإيميل بتاعك.';
+
+  @override
+  String get validationEmailInvalid => 'اكتب إيميل صحيح.';
+
+  @override
+  String get validationPasswordRequired => 'اكتب كلمة السر.';
+
+  @override
+  String get validationPasswordTooShort => 'استخدم 8 حروف على الأقل.';
+
+  @override
+  String get errorInvalidCredentials => 'الإيميل أو كلمة السر غلط.';
+
+  @override
+  String get errorEmailTaken => 'الإيميل ده عليه حساب بالفعل. جرّب تسجّل دخول.';
+
+  @override
+  String get errorRateLimited => 'محاولات كتير. استنى دقيقة وحاول تاني.';
+
+  @override
+  String get accountMenuLabel => 'قائمة الحساب';
+
+  @override
+  String get loadingLabel => 'جاري التحميل';
+
+  @override
+  String get useWebTitle => 'استخدم لوحة التحكم على الويب';
+
+  @override
+  String get useWebBody => 'حسابات العيادات بتتدار من لوحة التحكم على الويب، مش من التطبيق ده.';
+
+  @override
+  String get useWebOpen => 'افتح لوحة التحكم';
+
+  @override
+  String get useWebOpenFailed => 'مقدرناش نفتح اللينك. افتح لوحة التحكم من المتصفح.';
 }

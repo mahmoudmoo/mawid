@@ -5,8 +5,10 @@ import 'package:go_router/go_router.dart';
 import 'package:mawid/app/routes.dart';
 import 'package:mawid/app/tab_shell.dart';
 import 'package:mawid/core/l10n/l10n.dart';
+import 'package:mawid/features/auth/presentation/auth_notifier.dart';
 import 'package:mawid/features/auth/presentation/login_screen.dart';
-import 'package:mawid/features/auth/presentation/session_controller.dart';
+import 'package:mawid/features/auth/presentation/splash_screen.dart';
+import 'package:mawid/features/auth/presentation/use_web_screen.dart';
 import 'package:mawid/features/doctor/presentation/doctor_screens.dart';
 import 'package:mawid/features/health/presentation/health_screen.dart';
 import 'package:mawid/features/patient/presentation/patient_screens.dart';
@@ -19,19 +21,19 @@ final includeDebugRoutesProvider = Provider<bool>((ref) => kDebugMode);
 final routerProvider = Provider<GoRouter>((ref) {
   final refresh = ValueNotifier<int>(0);
   ref
-    ..listen(sessionControllerProvider, (_, _) => refresh.value++)
+    ..listen(authNotifierProvider, (_, _) => refresh.value++)
     ..onDispose(refresh.dispose);
 
   final router = GoRouter(
-    initialLocation: AppRoutes.login,
+    initialLocation: AppRoutes.splash,
     refreshListenable: refresh,
     redirect:
-        (context, state) => redirectFor(
-          session: ref.read(sessionControllerProvider),
-          location: state.matchedLocation,
-        ),
+        (context, state) =>
+            redirectFor(auth: ref.read(authNotifierProvider), location: state.matchedLocation),
     routes: [
+      GoRoute(path: AppRoutes.splash, builder: (context, state) => const SplashScreen()),
       GoRoute(path: AppRoutes.login, builder: (context, state) => const LoginScreen()),
+      GoRoute(path: AppRoutes.useWeb, builder: (context, state) => const UseWebScreen()),
       StatefulShellRoute.indexedStack(
         builder:
             (context, state, shell) => TabShell(

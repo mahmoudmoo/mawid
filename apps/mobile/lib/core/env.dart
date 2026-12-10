@@ -6,4 +6,10 @@ abstract final class Env {
     'API_URL',
     defaultValue: 'http://localhost:4000',
   );
+
+  /// URL of the clinic dashboard (web), where clinic admins are sent.
+  static const String dashboardUrl = String.fromEnvironment(
+    'DASHBOARD_URL',
+    defaultValue: 'https://mawid-web-seven.vercel.app',
+  );
 }

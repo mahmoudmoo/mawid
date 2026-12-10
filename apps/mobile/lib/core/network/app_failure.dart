@@ -11,6 +11,15 @@ enum AppErrorCode {
   conflict('CONFLICT'),
   rateLimited('RATE_LIMITED'),
   badRequest('BAD_REQUEST'),
+
+  /// 401 on login: wrong email or password (the API answers identically for both).
+  invalidCredentials('INVALID_CREDENTIALS'),
+
+  /// 409 on signup: the email already has an account.
+  emailTaken('EMAIL_TAKEN'),
+
+  /// 401 on refresh: the refresh token is expired, revoked or reused; sign in again.
+  sessionExpired('SESSION_EXPIRED'),
   internalError('INTERNAL_ERROR'),
 
   /// No response at all: offline, DNS, refused connection, timeout, CORS rejection.
