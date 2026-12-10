@@ -17,6 +17,7 @@ describe('migrations (integration)', () => {
       'Doctor',
       'Notification',
       'PendingAgentAction',
+      'RateLimitBucket',
       'RefreshToken',
       'Specialty',
       'TimeOff',
