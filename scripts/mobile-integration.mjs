@@ -122,6 +122,8 @@ async function main() {
           DATABASE_URL: databaseUrl,
           LOG_LEVEL: 'warn',
           AI_PROVIDER: 'fake',
+          // Journeys sign in many times from one IP; the default (5/min) would rate-limit them.
+          AUTH_RATE_LIMIT: '1000',
         },
       }),
     );
