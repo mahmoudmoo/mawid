@@ -52,6 +52,9 @@ const TASKS = {
   ],
   'build:web': [['flutter', 'build', 'web', '--release', define]],
   'build:apk': [['flutter', 'build', 'apk', '--debug', define]],
+  // Release build for the rolling `latest` GitHub Release (deploy.yml). Debug-signed until the
+  // release keystore arrives from CI secrets (MAW-26, android/app/build.gradle.kts).
+  'build:apk:release': [['flutter', 'build', 'apk', '--release', define]],
 };
 
 const [task, ...extra] = process.argv.slice(2);
