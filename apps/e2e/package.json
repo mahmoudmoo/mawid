@@ -18,7 +18,7 @@
     "@axe-core/playwright": "^4",
     "@mawid/config": "workspace:^",
     "@playwright/test": "^1",
-    "@types/node": "^22",
+    "@types/node": "^26",
     "eslint": "^10",
     "typescript": "~5.9.3"
   }
