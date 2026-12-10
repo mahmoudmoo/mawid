@@ -1,0 +1,157 @@
+import { UnauthorizedException } from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
+import { ThrottlerGuard } from '@nestjs/throttler';
+
+import { AuthController } from './auth.controller';
+import { IS_PUBLIC_KEY } from './decorators/public.decorator';
+import { LoginDto } from './dto/login.dto';
+import { RefreshDto } from './dto/refresh.dto';
+import { SignupDto } from './dto/signup.dto';
+
+import type { AuthCookies } from './auth-cookies';
+import type { AuthResult, AuthService } from './auth.service';
+import type { Request, Response } from 'express';
+
+const user = {
+  id: 'u1',
+  fullName: 'Youssef Ali',
+  email: 'youssef@mawid.example',
+  phone: null,
+  role: 'PATIENT' as const,
+  clinicId: null,
+  locale: 'ar' as const,
+};
+const tokens = { accessToken: 'jwt', refreshToken: 'opaque', expiresIn: 900 };
+const result: AuthResult = { user, tokens };
+
+function setup(mode: 'web' | 'mobile' = 'web') {
+  const auth = {
+    signup: jest.fn().mockResolvedValue(result),
+    login: jest.fn().mockResolvedValue(result),
+    refresh: jest.fn().mockResolvedValue(result),
+    logout: jest.fn().mockResolvedValue(undefined),
+  };
+  const cookies = {
+    set: jest.fn(),
+    clear: jest.fn(),
+    readRefreshToken: jest.fn().mockReturnValue('cookie-token'),
+  };
+  const controller = new AuthController(
+    auth as unknown as AuthService,
+    cookies as unknown as AuthCookies,
+  );
+  const headers: Record<string, string> = mode === 'mobile' ? { 'x-client': 'mobile' } : {};
+  const fakeReq: unknown = { get: (name: string) => headers[name.toLowerCase()] };
+  const fakeRes: unknown = {};
+  return { controller, auth, cookies, req: fakeReq as Request, res: fakeRes as Response };
+}
+
+const signupBody = Object.assign(new SignupDto(), {
+  fullName: 'Youssef Ali',
+  email: 'youssef@mawid.example',
+  password: 'longenough',
+  locale: 'ar',
+});
+const loginBody = Object.assign(new LoginDto(), {
+  email: 'youssef@mawid.example',
+  password: 'longenough',
+});
+const bodyWith = (refreshToken?: string) =>
+  Object.assign(new RefreshDto(), refreshToken === undefined ? {} : { refreshToken });
+
+describe('AuthController', () => {
+  describe('web mode', () => {
+    it('signup: passes the validated body, sets cookies and returns only the user', async () => {
+      const { controller, auth, cookies, req, res } = setup();
+
+      await expect(controller.signup(signupBody, req, res)).resolves.toEqual({ user });
+      expect(auth.signup).toHaveBeenCalledWith(signupBody);
+      expect(cookies.set).toHaveBeenCalledWith(res, tokens);
+    });
+
+    it('login: same contract', async () => {
+      const { controller, auth, cookies, req, res } = setup();
+
+      await expect(controller.login(loginBody, req, res)).resolves.toEqual({ user });
+      expect(auth.login).toHaveBeenCalledWith(loginBody);
+      expect(cookies.set).toHaveBeenCalledWith(res, tokens);
+    });
+
+    it('refresh: reads the cookie, never the body', async () => {
+      const { controller, auth, req, res } = setup();
+
+      await controller.refresh(bodyWith('body-token'), req, res);
+
+      expect(auth.refresh).toHaveBeenCalledWith('cookie-token');
+    });
+
+    it('refresh: clears the cookies and rethrows when the session is dead', async () => {
+      const { controller, auth, cookies, req, res } = setup();
+      auth.refresh.mockRejectedValue(new UnauthorizedException());
+
+      await expect(controller.refresh(bodyWith(), req, res)).rejects.toBeInstanceOf(
+        UnauthorizedException,
+      );
+      expect(cookies.clear).toHaveBeenCalledWith(res);
+    });
+
+    it('logout: revokes the cookie token and clears the cookies', async () => {
+      const { controller, auth, cookies, req, res } = setup();
+
+      await controller.logout(bodyWith(), req, res);
+
+      expect(auth.logout).toHaveBeenCalledWith('cookie-token');
+      expect(cookies.clear).toHaveBeenCalledWith(res);
+    });
+  });
+
+  describe('mobile mode', () => {
+    it('signup and login return the token pair and never set cookies', async () => {
+      const { controller, cookies, req, res } = setup('mobile');
+
+      await expect(controller.signup(signupBody, req, res)).resolves.toEqual({ user, ...tokens });
+      await expect(controller.login(loginBody, req, res)).resolves.toEqual({ user, ...tokens });
+      expect(cookies.set).not.toHaveBeenCalled();
+    });
+
+    it('refresh: reads the body token, never the cookie, and clears nothing on failure', async () => {
+      const { controller, auth, cookies, req, res } = setup('mobile');
+
+      await expect(controller.refresh(bodyWith('body-token'), req, res)).resolves.toEqual({
+        user,
+        ...tokens,
+      });
+      expect(auth.refresh).toHaveBeenCalledWith('body-token');
+
+      auth.refresh.mockRejectedValue(new UnauthorizedException());
+      await expect(controller.refresh(bodyWith(), req, res)).rejects.toBeInstanceOf(
+        UnauthorizedException,
+      );
+      expect(auth.refresh).toHaveBeenLastCalledWith(undefined);
+      expect(cookies.readRefreshToken).not.toHaveBeenCalled();
+      expect(cookies.clear).not.toHaveBeenCalled();
+    });
+
+    it('logout: revokes the body token and touches no cookie', async () => {
+      const { controller, auth, cookies, req, res } = setup('mobile');
+
+      await controller.logout(bodyWith('body-token'), req, res);
+
+      expect(auth.logout).toHaveBeenCalledWith('body-token');
+      expect(cookies.clear).not.toHaveBeenCalled();
+    });
+  });
+
+  it('is public (it starts sessions) and rate limits signup and login only', () => {
+    const reflector = new Reflector();
+    expect(reflector.get<boolean>(IS_PUBLIC_KEY, AuthController)).toBe(true);
+    const guardsOf = (name: keyof AuthController) =>
+      reflector.get<unknown[] | undefined>(
+        '__guards__',
+        Reflect.get(AuthController.prototype, name) as () => unknown,
+      );
+    expect(guardsOf('signup')).toEqual([ThrottlerGuard]);
+    expect(guardsOf('login')).toEqual([ThrottlerGuard]);
+    expect(guardsOf('refresh')).toBeUndefined();
+  });
+});

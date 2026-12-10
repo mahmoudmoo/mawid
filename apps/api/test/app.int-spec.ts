@@ -10,6 +10,7 @@ import { ApiErrorSchema, HealthResponseSchema, ReadinessResponseSchema } from '@
 
 import { AppModule } from '../src/app.module';
 import { configureApp } from '../src/app.setup';
+import { Public } from '../src/auth/decorators/public.decorator';
 import { createZodDto } from '../src/common/validation/zod-dto';
 
 import type { App } from 'supertest/types';
@@ -17,6 +18,7 @@ import type { App } from 'supertest/types';
 class EchoDto extends createZodDto(z.object({ name: z.string().min(1) })) {}
 
 /** Test-only route proving the global Zod pipe and error filter are wired. */
+@Public()
 @Controller('__test')
 class EchoController {
   @Post('echo')
