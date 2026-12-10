@@ -1,7 +1,9 @@
 import { test as base, expect } from '@playwright/test';
 
 import { E2E, type Language } from '../env';
+import { DashboardPage } from '../pages/dashboard-page';
 import { HomePage } from '../pages/home-page';
+import { LoginPage } from '../pages/login-page';
 import { a11y, type A11y } from './a11y';
 import { ApiClient } from './api-client';
 import { seedData, type SeedData } from './seed-data';
@@ -11,6 +13,8 @@ interface Fixtures {
   seedData: SeedData;
   a11y: A11y;
   homePage: HomePage;
+  loginPage: LoginPage;
+  dashboardPage: DashboardPage;
 }
 
 export interface Options {
@@ -43,6 +47,12 @@ export const test = base.extend<Fixtures & Options>({
   },
   homePage: async ({ page, lang }, use) => {
     await use(new HomePage(page, lang));
+  },
+  loginPage: async ({ page, lang }, use) => {
+    await use(new LoginPage(page, lang));
+  },
+  dashboardPage: async ({ page, lang }, use) => {
+    await use(new DashboardPage(page, lang));
   },
 });
 

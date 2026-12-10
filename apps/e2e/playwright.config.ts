@@ -51,15 +51,19 @@ export default defineConfig<Options>({
         DATABASE_URL: E2E.databaseUrl,
         LOG_LEVEL: 'warn',
         AI_PROVIDER: 'fake',
+        // Many journeys sign in from one IP within a minute; the production limit (5/min) would 429 them.
+        AUTH_RATE_LIMIT: '1000',
       },
     },
     {
-      command: `pnpm exec next start --port ${E2E.webPort}`,
+      // Built here, not by turbo: next.config bakes the /api/* proxy target into the build, and the
+      // E2E API listens on its own port, not the one a regular `pnpm build` points at.
+      command: `pnpm exec next build && pnpm exec next start --port ${E2E.webPort}`,
       cwd: '../web',
       url: `${E2E.webUrl}/en`,
       reuseExistingServer: false,
-      timeout: 60_000,
-      env: { AI_PROVIDER: 'fake' },
+      timeout: 240_000,
+      env: { AI_PROVIDER: 'fake', NEXT_PUBLIC_API_URL: E2E.apiUrl },
     },
   ],
 });
