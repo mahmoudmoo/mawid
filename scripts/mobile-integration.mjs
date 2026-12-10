@@ -35,7 +35,7 @@ export function listJourneys(dir = join(mobileDir, 'integration_test')) {
 }
 
 /** Arguments of one `flutter drive` run. */
-export function driveArgs({ journey, apiUrl, webPort, headless }) {
+export function driveArgs({ journey, apiUrl, webPort, headless, seedPassword }) {
   return [
     'drive',
     '--driver=test_driver/integration_test.dart',
@@ -47,6 +47,8 @@ export function driveArgs({ journey, apiUrl, webPort, headless }) {
     '--browser-name=chrome',
     headless ? '--headless' : '--no-headless',
     `--dart-define=API_URL=${apiUrl}`,
+    // Password the seeded demo accounts were created with (sign-in journeys use them).
+    ...(seedPassword ? [`--dart-define=SEED_PASSWORD=${seedPassword}`] : []),
   ];
 }
 
@@ -131,9 +133,13 @@ async function main() {
     const headless = process.env.MOBILE_IT_HEADED !== '1';
     exitCode = 0;
     for (const journey of listJourneys()) {
-      const status = run('flutter', driveArgs({ journey, apiUrl, webPort, headless }), {
-        cwd: mobileDir,
-      });
+      const status = run(
+        'flutter',
+        driveArgs({ journey, apiUrl, webPort, headless, seedPassword }),
+        {
+          cwd: mobileDir,
+        },
+      );
       if (status !== 0) {
         exitCode = status;
         break;

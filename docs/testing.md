@@ -70,17 +70,18 @@ script stops with a clear message if it is missing. Set `MOBILE_IT_HEADED=1` to 
      testWidgets('a patient can ...', (tester) async {
        final app = await TestApp.launch(tester, deviceLocale: const Locale('ar', 'EG'));
        final login = LoginRobot(tester, const Locale('ar', 'EG'));
-       await login.tapPreviewAsPatient();
+       await login.signIn('ahmed.samir@smilecare.example', seedPassword);
        // ...
      });
    }
    ```
 
 2. Screens are driven through **robots** in `integration_test/robots/` (one per screen, like page
-   objects): journeys read as prose and a UI change touches one file. `LoginRobot` and
-   `HealthRobot` are the examples.
-3. `TestApp.launch` pumps the real `MawidApp` with an empty preferences store and a chosen device
-   language; use `app.container` to read real providers and `app.go('/route')` to deep-link.
+   objects): journeys read as prose and a UI change touches one file. `LoginRobot`, `ShellRobot`
+   and `HealthRobot` are the examples. Sign-in journeys live in `auth_test.dart`.
+3. `TestApp.launch` pumps the real `MawidApp` with an empty preferences store, an in-memory
+   keystore (pass the same `store:` to a second launch to simulate reopening the app) and a chosen
+   device language; use `app.container` to read real providers and `app.go('/route')` to deep-link.
 4. Screens that wait on the network never settle (their spinners animate), so use
    `pumpUntilFound(tester, finder)` instead of `pumpAndSettle`.
 

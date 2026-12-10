@@ -2,9 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:mawid/core/env.dart';
 import 'package:mawid/core/network/dio_client.dart';
 import 'package:mawid/core/network/error_mapper.dart';
 
@@ -45,6 +43,7 @@ void main() {
     final dio = createDio(baseUrl: 'http://api.test');
     expect(dio.options.baseUrl, 'http://api.test');
     expect(dio.options.headers['accept'], 'application/json');
+    expect(dio.options.headers[clientHeader], mobileClient);
     expect(dio.options.connectTimeout, const Duration(seconds: 10));
   });
 
@@ -74,25 +73,5 @@ void main() {
 
     expect(adapter.requests[0].headers[requestIdHeader], 'given');
     expect(adapter.requests[1].headers[requestIdHeader], 'generated');
-  });
-
-  test('dioProvider uses API_URL and the auth interceptor slot', () {
-    final marker = _MarkerInterceptor();
-    final container = ProviderContainer(
-      overrides: [
-        authInterceptorsProvider.overrideWithValue([marker]),
-      ],
-    );
-    addTearDown(container.dispose);
-
-    final dio = container.read(dioProvider);
-    expect(dio.options.baseUrl, Env.apiUrl);
-    expect(dio.interceptors, contains(marker));
-  });
-
-  test('the default auth slot is empty until sign-in exists', () {
-    final container = ProviderContainer();
-    addTearDown(container.dispose);
-    expect(container.read(authInterceptorsProvider), isEmpty);
   });
 }

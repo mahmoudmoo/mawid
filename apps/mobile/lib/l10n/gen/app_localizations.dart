@@ -147,30 +147,6 @@ abstract class AppLocalizations {
   /// **'Switch the app language to Arabic'**
   String get switchLanguageHint;
 
-  /// Login screen heading.
-  ///
-  /// In en, this message translates to:
-  /// **'Welcome to Mawid'**
-  String get loginTitle;
-
-  /// Placeholder login text until real sign-in lands.
-  ///
-  /// In en, this message translates to:
-  /// **'Sign-in is coming soon. Preview the app as:'**
-  String get loginPreviewSubtitle;
-
-  /// Preview the patient app.
-  ///
-  /// In en, this message translates to:
-  /// **'Patient'**
-  String get loginAsPatient;
-
-  /// Preview the doctor app.
-  ///
-  /// In en, this message translates to:
-  /// **'Doctor'**
-  String get loginAsDoctor;
-
   /// Sign-out button.
   ///
   /// In en, this message translates to:
@@ -236,6 +212,186 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Reference: {requestId}'**
   String errorReference(String requestId);
+
+  /// Sign-in screen subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Welcome back. Book your doctor in seconds.'**
+  String get authSubtitleSignIn;
+
+  /// Sign-up screen subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Create your account and book your doctor in seconds.'**
+  String get authSubtitleSignUp;
+
+  /// Google button (disabled until Google sign-in ships).
+  ///
+  /// In en, this message translates to:
+  /// **'Continue with Google'**
+  String get continueWithGoogle;
+
+  /// Tooltip of the disabled Google button.
+  ///
+  /// In en, this message translates to:
+  /// **'Google sign-in is coming soon'**
+  String get googleComingSoon;
+
+  /// Divider between Google and email sign-in.
+  ///
+  /// In en, this message translates to:
+  /// **'or'**
+  String get authOr;
+
+  /// Sign-up name field label.
+  ///
+  /// In en, this message translates to:
+  /// **'Full name'**
+  String get fieldFullName;
+
+  /// Sign-up name field placeholder.
+  ///
+  /// In en, this message translates to:
+  /// **'Youssef Ali'**
+  String get fieldFullNameHint;
+
+  /// Email field label.
+  ///
+  /// In en, this message translates to:
+  /// **'Email'**
+  String get fieldEmail;
+
+  /// Email field placeholder (an address, kept in Latin script).
+  ///
+  /// In en, this message translates to:
+  /// **'youssef@example.com'**
+  String get fieldEmailHint;
+
+  /// Password field label.
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get fieldPassword;
+
+  /// Tooltip of the show-password toggle.
+  ///
+  /// In en, this message translates to:
+  /// **'Show password'**
+  String get showPassword;
+
+  /// Tooltip of the hide-password toggle.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide password'**
+  String get hidePassword;
+
+  /// Primary button of the sign-in form.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in'**
+  String get signInAction;
+
+  /// Primary button of the sign-up form.
+  ///
+  /// In en, this message translates to:
+  /// **'Create account'**
+  String get signUpAction;
+
+  /// Link that switches the form to sign-up.
+  ///
+  /// In en, this message translates to:
+  /// **'New here? Create an account'**
+  String get switchToSignUp;
+
+  /// Link that switches the form to sign-in.
+  ///
+  /// In en, this message translates to:
+  /// **'Already have an account? Sign in'**
+  String get switchToSignIn;
+
+  /// Name field validation.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your full name (at least 2 characters).'**
+  String get validationNameRequired;
+
+  /// Email field empty.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your email.'**
+  String get validationEmailRequired;
+
+  /// Email field malformed.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid email address.'**
+  String get validationEmailInvalid;
+
+  /// Password field empty.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your password.'**
+  String get validationPasswordRequired;
+
+  /// Sign-up password too short.
+  ///
+  /// In en, this message translates to:
+  /// **'Use at least 8 characters.'**
+  String get validationPasswordTooShort;
+
+  /// Login rejected by the API.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong email or password.'**
+  String get errorInvalidCredentials;
+
+  /// Signup with a used email.
+  ///
+  /// In en, this message translates to:
+  /// **'This email already has an account. Try signing in.'**
+  String get errorEmailTaken;
+
+  /// Rate limited by the API.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many attempts. Wait a minute and try again.'**
+  String get errorRateLimited;
+
+  /// Screen-reader label of the avatar menu.
+  ///
+  /// In en, this message translates to:
+  /// **'Account menu'**
+  String get accountMenuLabel;
+
+  /// Screen-reader label of the splash spinner.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading'**
+  String get loadingLabel;
+
+  /// Heading shown to clinic admins.
+  ///
+  /// In en, this message translates to:
+  /// **'Use the web dashboard'**
+  String get useWebTitle;
+
+  /// Explains why admins cannot use the app.
+  ///
+  /// In en, this message translates to:
+  /// **'Clinic accounts are managed from the web dashboard, not from this app.'**
+  String get useWebBody;
+
+  /// Link to the web dashboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the dashboard'**
+  String get useWebOpen;
+
+  /// Shown when the dashboard link cannot be opened.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the link. Open the dashboard in your browser.'**
+  String get useWebOpenFailed;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

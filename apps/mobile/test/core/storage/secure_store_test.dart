@@ -8,11 +8,11 @@ class _MockStorage extends Mock implements FlutterSecureStorage {}
 
 void main() {
   late _MockStorage storage;
-  late SecureStore store;
+  late PlatformSecureStore store;
 
   setUp(() {
     storage = _MockStorage();
-    store = SecureStore(storage);
+    store = PlatformSecureStore(storage);
   });
 
   test('read delegates to the platform keystore', () async {

@@ -95,8 +95,7 @@ pnpm mobile:run:web      # the app at http://localhost:5000 — open it in Chrom
 - **API URL:** set `API_URL` before any run/build command (passed as `--dart-define`), e.g.
   `API_URL=http://10.0.2.2:4000 pnpm mobile:build:apk` for the Android emulator. Default `http://localhost:4000`.
 - **Copy:** every string lives in `apps/mobile/lib/l10n/app_{en,ar}.arb`; run `pnpm mobile:gen` after editing.
-- **Sign-in** arrives in MAW-8. Until then the login screen offers a local _preview_ as patient or doctor
-  (no server-side access), and debug builds show an **API status** screen that calls `GET /health`.
+- **Sign-in:** the app signs in and up against the API in bearer mode (`X-Client: mobile`); patients land on Home · Assistant · Bookings, doctors on Today · Time off, clinic admins are pointed to the web dashboard (`DASHBOARD_URL`, passed like `API_URL`). Only the refresh token is stored, in the platform keystore. Debug builds also show an **API status** screen that calls `GET /health`.
 
 ## Repository layout
 

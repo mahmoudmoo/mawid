@@ -1,8 +1,8 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mawid/core/network/api_client.dart';
 import 'package:mawid/core/network/app_failure.dart';
-import 'package:mawid/core/network/dio_client.dart';
 import 'package:mawid/features/health/data/dio_health_repository.dart';
 import 'package:mawid/features/health/domain/health_response.dart';
 import 'package:mocktail/mocktail.dart';

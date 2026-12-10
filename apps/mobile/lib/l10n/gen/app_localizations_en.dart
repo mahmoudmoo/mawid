@@ -36,18 +36,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get switchLanguageHint => 'Switch the app language to Arabic';
 
   @override
-  String get loginTitle => 'Welcome to Mawid';
-
-  @override
-  String get loginPreviewSubtitle => 'Sign-in is coming soon. Preview the app as:';
-
-  @override
-  String get loginAsPatient => 'Patient';
-
-  @override
-  String get loginAsDoctor => 'Doctor';
-
-  @override
   String get signOut => 'Sign out';
 
   @override
@@ -85,4 +73,94 @@ class AppLocalizationsEn extends AppLocalizations {
   String errorReference(String requestId) {
     return 'Reference: $requestId';
   }
+
+  @override
+  String get authSubtitleSignIn => 'Welcome back. Book your doctor in seconds.';
+
+  @override
+  String get authSubtitleSignUp => 'Create your account and book your doctor in seconds.';
+
+  @override
+  String get continueWithGoogle => 'Continue with Google';
+
+  @override
+  String get googleComingSoon => 'Google sign-in is coming soon';
+
+  @override
+  String get authOr => 'or';
+
+  @override
+  String get fieldFullName => 'Full name';
+
+  @override
+  String get fieldFullNameHint => 'Youssef Ali';
+
+  @override
+  String get fieldEmail => 'Email';
+
+  @override
+  String get fieldEmailHint => 'youssef@example.com';
+
+  @override
+  String get fieldPassword => 'Password';
+
+  @override
+  String get showPassword => 'Show password';
+
+  @override
+  String get hidePassword => 'Hide password';
+
+  @override
+  String get signInAction => 'Sign in';
+
+  @override
+  String get signUpAction => 'Create account';
+
+  @override
+  String get switchToSignUp => 'New here? Create an account';
+
+  @override
+  String get switchToSignIn => 'Already have an account? Sign in';
+
+  @override
+  String get validationNameRequired => 'Enter your full name (at least 2 characters).';
+
+  @override
+  String get validationEmailRequired => 'Enter your email.';
+
+  @override
+  String get validationEmailInvalid => 'Enter a valid email address.';
+
+  @override
+  String get validationPasswordRequired => 'Enter your password.';
+
+  @override
+  String get validationPasswordTooShort => 'Use at least 8 characters.';
+
+  @override
+  String get errorInvalidCredentials => 'Wrong email or password.';
+
+  @override
+  String get errorEmailTaken => 'This email already has an account. Try signing in.';
+
+  @override
+  String get errorRateLimited => 'Too many attempts. Wait a minute and try again.';
+
+  @override
+  String get accountMenuLabel => 'Account menu';
+
+  @override
+  String get loadingLabel => 'Loading';
+
+  @override
+  String get useWebTitle => 'Use the web dashboard';
+
+  @override
+  String get useWebBody => 'Clinic accounts are managed from the web dashboard, not from this app.';
+
+  @override
+  String get useWebOpen => 'Open the dashboard';
+
+  @override
+  String get useWebOpenFailed => 'Could not open the link. Open the dashboard in your browser.';
 }

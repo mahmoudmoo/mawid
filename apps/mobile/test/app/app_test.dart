@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mawid/app/router.dart';
 import 'package:mawid/app/tab_shell.dart';
 import 'package:mawid/core/l10n/locale_controller.dart';
+import 'package:mawid/features/auth/domain/session.dart';
 import 'package:mawid/features/health/data/dio_health_repository.dart';
 import 'package:mawid/features/health/domain/health_repository.dart';
 import 'package:mawid/features/health/domain/health_response.dart';
@@ -15,6 +16,9 @@ class _FakeHealthRepository implements HealthRepository {
       const HealthResponse(status: 'ok', version: 'test-sha', uptime: 42);
 }
 
+const _enSubtitle = 'Welcome back. Book your doctor in seconds.';
+const _arSubtitle = 'أهلاً بيك تاني. احجز دكتورك في ثواني.';
+
 TextDirection _directionOf(WidgetTester tester, Finder finder) =>
     Directionality.of(tester.element(finder));
 
@@ -23,15 +27,15 @@ void main() {
     testWidgets('English device boots in English, left-to-right', (tester) async {
       await tester.pumpMawidApp();
 
-      expect(find.text('Welcome to Mawid'), findsOneWidget);
-      expect(_directionOf(tester, find.text('Welcome to Mawid')), TextDirection.ltr);
+      expect(find.text(_enSubtitle), findsOneWidget);
+      expect(_directionOf(tester, find.text(_enSubtitle)), TextDirection.ltr);
     });
 
     testWidgets('Arabic device boots in Arabic, right-to-left', (tester) async {
       await tester.pumpMawidApp(deviceLocale: const Locale('ar', 'EG'));
 
-      expect(find.text('أهلاً بيك في موعد'), findsOneWidget);
-      expect(_directionOf(tester, find.text('أهلاً بيك في موعد')), TextDirection.rtl);
+      expect(find.text(_arSubtitle), findsOneWidget);
+      expect(_directionOf(tester, find.text(_arSubtitle)), TextDirection.rtl);
     });
 
     testWidgets('a saved language wins over the device language', (tester) async {
@@ -40,15 +44,13 @@ void main() {
         preferences: {localePreferenceKey: 'ar'},
       );
 
-      expect(find.text('أهلاً بيك في موعد'), findsOneWidget);
+      expect(find.text(_arSubtitle), findsOneWidget);
     });
   });
 
   group('patient shell', () {
     testWidgets('renders Home · Assistant · Bookings and switches tabs', (tester) async {
-      await tester.pumpMawidApp();
-      await tester.tap(find.byKey(const Key('preview-patient')));
-      await tester.pumpAndSettle();
+      await tester.pumpMawidApp(signInAs: UserRole.patient);
 
       expect(find.byType(TabShell), findsOneWidget);
       for (final label in ['Home', 'Assistant', 'Bookings']) {
@@ -65,9 +67,7 @@ void main() {
     });
 
     testWidgets('Arabic mirrors the tab order (first tab on the right)', (tester) async {
-      await tester.pumpMawidApp(deviceLocale: const Locale('ar'));
-      await tester.tap(find.byKey(const Key('preview-patient')));
-      await tester.pumpAndSettle();
+      await tester.pumpMawidApp(deviceLocale: const Locale('ar'), signInAs: UserRole.patient);
 
       final home = tester.getCenter(find.text('الرئيسية').last);
       final bookings = tester.getCenter(find.text('حجوزاتي').last);
@@ -76,22 +76,20 @@ void main() {
     });
 
     testWidgets('sign out returns to the login screen', (tester) async {
-      await tester.pumpMawidApp();
-      await tester.tap(find.byKey(const Key('preview-patient')));
-      await tester.pumpAndSettle();
+      await tester.pumpMawidApp(signInAs: UserRole.patient);
 
+      await tester.tap(find.byKey(const Key('avatar-menu')));
+      await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('sign-out')));
       await tester.pumpAndSettle();
 
-      expect(find.text('Welcome to Mawid'), findsOneWidget);
+      expect(find.text(_enSubtitle), findsOneWidget);
     });
   });
 
   group('doctor shell', () {
     testWidgets('renders Today · Time off and switches tabs', (tester) async {
-      await tester.pumpMawidApp();
-      await tester.tap(find.byKey(const Key('preview-doctor')));
-      await tester.pumpAndSettle();
+      await tester.pumpMawidApp(signInAs: UserRole.doctor);
 
       expect(find.widgetWithText(AppBar, 'Today'), findsOneWidget);
       expect(find.text('Time off'), findsOneWidget);
@@ -107,9 +105,7 @@ void main() {
     });
 
     testWidgets('renders in Arabic, right-to-left', (tester) async {
-      await tester.pumpMawidApp(deviceLocale: const Locale('ar'));
-      await tester.tap(find.byKey(const Key('preview-doctor')));
-      await tester.pumpAndSettle();
+      await tester.pumpMawidApp(deviceLocale: const Locale('ar'), signInAs: UserRole.doctor);
 
       expect(find.widgetWithText(AppBar, 'النهارده'), findsOneWidget);
       final today = tester.getCenter(find.text('النهارده').last);
@@ -126,21 +122,20 @@ void main() {
     await tester.tap(find.byKey(const Key('language-switch')));
     await tester.pumpAndSettle();
 
-    expect(find.text('أهلاً بيك في موعد'), findsOneWidget);
-    expect(_directionOf(tester, find.text('أهلاً بيك في موعد')), TextDirection.rtl);
+    expect(find.text(_arSubtitle), findsOneWidget);
+    expect(_directionOf(tester, find.text(_arSubtitle)), TextDirection.rtl);
     expect(container.read(sharedPreferencesProvider).getString(localePreferenceKey), 'ar');
 
     await tester.tap(find.byKey(const Key('language-switch')));
     await tester.pumpAndSettle();
-    expect(find.text('Welcome to Mawid'), findsOneWidget);
+    expect(find.text(_enSubtitle), findsOneWidget);
   });
 
   testWidgets('debug API status opens on top of the shell with a back button', (tester) async {
     await tester.pumpMawidApp(
+      signInAs: UserRole.patient,
       overrides: [healthRepositoryProvider.overrideWithValue(_FakeHealthRepository())],
     );
-    await tester.tap(find.byKey(const Key('preview-patient')));
-    await tester.pumpAndSettle();
 
     await tester.tap(find.byKey(const Key('open-api-status')));
     await tester.pumpAndSettle();

@@ -1,58 +1,362 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mawid/core/l10n/l10n.dart';
+import 'package:mawid/core/network/app_failure.dart';
+import 'package:mawid/core/widgets/brand_logo.dart';
 import 'package:mawid/core/widgets/language_switch.dart';
-import 'package:mawid/features/auth/domain/session.dart';
-import 'package:mawid/features/auth/presentation/session_controller.dart';
+import 'package:mawid/features/auth/presentation/auth_error_message.dart';
+import 'package:mawid/features/auth/presentation/auth_notifier.dart';
+import 'package:mawid/features/auth/presentation/auth_validators.dart';
 
-/// Placeholder login: lets reviewers enter either shell until MAW-8 builds the real screen.
-class LoginScreen extends ConsumerWidget {
+enum _Mode { signIn, signUp }
+
+/// Sign-in / sign-up in one screen (the prototype toggles between them). On success the router
+/// redirects to the role's home, so this screen never navigates itself.
+class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<LoginScreen> createState() => _LoginScreenState();
+}
+
+class _LoginScreenState extends ConsumerState<LoginScreen> {
+  final _formKey = GlobalKey<FormState>();
+  final _name = TextEditingController();
+  final _email = TextEditingController();
+  final _password = TextEditingController();
+
+  _Mode _mode = _Mode.signIn;
+  var _obscure = true;
+  var _submitting = false;
+  var _autovalidate = false;
+  AppFailure? _failure;
+  Object? _unexpected;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _email.dispose();
+    _password.dispose();
+    super.dispose();
+  }
+
+  void _toggleMode() => setState(() {
+    _mode = _mode == _Mode.signIn ? _Mode.signUp : _Mode.signIn;
+    _failure = null;
+    _unexpected = null;
+    _autovalidate = false;
+    _formKey.currentState?.reset();
+  });
+
+  Future<void> _submit() async {
+    setState(() => _autovalidate = true);
+    if (!(_formKey.currentState?.validate() ?? false)) return;
+
+    final auth = ref.read(authNotifierProvider.notifier);
+    final email = _email.text.trim();
+    final languageCode = Localizations.localeOf(context).languageCode;
+    setState(() {
+      _submitting = true;
+      _failure = null;
+      _unexpected = null;
+    });
+    try {
+      if (_mode == _Mode.signIn) {
+        await auth.signIn(email: email, password: _password.text);
+      } else {
+        await auth.signUp(
+          fullName: _name.text.trim(),
+          email: email,
+          password: _password.text,
+          locale: languageCode == 'ar' ? 'ar' : 'en',
+        );
+      }
+    } on AppFailure catch (failure) {
+      if (mounted) setState(() => _failure = failure);
+    } on Object catch (error) {
+      if (mounted) setState(() => _unexpected = error);
+    } finally {
+      if (mounted) setState(() => _submitting = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final session = ref.read(sessionControllerProvider.notifier);
     final theme = Theme.of(context);
+    final isSignUp = _mode == _Mode.signUp;
+    final error = _failure ?? _unexpected;
 
     return Scaffold(
       appBar: AppBar(actions: const [LanguageSwitch()]),
       body: SafeArea(
         child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 420),
-            child: Padding(
-              padding: const EdgeInsetsDirectional.symmetric(horizontal: 24),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    l10n.loginTitle,
-                    style: theme.textTheme.headlineSmall,
-                    textAlign: TextAlign.center,
+          child: SingleChildScrollView(
+            padding: const EdgeInsetsDirectional.fromSTEB(24, 8, 24, 24),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 420),
+              child: AutofillGroup(
+                child: Form(
+                  key: _formKey,
+                  autovalidateMode:
+                      _autovalidate
+                          ? AutovalidateMode.onUserInteraction
+                          : AutovalidateMode.disabled,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          const BrandLogo(),
+                          const SizedBox(width: 12),
+                          Text(
+                            l10n.appTitle,
+                            style: theme.textTheme.headlineMedium?.copyWith(
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        isSignUp ? l10n.authSubtitleSignUp : l10n.authSubtitleSignIn,
+                        style: theme.textTheme.bodyLarge?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+                      const _GoogleButton(),
+                      const SizedBox(height: 16),
+                      const _OrDivider(),
+                      const SizedBox(height: 16),
+                      if (error != null) ...[
+                        _ErrorBanner(message: authErrorMessage(l10n, error)),
+                        const SizedBox(height: 16),
+                      ],
+                      if (isSignUp) ...[
+                        _LabeledField(
+                          label: l10n.fieldFullName,
+                          child: TextFormField(
+                            key: const Key('name-field'),
+                            controller: _name,
+                            enabled: !_submitting,
+                            textInputAction: TextInputAction.next,
+                            textCapitalization: TextCapitalization.words,
+                            autofillHints: const [AutofillHints.name],
+                            decoration: _decoration(context, hint: l10n.fieldFullNameHint),
+                            validator: (value) => AuthValidators.name(l10n, value),
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                      ],
+                      _LabeledField(
+                        label: l10n.fieldEmail,
+                        child: TextFormField(
+                          key: const Key('email-field'),
+                          controller: _email,
+                          enabled: !_submitting,
+                          keyboardType: TextInputType.emailAddress,
+                          textInputAction: TextInputAction.next,
+                          // Addresses are Latin script: keep them left-to-right in Arabic too.
+                          textDirection: TextDirection.ltr,
+                          autofillHints: const [AutofillHints.email],
+                          decoration: _decoration(
+                            context,
+                            hint: l10n.fieldEmailHint,
+                            hintDirection: TextDirection.ltr,
+                          ),
+                          validator: (value) => AuthValidators.email(l10n, value),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      _LabeledField(
+                        label: l10n.fieldPassword,
+                        child: TextFormField(
+                          key: const Key('password-field'),
+                          controller: _password,
+                          enabled: !_submitting,
+                          obscureText: _obscure,
+                          textInputAction: TextInputAction.done,
+                          textDirection: TextDirection.ltr,
+                          autofillHints: [
+                            if (isSignUp) AutofillHints.newPassword else AutofillHints.password,
+                          ],
+                          onFieldSubmitted: (_) => _submit(),
+                          decoration: _decoration(
+                            context,
+                            suffix: IconButton(
+                              key: const Key('toggle-password'),
+                              tooltip: _obscure ? l10n.showPassword : l10n.hidePassword,
+                              icon: Icon(
+                                _obscure
+                                    ? Icons.visibility_outlined
+                                    : Icons.visibility_off_outlined,
+                              ),
+                              onPressed: () => setState(() => _obscure = !_obscure),
+                            ),
+                          ),
+                          validator:
+                              (value) =>
+                                  isSignUp
+                                      ? AuthValidators.signUpPassword(l10n, value)
+                                      : AuthValidators.signInPassword(l10n, value),
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+                      FilledButton(
+                        key: const Key('submit'),
+                        onPressed: _submitting ? null : _submit,
+                        child:
+                            _submitting
+                                ? const SizedBox.square(
+                                  dimension: 20,
+                                  child: CircularProgressIndicator(
+                                    key: Key('submit-progress'),
+                                    strokeWidth: 2.5,
+                                    color: Colors.white,
+                                  ),
+                                )
+                                : Text(isSignUp ? l10n.signUpAction : l10n.signInAction),
+                      ),
+                      const SizedBox(height: 8),
+                      TextButton(
+                        key: const Key('switch-mode'),
+                        onPressed: _submitting ? null : _toggleMode,
+                        child: Text(isSignUp ? l10n.switchToSignIn : l10n.switchToSignUp),
+                      ),
+                    ],
                   ),
-                  const SizedBox(height: 8),
-                  Text(
-                    l10n.loginPreviewSubtitle,
-                    style: theme.textTheme.bodyMedium,
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 24),
-                  FilledButton(
-                    key: const Key('preview-patient'),
-                    onPressed: () => session.startPreview(UserRole.patient),
-                    child: Text(l10n.loginAsPatient),
-                  ),
-                  const SizedBox(height: 12),
-                  OutlinedButton(
-                    key: const Key('preview-doctor'),
-                    onPressed: () => session.startPreview(UserRole.doctor),
-                    child: Text(l10n.loginAsDoctor),
-                  ),
-                ],
+                ),
               ),
             ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+InputDecoration _decoration(
+  BuildContext context, {
+  String? hint,
+  TextDirection? hintDirection,
+  Widget? suffix,
+}) {
+  final scheme = Theme.of(context).colorScheme;
+  OutlineInputBorder border(Color color, [double width = 1]) => OutlineInputBorder(
+    borderRadius: BorderRadius.circular(12),
+    borderSide: BorderSide(color: color, width: width),
+  );
+  return InputDecoration(
+    hintText: hint,
+    hintTextDirection: hintDirection,
+    suffixIcon: suffix,
+    filled: true,
+    fillColor: Colors.white,
+    contentPadding: const EdgeInsetsDirectional.symmetric(horizontal: 16, vertical: 14),
+    border: border(scheme.outlineVariant),
+    enabledBorder: border(scheme.outlineVariant),
+    focusedBorder: border(scheme.primary, 2),
+    errorBorder: border(scheme.error),
+    focusedErrorBorder: border(scheme.error, 2),
+  );
+}
+
+class _LabeledField extends StatelessWidget {
+  const _LabeledField({required this.label, required this.child});
+
+  final String label;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, style: Theme.of(context).textTheme.labelLarge),
+        const SizedBox(height: 6),
+        child,
+      ],
+    );
+  }
+}
+
+/// "Continue with Google" placeholder: present so the layout matches the design, disabled until
+/// Google sign-in ships (MAW-10).
+class _GoogleButton extends StatelessWidget {
+  const _GoogleButton();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return Tooltip(
+      message: l10n.googleComingSoon,
+      child: OutlinedButton(
+        key: const Key('google-button'),
+        onPressed: null,
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Text(
+              'G',
+              style: TextStyle(fontWeight: FontWeight.w800, fontSize: 18, color: Color(0xFF4285F4)),
+            ),
+            const SizedBox(width: 8),
+            Text(l10n.continueWithGoogle),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _OrDivider extends StatelessWidget {
+  const _OrDivider();
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        const Expanded(child: Divider()),
+        Padding(
+          padding: const EdgeInsetsDirectional.symmetric(horizontal: 12),
+          child: Text(
+            context.l10n.authOr,
+            style: Theme.of(
+              context,
+            ).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+          ),
+        ),
+        const Expanded(child: Divider()),
+      ],
+    );
+  }
+}
+
+class _ErrorBanner extends StatelessWidget {
+  const _ErrorBanner({required this.message});
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Semantics(
+      liveRegion: true,
+      child: DecoratedBox(
+        key: const Key('error-banner'),
+        decoration: BoxDecoration(
+          color: scheme.errorContainer,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Padding(
+          padding: const EdgeInsetsDirectional.all(12),
+          child: Row(
+            children: [
+              Icon(Icons.error_outline, color: scheme.onErrorContainer, size: 20),
+              const SizedBox(width: 8),
+              Expanded(child: Text(message, style: TextStyle(color: scheme.onErrorContainer))),
+            ],
           ),
         ),
       ),

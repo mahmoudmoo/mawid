@@ -50,6 +50,20 @@ header, so the header alone never switches the check off.
 - Bad: two code paths in the controller; integration tests cover both (cookies set in web mode, never
   in mobile mode).
 
+## Mobile client (MAW-8)
+
+- Only the **refresh token** is persisted (`flutter_secure_storage`: Android Keystore; browser storage on
+  Flutter web). The access token lives in memory and is re-issued at every launch by exchanging the stored
+  refresh token, which also re-validates the session server-side. A rejected token is wiped; an offline launch
+  keeps it for the next attempt.
+- One dio interceptor attaches the bearer token and, on a 401, refreshes **once** and retries. Refresh is
+  single-flight: the API rotates refresh tokens, so two parallel refreshes would present an already used token
+  and revoke the whole family as a suspected theft. A refresh the server rejects logs the user out; a network
+  failure does not.
+- **Flutter web token storage:** a browser has no keystore, so the web build's refresh token is readable by
+  page scripts (an XSS bug would expose it). Accepted for the demo build; the shipped client is the Android APK.
+  Mitigations: 15-minute access tokens, rotation with reuse detection, and no third-party scripts in the app.
+
 ## Alternatives considered
 
 - **Bearer everywhere (tokens in `localStorage` for the dashboard):** simpler, but any XSS steals
