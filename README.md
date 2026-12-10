@@ -2,6 +2,7 @@
 
 [![CI](https://github.com/mahmoudmoo/mawid/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/mahmoudmoo/mawid/actions/workflows/ci.yml)
 [![CodeQL](https://github.com/mahmoudmoo/mawid/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/mahmoudmoo/mawid/actions/workflows/codeql.yml)
+[![Deploy](https://github.com/mahmoudmoo/mawid/actions/workflows/deploy.yml/badge.svg)](https://github.com/mahmoudmoo/mawid/actions/workflows/deploy.yml)
 
 **Clinic booking with an AI assistant.** Patients book a visit by picking a doctor, day and time, or by
 chatting with an assistant (Arabic or English) that searches doctors, checks availability and books,
@@ -9,9 +10,20 @@ cancels or reschedules — but never changes anything until the patient taps **C
 their day in the same app; clinic admins run doctors, hours, the calendar and the assistant's
 conversations from a web dashboard.
 
+## Live
+
+Every merge to `main` deploys all of these once CI is green ([docs/deploy.md](docs/deploy.md)).
+
+| What                         | URL                                                                                                                                      |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| Clinic dashboard             | https://mawid-web-seven.vercel.app ([العربية](https://mawid-web-seven.vercel.app/ar) · [English](https://mawid-web-seven.vercel.app/en)) |
+| Patient & doctor app (web)   | https://mawid-mobile.vercel.app                                                                                                          |
+| Android APK (latest `main`)  | https://github.com/mahmoudmoo/mawid/releases/download/latest/mawid.apk                                                                   |
+| API health (deployed commit) | https://mawid-api-omega.vercel.app/health                                                                                                |
+
 - **Approved prototype:** https://claude.ai/artifact/C9MKqyJAozmaDxK6gaGoaS (mobile app + clinic dashboard)
 - **Engineering standards:** [docs/ENGINEERING.md](docs/ENGINEERING.md)
-- **CI and branch protection:** [docs/ci.md](docs/ci.md)
+- **CI and branch protection:** [docs/ci.md](docs/ci.md) · **Deployment:** [docs/deploy.md](docs/deploy.md)
 - **Architecture:** [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · **Decisions:** [docs/adr](docs/adr/README.md)
 - **Sister project:** [DocuBot](https://github.com/mahmoudmoo/docubot) — Mawid reuses its foundations
   ([ADR 0001](docs/adr/0001-monorepo-and-stack.md)).
@@ -68,16 +80,17 @@ pnpm dev                 # the API the app talks to (http://localhost:4000)
 pnpm mobile:run:web      # the app at http://localhost:5000 — open it in Chrome
 ```
 
-| Command                  | What it does                                                                         |
-| ------------------------ | ------------------------------------------------------------------------------------ |
-| `pnpm mobile:run:web`    | Debug web server on port 5000 (`MOBILE_WEB_PORT` to change; add it to CORS)          |
-| `pnpm mobile:gen`        | Regenerates l10n, freezed / json_serializable / Riverpod code, then formats it       |
-| `pnpm mobile:analyze`    | `flutter analyze` (very_good_analysis) — must report zero issues                     |
-| `pnpm mobile:format`     | `dart format --set-exit-if-changed .`                                                |
-| `pnpm mobile:test`       | Widget + unit tests with coverage, gated at 80 % of `lib/` (generated code excluded) |
-| `pnpm mobile:l10n:check` | ARB key + placeholder parity between `app_en.arb` and `app_ar.arb`                   |
-| `pnpm mobile:build:web`  | Release web build in `apps/mobile/build/web`                                         |
-| `pnpm mobile:build:apk`  | Debug-signed APK in `apps/mobile/build/app/outputs/flutter-apk/`                     |
+| Command                         | What it does                                                                         |
+| ------------------------------- | ------------------------------------------------------------------------------------ |
+| `pnpm mobile:run:web`           | Debug web server on port 5000 (`MOBILE_WEB_PORT` to change; add it to CORS)          |
+| `pnpm mobile:gen`               | Regenerates l10n, freezed / json_serializable / Riverpod code, then formats it       |
+| `pnpm mobile:analyze`           | `flutter analyze` (very_good_analysis) — must report zero issues                     |
+| `pnpm mobile:format`            | `dart format --set-exit-if-changed .`                                                |
+| `pnpm mobile:test`              | Widget + unit tests with coverage, gated at 80 % of `lib/` (generated code excluded) |
+| `pnpm mobile:l10n:check`        | ARB key + placeholder parity between `app_en.arb` and `app_ar.arb`                   |
+| `pnpm mobile:build:web`         | Release web build in `apps/mobile/build/web`                                         |
+| `pnpm mobile:build:apk`         | Debug-signed APK in `apps/mobile/build/app/outputs/flutter-apk/`                     |
+| `pnpm mobile:build:apk:release` | Release APK (debug-signed until MAW-26), as published to the `latest` release        |
 
 - **API URL:** set `API_URL` before any run/build command (passed as `--dart-define`), e.g.
   `API_URL=http://10.0.2.2:4000 pnpm mobile:build:apk` for the Android emulator. Default `http://localhost:4000`.
