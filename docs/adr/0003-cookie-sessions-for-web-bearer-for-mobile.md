@@ -24,15 +24,18 @@ rotated on every use, with reuse detection.
   mode must carry an allowed `Origin` (or `Referer`) — CSRF defense on top of `SameSite`.
 - **Mobile (`X-Client: mobile`):** signup/login/refresh answer `{ user, accessToken, refreshToken,
 expiresIn }`; the app sends `Authorization: Bearer` and posts the refresh token in the body. The API
-  never sets or reads a cookie in this mode, and skips the `Origin` check.
-- `JwtAuthGuard` accepts a bearer header in either mode (a browser never attaches one by itself, so it
-  cannot be abused cross-site), and the cookie only in web mode.
+  never sets a cookie in this mode and reads the refresh token from the body only. The `Origin` check
+  is skipped for such requests **only when they carry no cookies**.
+- `JwtAuthGuard` takes the bearer header if present, else the access cookie. It does not branch on the
+  client-controlled `X-Client` header at all: a browser never attaches a bearer header by itself, and
+  any request carrying cookies has already passed the `Origin` check.
 - All tokens of one login share a `familyId`; a reused (already rotated) refresh token revokes that
   family only, so a theft on one device does not sign the user out everywhere.
 
 Why the header cannot be abused: a cross-site page cannot add `X-Client` without a CORS preflight, which
 the allow-list refuses, so it cannot switch a victim's browser into mobile mode to dodge the `Origin`
-check — and mobile mode ignores the cookies such an attack would need anyway.
+check — and even if it could, a request that carries cookies is `Origin`-checked regardless of the
+header, so the header alone never switches the check off.
 
 ## Consequences
 

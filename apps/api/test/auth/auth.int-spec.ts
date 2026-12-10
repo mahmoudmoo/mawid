@@ -479,6 +479,15 @@ describe('Auth (integration)', () => {
       expect(await db.prisma.user.count()).toBe(0);
     });
 
+    it('still checks the Origin when a mobile-mode request carries cookies', async () => {
+      await request(server())
+        .post('/auth/logout')
+        .set('X-Client', 'mobile')
+        .set('Origin', 'https://evil.example')
+        .set('Cookie', 'refresh_token=stolen')
+        .expect(403);
+    });
+
     it('lets the mobile app through without an Origin', async () => {
       await mobile.post('/auth/signup').send(signupBody()).expect(201);
     });

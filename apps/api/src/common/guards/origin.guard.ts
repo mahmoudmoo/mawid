@@ -32,8 +32,10 @@ function originOf(value: string): string | undefined {
  * it against the `CORS_ORIGINS` allow-list blocks the request. `Referer` is the fallback for old
  * clients that omit `Origin`. A request with neither is rejected (fail closed).
  *
- * Mobile (bearer) mode is skipped: native apps send no `Origin`, and that mode never reads
- * cookies, so there is no ambient credential for a forged request to ride on (see session-mode.ts).
+ * Mobile (bearer) mode is skipped only when the request carries no cookies: native apps send no
+ * `Origin`, and without cookies there is no ambient credential for a forged request to ride on.
+ * A request that says `X-Client: mobile` but carries cookies is checked like any browser request,
+ * so the header alone can never switch the check off (see session-mode.ts).
  *
  * @throws ForbiddenException (403 `FORBIDDEN`) when the origin is missing or not allowed.
  */
@@ -47,7 +49,10 @@ export class OriginGuard implements CanActivate {
 
   canActivate(context: ExecutionContext): boolean {
     const req = context.switchToHttp().getRequest<Request>();
-    if (SAFE_METHODS.has(req.method.toUpperCase()) || sessionModeOf(req) === 'mobile') {
+    if (SAFE_METHODS.has(req.method.toUpperCase())) {
+      return true;
+    }
+    if (sessionModeOf(req) === 'mobile' && req.get('cookie') === undefined) {
       return true;
     }
     const origin = req.get('origin');

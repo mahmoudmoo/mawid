@@ -83,13 +83,15 @@ describe('JwtAuthGuard', () => {
     expect(req.principal).toEqual(principal);
   });
 
-  it('ignores cookies in mobile mode', () => {
-    const { context } = contextFor({
-      cookies: { access_token: tokens.signAccessToken(principal) },
-      headers: { 'x-client': 'mobile' },
+  it('prefers the Bearer header over a cookie', () => {
+    const other = { userId: 'u2', role: 'PATIENT' as const, clinicId: null };
+    const { context, req } = contextFor({
+      cookies: { access_token: tokens.signAccessToken(other) },
+      headers: { authorization: `Bearer ${tokens.signAccessToken(principal)}` },
     });
 
-    expect(() => guard.canActivate(context)).toThrow(UnauthorizedException);
+    expect(guard.canActivate(context)).toBe(true);
+    expect(req.principal).toEqual(principal);
   });
 
   it.each([

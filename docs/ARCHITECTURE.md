@@ -55,7 +55,7 @@ client, so a session can travel in two ways; the `X-Client` header picks one
 | Signup / login / refresh answer | `{ user }` + `Set-Cookie`                                                                 | `{ user, accessToken, refreshToken, expiresIn }`, never a cookie     |
 | Access token sent as            | `access_token` cookie (`HttpOnly`, `SameSite=Lax`, `Path=/`, `Secure` in production)      | `Authorization: Bearer …`                                            |
 | Refresh token sent as           | `refresh_token` cookie (`HttpOnly`, `SameSite=Strict`, `Path=/api/auth`)                  | `{ refreshToken }` in the body of `/auth/refresh` and `/auth/logout` |
-| CSRF defense                    | `SameSite` + `OriginGuard`: POST/PATCH/PUT/DELETE need an allowed `Origin` (or `Referer`) | none needed: no ambient credentials, cookies are ignored             |
+| CSRF defense                    | `SameSite` + `OriginGuard`: POST/PATCH/PUT/DELETE need an allowed `Origin` (or `Referer`) | skipped only for requests without cookies (no ambient credentials)   |
 | Client storage                  | browser cookie jar (no tokens in JS)                                                      | `flutter_secure_storage` (session storage on Flutter web)            |
 
 The dashboard calls the API through its own `/api/*` rewrite, so cookies stay first-party; the

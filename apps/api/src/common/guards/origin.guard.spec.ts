@@ -50,4 +50,10 @@ describe('OriginGuard', () => {
   it('skips mobile (bearer) mode, whose native clients send no Origin and no cookies', () => {
     expect(guard.canActivate(contextFor('POST', { 'x-client': 'mobile' }))).toBe(true);
   });
+
+  it('still checks a mobile-mode request that carries cookies', () => {
+    expect(() =>
+      guard.canActivate(contextFor('POST', { 'x-client': 'mobile', cookie: 'access_token=x' })),
+    ).toThrow(ForbiddenException);
+  });
 });
