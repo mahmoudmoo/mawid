@@ -122,6 +122,90 @@ doctors (`after` inclusive, `before` exclusive on the slot's clinic-local start;
   same instance (`AvailabilityCache.invalidateDoctor`, also for bookings in MAW-14). The exclusion
   constraint stays the final word on double booking.
 
+## Bookings
+
+`apps/api/src/bookings/` — integrity is layered ([ADR 0006](adr/0006-double-booking-exclusion-constraint.md)):
+an availability **re-check** read fresh from the database (`AvailabilityService.slotStatus`, never the
+cache), the `booking_no_overlap` **exclusion constraint** as the final guard (23P01 → 409 `SLOT_TAKEN`),
+and a per-patient **`Idempotency-Key`** for retries. Every write invalidates the doctor's cached days.
+
+| Endpoint                                 | Role                                  | Success                         | Errors                                                                                                                           |
+| ---------------------------------------- | ------------------------------------- | ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /bookings`                         | PATIENT                               | 201 `{ booking }`               | 400 (body / `Idempotency-Key`), 404, 409 `SLOT_TAKEN` / `IDEMPOTENCY_MISMATCH`, 422 `OUTSIDE_WORKING_HOURS` / `BOOKING_TOO_SOON` |
+| `GET /bookings/me?status=upcoming\|past` | PATIENT                               | 200 `{ bookings }`              | 400                                                                                                                              |
+| `POST /bookings/:id/cancel`              | PATIENT (own) / CLINIC_ADMIN (clinic) | 200 `{ booking }`               | 404, 409 `TOO_LATE_TO_CANCEL` (patient, < 2 h) / `BOOKING_NOT_ACTIVE`                                                            |
+| `POST /bookings/:id/reschedule`          | PATIENT (own)                         | 200 `{ booking }` (the new one) | 400, 404, 409 `SLOT_TAKEN` / `TOO_LATE_TO_CANCEL` / `BOOKING_NOT_ACTIVE`, 422                                                    |
+| `GET /doctor/bookings?date=`             | DOCTOR                                | 200 `{ bookings }` + patient    | 400, 404 (no profile)                                                                                                            |
+| `POST /doctor/bookings/:id/status`       | DOCTOR (own)                          | 200 `{ booking }`               | 400, 404, 409 `BOOKING_NOT_STARTED` / `BOOKING_NOT_ACTIVE`                                                                       |
+| `GET /admin/bookings?date=&doctorId=`    | CLINIC_ADMIN                          | 200 `{ bookings }` + patient    | 400                                                                                                                              |
+| `POST /admin/bookings`                   | CLINIC_ADMIN                          | 201 `{ booking }` (`PHONE`)     | 400, 404, 409 `SLOT_TAKEN`, 422                                                                                                  |
+
+All also answer 401 without a session and 403 for the wrong role; another patient's, doctor's or clinic's
+booking is 404. Times are ISO with the clinic offset. Day lists cover one clinic-local day and leave
+cancelled bookings out. Booking writes are limited to 30/min per user. Rules: patients book from
+`now + 30 min` (staff from `now`); the time must be an actual slot of the doctor; a patient may cancel or
+reschedule until 2 h before the start; attendance can be marked only once a visit has started
+(`CONFIRMED ⇄ ATTENDED ⇄ NO_SHOW`). A phone booking creates (or reuses) a password-less PATIENT record
+keyed by a synthetic `phone-<digits>@phone.mawid.invalid` email — never matched against real accounts.
+
+### Create
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant App as Mobile app
+    participant API as BookingsService
+    participant Av as AvailabilityService
+    participant DB as Postgres
+    App->>API: POST /bookings (Idempotency-Key, doctorId, startsAt)
+    API->>DB: find booking by (patientId, key)
+    alt key seen within 24 h
+        API-->>App: 201 same booking (or 409 IDEMPOTENCY_MISMATCH if the body differs)
+    end
+    API->>API: startsAt ≥ now + 30 min? else 422 BOOKING_TOO_SOON
+    API->>Av: slotStatus(doctor, startsAt)
+    Av->>DB: hours, time off, CONFIRMED bookings of that day (no cache)
+    Av-->>API: FREE / TAKEN / OUTSIDE_HOURS
+    Note over API: TAKEN → 409 SLOT_TAKEN · OUTSIDE_HOURS → 422 OUTSIDE_WORKING_HOURS
+    API->>DB: INSERT Booking (CONFIRMED, endsAt = startsAt + visitMinutes)
+    alt booking_no_overlap rejects (23P01) — a concurrent request won
+        DB-->>API: exclusion violation
+        API->>DB: find booking by (patientId, key) — our own retry?
+        API-->>App: 201 that booking, else 409 SLOT_TAKEN
+    else committed
+        DB-->>API: row with code MW-xxxx (sequence)
+        API->>API: AvailabilityCache.invalidateDoctor
+        API-->>App: 201 { booking }
+    end
+```
+
+### Reschedule
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant App as Mobile app
+    participant API as BookingsService
+    participant Av as AvailabilityService
+    participant DB as Postgres
+    App->>API: POST /bookings/:id/reschedule { startsAt }
+    API->>DB: find booking (id, patientId = me) → 404 if not mine
+    API->>API: CONFIRMED? ≥ 2 h before start? (409 BOOKING_NOT_ACTIVE / TOO_LATE_TO_CANCEL)
+    API->>Av: slotStatus(doctor, new startsAt, excluding this booking)
+    Av-->>API: FREE (else 409 / 422, nothing written)
+    API->>DB: BEGIN
+    API->>DB: UPDATE old SET CANCELLED WHERE status = CONFIRMED
+    API->>DB: INSERT new CONFIRMED, rescheduledFromId = old
+    alt new slot taken meanwhile (23P01)
+        DB-->>API: exclusion violation → ROLLBACK (old booking untouched)
+        API-->>App: 409 SLOT_TAKEN
+    else
+        API->>DB: COMMIT
+        API->>API: AvailabilityCache.invalidateDoctor
+        API-->>App: 200 { booking: new }
+    end
+```
+
 ## Data model
 
 Prisma schema: `apps/api/prisma/schema.prisma`. Ids are cuid2; every instant is a UTC `timestamptz`;

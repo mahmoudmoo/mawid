@@ -26,7 +26,7 @@ export function isLocalDate(value: string): boolean {
 }
 
 /** A clinic-local calendar date, `YYYY-MM-DD`. */
-const LocalDateSchema = z.string().refine(isLocalDate, { error: 'dateInvalid' });
+export const LocalDateSchema = z.string().refine(isLocalDate, { error: 'dateInvalid' });
 
 /** Query values arrive as strings; whole numbers only (`7`, not `7.5` or `1e1`). */
 const intParam = (min: number, max: number, error: string) =>

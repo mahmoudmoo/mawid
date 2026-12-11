@@ -197,4 +197,65 @@ describe('AvailabilityService', () => {
       expect(repo.loadInputs).not.toHaveBeenCalled();
     });
   });
+
+  describe('slotStatus', () => {
+    const target = { id: 'd1', timeZone: 'Africa/Cairo', visitMinutes: 30 };
+
+    it('reads the database, not the cache, for the requested day', async () => {
+      const { repo, cache, service } = setup();
+      await service.forDoctor(patient, 'd1', { from: '2026-12-13', days: 1 });
+      await expect(service.slotStatus(target, new Date('2026-12-13T14:00:00Z'))).resolves.toBe(
+        'FREE',
+      );
+      expect(repo.loadInputs).toHaveBeenCalledTimes(2);
+      expect(repo.loadInputs).toHaveBeenLastCalledWith(
+        ['d1'],
+        expect.objectContaining({ startsAt: expect.any(Date) as unknown }),
+        undefined,
+      );
+      expect(cache.get('d1', '2026-12-13')).toBeDefined();
+    });
+
+    it('is TAKEN when a confirmed booking overlaps the slot', async () => {
+      const { repo, service } = setup();
+      repo.loadInputs.mockResolvedValueOnce(
+        new Map([
+          [
+            'd1',
+            {
+              ...sunday,
+              bookings: [
+                {
+                  startsAt: new Date('2026-12-13T14:00:00Z'),
+                  endsAt: new Date('2026-12-13T14:30:00Z'),
+                },
+              ],
+            },
+          ],
+        ]),
+      );
+      await expect(
+        service.slotStatus(target, new Date('2026-12-13T14:00:00Z'), { excludeBookingId: 'b9' }),
+      ).resolves.toBe('TAKEN');
+      expect(repo.loadInputs).toHaveBeenCalledWith(['d1'], expect.anything(), 'b9');
+    });
+
+    it.each([
+      ['off the visit grid', '2026-12-13T14:10:00Z'],
+      ['outside the working range', '2026-12-13T16:00:00Z'],
+      ['on a closed day', '2026-12-14T14:00:00Z'],
+      ['in the past', '2026-12-06T14:00:00Z'],
+    ])('is OUTSIDE_HOURS %s', async (_label, iso) => {
+      const { service } = setup();
+      await expect(service.slotStatus(target, new Date(iso))).resolves.toBe('OUTSIDE_HOURS');
+    });
+
+    it('is OUTSIDE_HOURS when the doctor has no inputs at all', async () => {
+      const { repo, service } = setup();
+      repo.loadInputs.mockResolvedValueOnce(new Map());
+      await expect(service.slotStatus(target, new Date('2026-12-13T14:00:00Z'))).resolves.toBe(
+        'OUTSIDE_HOURS',
+      );
+    });
+  });
 });

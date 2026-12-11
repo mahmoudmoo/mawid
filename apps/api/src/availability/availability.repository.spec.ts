@@ -113,6 +113,17 @@ describe('AvailabilityRepository (unit)', () => {
     expect(inputs.has('gone')).toBe(false);
   });
 
+  it('can leave one booking out of the inputs (a reschedule moving within its own slot)', async () => {
+    const { prisma, repo } = setup();
+    const window = { startsAt: new Date(0), endsAt: new Date(1) };
+    await repo.loadInputs(['d1'], window, 'b1');
+    expect(prisma.booking.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ id: { not: 'b1' } }) as unknown,
+      }),
+    );
+  });
+
   it('skips the queries when there is no doctor', async () => {
     const { prisma, repo } = setup();
     const inputs = await repo.loadInputs([], { startsAt: new Date(0), endsAt: new Date(1) });

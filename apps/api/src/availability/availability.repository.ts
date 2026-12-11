@@ -74,8 +74,13 @@ export class AvailabilityRepository {
   /**
    * Hours, time off and CONFIRMED bookings of several doctors that touch `window`, in three
    * queries whatever the number of doctors (no N+1 when the agent searches a whole specialty).
+   * `excludeBookingId` leaves one booking out (a reschedule may move into its own old slot).
    */
-  async loadInputs(doctorIds: string[], window: Interval): Promise<Map<string, ScheduleInputs>> {
+  async loadInputs(
+    doctorIds: string[],
+    window: Interval,
+    excludeBookingId?: string,
+  ): Promise<Map<string, ScheduleInputs>> {
     const inputs = new Map<string, ScheduleInputs>(
       doctorIds.map((id) => [id, { hours: [], timeOff: [], bookings: [] }]),
     );
@@ -94,7 +99,12 @@ export class AvailabilityRepository {
         select: { doctorId: true, startsAt: true, endsAt: true },
       }),
       this.prisma.booking.findMany({
-        where: { doctorId: { in: doctorIds }, status: 'CONFIRMED', ...overlapping },
+        where: {
+          doctorId: { in: doctorIds },
+          status: 'CONFIRMED',
+          ...overlapping,
+          ...(excludeBookingId === undefined ? {} : { id: { not: excludeBookingId } }),
+        },
         select: { doctorId: true, startsAt: true, endsAt: true },
       }),
     ]);

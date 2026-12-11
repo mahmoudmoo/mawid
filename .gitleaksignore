@@ -1,0 +1,6 @@
+# Verified false positives only — one fingerprint per line, never a whole rule or path.
+# MAW-14 (PR #22): a test-only Idempotency-Key UUID assigned to `const KEY` in two unit specs of
+# commit 003ae0d. Not a credential; replaced by `randomUUID()` in the next commit. The fingerprints
+# stay listed because the PR scan covers every commit of the branch and history is not rewritten.
+003ae0d30eecc3ca8aebf3a50015ef74d339394e:apps/api/src/bookings/bookings.controller.spec.ts:generic-api-key:17
+003ae0d30eecc3ca8aebf3a50015ef74d339394e:apps/api/src/bookings/bookings.service.spec.ts:generic-api-key:21
