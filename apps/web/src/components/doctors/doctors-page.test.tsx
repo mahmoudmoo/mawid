@@ -34,6 +34,10 @@ const ahmed: AdminDoctor = {
   ratingCount: 10,
   acceptingBookings: true,
   linkedUser: { email: 'ahmed@smilecare.example', fullName: 'Ahmed Samir' },
+  workingHours: [
+    { weekday: 0, start: '16:00', end: '20:00' },
+    { weekday: 1, start: '16:00', end: '20:00' },
+  ],
 };
 const mona: AdminDoctor = {
   ...ahmed,
@@ -44,6 +48,7 @@ const mona: AdminDoctor = {
   feeEgp: 350,
   visitMinutes: 45,
   linkedUser: null,
+  workingHours: [],
 };
 
 function backend(initial: AdminDoctor[] = [ahmed, mona]) {
@@ -74,7 +79,14 @@ describe.each([
     expect(within(ahmedRow).getByText(locale === 'ar' ? 'أسنان' : 'Dentistry')).toBeInTheDocument();
     expect(within(ahmedRow).getByText(m.feeValue.replace('{fee}', '300'))).toBeInTheDocument();
     expect(within(monaRow).getByText(m.visitValue.replace('{minutes}', '45'))).toBeInTheDocument();
-    expect(within(ahmedRow).getByText(m.hoursPending)).toBeInTheDocument();
+    // Days that share the same hours are summarized on one line; no hours yet reads "not set".
+    expect(
+      within(ahmedRow).getByText(locale === 'ar' ? /الأحد، الاثنين/ : /Sun, Mon/),
+    ).toBeInTheDocument();
+    expect(
+      within(ahmedRow).getByText(locale === 'ar' ? '4:00 م – 8:00 م' : '4:00 PM – 8:00 PM'),
+    ).toBeInTheDocument();
+    expect(within(monaRow).getByText(m.hoursPending)).toBeInTheDocument();
     expect(within(ahmedRow).getByText(/ahmed@smilecare\.example/)).toBeInTheDocument();
     // Only a doctor without a login can be linked.
     expect(

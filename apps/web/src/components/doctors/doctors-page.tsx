@@ -21,8 +21,10 @@ import {
   useToggleAccepting,
   useUpdateDoctor,
 } from '@/lib/doctors/queries';
+import { summarizeHours } from '@/lib/schedule/hours-summary';
 import type { AdminDoctor } from '@mawid/shared';
 
+import { ScheduleDrawer } from '../schedule/schedule-drawer';
 import { DoctorForm } from './doctor-form';
 import { LinkLoginDialog } from './link-login-dialog';
 
@@ -44,9 +46,12 @@ export function DoctorsPage() {
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<AdminDoctor | null>(null);
   const [linking, setLinking] = useState<AdminDoctor | null>(null);
+  const [scheduling, setScheduling] = useState<string | null>(null);
+  const ts = useTranslations('schedule');
 
   const nameOf = (doctor: AdminDoctor) => (locale === 'ar' ? doctor.nameAr : doctor.nameEn);
   const specialtyList = specialties.data ?? [];
+  const schedulingDoctor = doctors.data?.find((doctor) => doctor.id === scheduling);
 
   function toggleAccepting(doctor: AdminDoctor, accepting: boolean) {
     toggle.mutate(
@@ -127,7 +132,22 @@ export function DoctorsPage() {
               </TableCell>
               <TableCell>{t('feeValue', { fee: doctor.feeEgp })}</TableCell>
               <TableCell>{t('visitValue', { minutes: doctor.visitMinutes })}</TableCell>
-              <TableCell className="text-muted-foreground">{t('hoursPending')}</TableCell>
+              <TableCell>
+                {doctor.workingHours.length === 0 ? (
+                  <span className="text-muted-foreground">{t('hoursPending')}</span>
+                ) : (
+                  <ul className="flex flex-col gap-0.5 text-sm">
+                    {summarizeHours(doctor.workingHours, locale, {
+                      am: ts('am'),
+                      pm: ts('pm'),
+                    }).map((line) => (
+                      <li key={line.ranges}>
+                        {line.days} · <bdi>{line.ranges}</bdi>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </TableCell>
               <TableCell>
                 <div className="flex items-center gap-2">
                   <Switch
@@ -153,6 +173,15 @@ export function DoctorsPage() {
                     }}
                   >
                     {t('edit')}
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    aria-label={ts('openLabel', { name: nameOf(doctor) })}
+                    onClick={() => {
+                      setScheduling(doctor.id);
+                    }}
+                  >
+                    {ts('open')}
                   </Button>
                   {doctor.linkedUser ? null : (
                     <Button
@@ -250,6 +279,17 @@ export function DoctorsPage() {
               }}
             />
           </DrawerContent>
+        ) : null}
+      </Drawer>
+
+      <Drawer
+        open={scheduling !== null}
+        onOpenChange={(open) => {
+          if (!open) setScheduling(null);
+        }}
+      >
+        {schedulingDoctor ? (
+          <ScheduleDrawer doctor={schedulingDoctor} doctorName={nameOf(schedulingDoctor)} />
         ) : null}
       </Drawer>
 
