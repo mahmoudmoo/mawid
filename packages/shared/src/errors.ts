@@ -24,6 +24,8 @@ export const ErrorCode = {
   GOOGLE_EMAIL_UNVERIFIED: 'GOOGLE_EMAIL_UNVERIFIED',
   /** 503: this deployment has no Google client ids configured, so Google sign-in is off. */
   GOOGLE_SIGN_IN_DISABLED: 'GOOGLE_SIGN_IN_DISABLED',
+  /** 409: the account or the doctor profile is already linked, or the account is not a patient. */
+  USER_ALREADY_LINKED: 'USER_ALREADY_LINKED',
   RATE_LIMITED: 'RATE_LIMITED',
   BAD_REQUEST: 'BAD_REQUEST',
   INTERNAL_ERROR: 'INTERNAL_ERROR',
