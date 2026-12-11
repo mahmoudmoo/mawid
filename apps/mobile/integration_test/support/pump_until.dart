@@ -1,4 +1,14 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+/// What the user could read right now, to make a timeout explain itself.
+String visibleTexts() => find
+    .byType(Text)
+    .evaluate()
+    .map((e) => (e.widget as Text).data)
+    .whereType<String>()
+    .take(40)
+    .join(' | ');
 
 /// Pumps frames until [finder] matches, for screens that wait on the real network (their
 /// progress indicators animate forever, so `pumpAndSettle` would never return). Fails with
@@ -11,7 +21,9 @@ Future<void> pumpUntilFound(
   final deadline = DateTime.now().add(timeout);
   while (finder.evaluate().isEmpty) {
     if (DateTime.now().isAfter(deadline)) {
-      throw TestFailure('Timed out after $timeout waiting for $finder');
+      throw TestFailure(
+        'Timed out after $timeout waiting for $finder. On screen: ${visibleTexts()}',
+      );
     }
     await tester.pump(const Duration(milliseconds: 100));
   }
@@ -28,7 +40,9 @@ Future<void> pumpUntilGone(
   final deadline = DateTime.now().add(timeout);
   while (finder.evaluate().isNotEmpty) {
     if (DateTime.now().isAfter(deadline)) {
-      throw TestFailure('Timed out after $timeout waiting for $finder to disappear');
+      throw TestFailure(
+        'Timed out after $timeout waiting for $finder to disappear. On screen: ${visibleTexts()}',
+      );
     }
     await tester.pump(const Duration(milliseconds: 100));
   }
