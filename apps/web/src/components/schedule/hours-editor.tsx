@@ -195,36 +195,36 @@ export function HoursEditor({ doctor }: { doctor: AdminDoctor }) {
                       {error}
                     </p>
                   ) : null}
-                </div>
-                <div className="flex gap-1">
-                  <Button
-                    variant="ghost"
-                    aria-label={t('hours.addLabel', { day })}
-                    onClick={() => {
-                      setRanges((current) => [
-                        ...current,
-                        proposeRange(
-                          weekday,
-                          current.filter((range) => range.weekday === weekday),
-                        ),
-                      ]);
-                    }}
-                  >
-                    <Plus className="size-4" aria-hidden="true" />
-                    {t('hours.add')}
-                  </Button>
-                  {ofDay.length > 0 ? (
+                  <div className="flex flex-wrap gap-1">
                     <Button
                       variant="ghost"
-                      aria-label={t('hours.copyLabel', { day })}
+                      aria-label={t('hours.addLabel', { day })}
                       onClick={() => {
-                        copyToAll(weekday);
+                        setRanges((current) => [
+                          ...current,
+                          proposeRange(
+                            weekday,
+                            current.filter((range) => range.weekday === weekday),
+                          ),
+                        ]);
                       }}
                     >
-                      <Copy className="size-4" aria-hidden="true" />
-                      {t('hours.copyToAll')}
+                      <Plus className="size-4" aria-hidden="true" />
+                      {t('hours.add')}
                     </Button>
-                  ) : null}
+                    {ofDay.length > 0 ? (
+                      <Button
+                        variant="ghost"
+                        aria-label={t('hours.copyLabel', { day })}
+                        onClick={() => {
+                          copyToAll(weekday);
+                        }}
+                      >
+                        <Copy className="size-4" aria-hidden="true" />
+                        {t('hours.copyToAll')}
+                      </Button>
+                    ) : null}
+                  </div>
                 </div>
               </div>
             </li>

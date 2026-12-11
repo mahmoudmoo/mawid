@@ -55,7 +55,9 @@ export function TimeOffPanel({ doctorId }: { doctorId: string }) {
   const [error, setError] = useState<string | null>(null);
   const [affected, setAffected] = useState(0);
 
-  const firstDay = days.data?.days[0]?.date ?? '';
+  // Preselect the first working day: the usual reason to open this form is to block a workday.
+  const allDays = days.data?.days ?? [];
+  const firstDay = (allDays.find((day) => day.open) ?? allDays[0])?.date ?? '';
   const chosenDate = date === '' ? firstDay : date;
 
   function describe(block: TimeOff): string {

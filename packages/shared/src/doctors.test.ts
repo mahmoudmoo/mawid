@@ -113,6 +113,7 @@ describe('AdminDoctorSchema', () => {
       ratingCount: 0,
       acceptingBookings: true,
       linkedUser: null,
+      workingHours: [{ weekday: 0, start: '16:00', end: '20:00' }],
     };
     expect(AdminDoctorSchema.parse(doctor)).toEqual(doctor);
   });

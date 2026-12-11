@@ -69,6 +69,15 @@ describe('summarizeHours', () => {
     ]);
   });
 
+  it('writes three or more consecutive days as a range (Saturday to Thursday)', () => {
+    const week = [6, 0, 1, 2, 3, 4].map((weekday) => ({ weekday, start: '16:00', end: '20:00' }));
+    expect(summarizeHours(week, 'en', en)).toEqual([
+      { days: 'Sat–Thu', ranges: '4:00 PM – 8:00 PM' },
+    ]);
+    const gap = [0, 1, 2, 4].map((weekday) => ({ weekday, start: '09:00', end: '10:00' }));
+    expect(summarizeHours(gap, 'en', en)[0]?.days).toBe('Sun–Tue, Thu');
+  });
+
   it('joins Arabic day names with the Arabic comma and is empty when closed', () => {
     const lines = summarizeHours(
       [
