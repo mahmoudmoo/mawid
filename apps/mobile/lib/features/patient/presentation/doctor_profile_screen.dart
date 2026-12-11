@@ -181,7 +181,13 @@ class _BookButtonState extends ConsumerState<_BookButton> {
         minimumSize: const Size.fromHeight(52),
         backgroundColor: brandTeal,
       ),
-      child: Text(label),
+      child:
+          _busy
+              ? const SizedBox.square(
+                dimension: 22,
+                child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white),
+              )
+              : Text(label),
     );
   }
 }

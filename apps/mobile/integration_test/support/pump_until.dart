@@ -9,7 +9,8 @@ String visibleTexts() {
   final snacks = texts(find.descendant(of: find.byType(SnackBar), matching: find.byType(Text)));
   final all = texts(find.byType(Text));
   final tail = all.reversed.take(30).toList().reversed;
-  return 'snackbar: ${snacks.join(' | ')} || screen end: ${tail.join(' | ')}';
+  final spinners = find.byType(CircularProgressIndicator).evaluate().length;
+  return 'spinners: $spinners || snackbar: ${snacks.join(' | ')} || screen end: ${tail.join(' | ')}';
 }
 
 /// Pumps frames until [finder] matches, for screens that wait on the real network (their
