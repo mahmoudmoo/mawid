@@ -171,4 +171,115 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get useWebOpenFailed => 'Could not open the link. Open the dashboard in your browser.';
+
+  @override
+  String get timeOffIntro =>
+      'Block hours or a whole day. Patients cannot book them and the assistant will not offer them.';
+
+  @override
+  String get timeOffDay => 'Day';
+
+  @override
+  String get timeOffFrom => 'From';
+
+  @override
+  String get timeOffTo => 'To';
+
+  @override
+  String get timeOffReason => 'Reason (optional)';
+
+  @override
+  String get timeOffReasonHint => 'e.g. Conference';
+
+  @override
+  String get timeOffBlock => 'Block this time';
+
+  @override
+  String get timeOffBlocking => 'Blocking…';
+
+  @override
+  String get timeOffNotifyInfo =>
+      'Patients booked in this time will get a message asking them to reschedule.';
+
+  @override
+  String get timeOffEndBeforeStart => 'To must be after From';
+
+  @override
+  String timeOffClosedDay(String day) {
+    return '$day (closed)';
+  }
+
+  @override
+  String get timeOffNoOpenDays =>
+      'You have no working days yet. Ask the clinic to set your working hours.';
+
+  @override
+  String get timeOffBlockedTitle => 'Blocked times';
+
+  @override
+  String get timeOffEmpty => 'Nothing is blocked.';
+
+  @override
+  String get timeOffUnblock => 'Unblock';
+
+  @override
+  String get timeOffUnblockTitle => 'Unblock this time?';
+
+  @override
+  String timeOffUnblockBody(String when) {
+    return 'Patients will be able to book $when again.';
+  }
+
+  @override
+  String get timeOffBlocked => 'Time blocked.';
+
+  @override
+  String get timeOffUnblocked => 'Time unblocked.';
+
+  @override
+  String timeOffAffected(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count booked visits overlap this time and need rescheduling.',
+      one: '1 booked visit overlaps this time and needs rescheduling.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String timeOffWhen(String date, String from, String to) {
+    return '$date · $from – $to';
+  }
+
+  @override
+  String timeOffWhenSpan(String from, String to) {
+    return '$from – $to';
+  }
+
+  @override
+  String timeOffDateTime(String date, String time) {
+    return '$date $time';
+  }
+
+  @override
+  String get timeOffWeekTitle => 'This week';
+
+  @override
+  String get timeOffWeekBookings => 'Bookings';
+
+  @override
+  String get timeOffWeekAssistant => 'Via assistant';
+
+  @override
+  String get timeOffWeekNoShows => 'No-shows';
+
+  @override
+  String get timeAm => 'AM';
+
+  @override
+  String get timePm => 'PM';
+
+  @override
+  String get cancel => 'Cancel';
 }

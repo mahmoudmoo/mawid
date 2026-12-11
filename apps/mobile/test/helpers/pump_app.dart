@@ -10,6 +10,7 @@ import 'package:mawid/features/auth/data/dio_auth_repository.dart';
 import 'package:mawid/features/auth/data/google_auth_client.dart';
 import 'package:mawid/features/auth/domain/session.dart';
 import 'package:mawid/features/auth/presentation/auth_notifier.dart';
+import 'package:mawid/features/doctor/data/dio_time_off_repository.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fakes.dart';
@@ -30,6 +31,7 @@ Future<List<Override>> baseOverrides({
     authRepositoryProvider.overrideWithValue(auth ?? FakeAuthRepository()),
     // Google is never contacted: an enabled, tap-style (Android) fake unless a test says otherwise.
     googleAuthClientProvider.overrideWithValue(google ?? FakeGoogleAuthClient()),
+    timeOffRepositoryProvider.overrideWithValue(FakeTimeOffRepository()),
     secureStoreProvider.overrideWithValue(store ?? MemorySecureStore()),
     sharedPreferencesProvider.overrideWithValue(prefs),
     deviceLocalesProvider.overrideWithValue([deviceLocale]),
