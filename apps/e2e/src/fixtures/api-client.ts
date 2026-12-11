@@ -13,8 +13,9 @@ export class ApiClient {
     return this.parse(await this.request.get(path));
   }
 
-  async post(path: string, data?: unknown): Promise<ApiResponse> {
-    return this.parse(await this.request.post(path, { data }));
+  /** `headers` lets a call act as the mobile app (`x-client: mobile`), which needs no browser Origin. */
+  async post(path: string, data?: unknown, headers?: Record<string, string>): Promise<ApiResponse> {
+    return this.parse(await this.request.post(path, { data, ...(headers ? { headers } : {}) }));
   }
 
   private async parse(response: APIResponse): Promise<ApiResponse> {

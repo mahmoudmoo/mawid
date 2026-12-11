@@ -1,9 +1,9 @@
 import {
-  PlaceholderRoute,
   placeholderMetadata,
   placeholderStaticParams,
   type PlaceholderRouteProps,
 } from '@/components/dashboard/placeholder-route';
+import { DoctorsRoute } from '@/components/doctors/doctors-route';
 
 export const generateStaticParams = placeholderStaticParams;
 
@@ -12,5 +12,5 @@ export function generateMetadata(props: PlaceholderRouteProps) {
 }
 
 export default function Page(props: PlaceholderRouteProps) {
-  return <PlaceholderRoute route="doctors" {...props} />;
+  return <DoctorsRoute {...props} />;
 }

@@ -2,6 +2,7 @@ import { test as base, expect } from '@playwright/test';
 
 import { E2E, type Language } from '../env';
 import { DashboardPage } from '../pages/dashboard-page';
+import { DoctorsPage } from '../pages/doctors-page';
 import { HomePage } from '../pages/home-page';
 import { LoginPage } from '../pages/login-page';
 import { stubGoogleIdentity } from '../support/fake-google';
@@ -16,6 +17,7 @@ interface Fixtures {
   homePage: HomePage;
   loginPage: LoginPage;
   dashboardPage: DashboardPage;
+  doctorsPage: DoctorsPage;
 }
 
 export interface Options {
@@ -59,6 +61,9 @@ export const test = base.extend<Fixtures & Options>({
   },
   dashboardPage: async ({ page, lang }, use) => {
     await use(new DashboardPage(page, lang));
+  },
+  doctorsPage: async ({ page, lang }, use) => {
+    await use(new DoctorsPage(page, lang));
   },
 });
 
