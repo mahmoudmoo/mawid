@@ -226,5 +226,95 @@
         "generic": "Something went wrong. Please try again."
       }
     }
+  },
+  "calendar": {
+    "hint": "Click a free time to add a phone booking. The app and the assistant see it instantly.",
+    "loadError": "We could not load the calendar.",
+    "empty": {
+      "title": "Nothing to show for this day",
+      "body": "No doctor is working on this day, or no doctor is taking bookings."
+    },
+    "nav": {
+      "previous": "Previous day",
+      "next": "Next day",
+      "pickDate": "Pick a date"
+    },
+    "legend": {
+      "label": "Legend",
+      "APP": "Booked in app",
+      "AGENT": "Booked by assistant",
+      "PHONE": "Phone booking",
+      "TIME_OFF": "Time off"
+    },
+    "source": {
+      "APP": "App",
+      "AGENT": "Assistant",
+      "PHONE": "Phone"
+    },
+    "status": {
+      "CONFIRMED": "Confirmed",
+      "CANCELLED": "Cancelled",
+      "ATTENDED": "Attended",
+      "NO_SHOW": "No-show",
+      "COMPLETED": "Completed"
+    },
+    "grid": {
+      "label": "Clinic calendar",
+      "time": "Time"
+    },
+    "cell": {
+      "add": "Add",
+      "addLabel": "Add a booking with {doctor} at {time}",
+      "timeOff": "Time off",
+      "bookedContext": "with {doctor} at {time}"
+    },
+    "add": {
+      "title": "New phone booking",
+      "description": "Book this time for a patient who called the clinic.",
+      "doctor": "Doctor",
+      "date": "Date",
+      "time": "Time",
+      "patientName": "Patient name",
+      "patientPhone": "Phone",
+      "phoneHint": "With country code, e.g. +20 100 123 4567.",
+      "save": "Add booking",
+      "saving": "Adding…"
+    },
+    "details": {
+      "title": "Booking details",
+      "description": "Who is coming, when, and how they booked.",
+      "patient": "Patient",
+      "phone": "Phone",
+      "noPhone": "Not given",
+      "doctor": "Doctor",
+      "date": "Date",
+      "time": "Time",
+      "source": "Booked via",
+      "code": "Reference",
+      "status": "Status",
+      "cancel": "Cancel booking"
+    },
+    "cancelDialog": {
+      "title": "Cancel this booking?",
+      "body": "{patient}'s visit will be cancelled and the time becomes free again.",
+      "confirm": "Yes, cancel it",
+      "keep": "Keep booking"
+    },
+    "toast": {
+      "added": "Booking added.",
+      "cancelled": "Booking cancelled."
+    },
+    "errors": {
+      "fullNameTooShort": "Enter the patient name (at least 2 characters).",
+      "fullNameTooLong": "The name is too long.",
+      "phoneInvalid": "Enter a valid phone number, with country code.",
+      "SLOT_TAKEN": "That time was just taken. The calendar has been refreshed.",
+      "BOOKING_TOO_SOON": "That time has already passed.",
+      "OUTSIDE_WORKING_HOURS": "That time is not in the doctor's working hours any more.",
+      "NOT_FOUND": "We could not find that booking or doctor. The calendar has been refreshed.",
+      "VALIDATION_ERROR": "Please check the details and try again.",
+      "BOOKING_NOT_ACTIVE": "This booking is no longer active.",
+      "generic": "Something went wrong. Please try again."
+    }
   }
 }
