@@ -90,5 +90,86 @@
     },
     "comingSoon": "Coming soon",
     "comingSoonBody": "This page is being built."
+  },
+  "doctors": {
+    "add": "Add doctor",
+    "addTitle": "New doctor",
+    "table": {
+      "label": "Doctors of the clinic",
+      "doctor": "Doctor",
+      "specialty": "Specialty",
+      "fee": "Fee (EGP)",
+      "visit": "Visit length",
+      "hours": "Working hours",
+      "bookings": "Bookings",
+      "actions": "Actions"
+    },
+    "feeValue": "{fee} EGP",
+    "visitValue": "{minutes} min",
+    "hoursPending": "Not set yet",
+    "acceptingOn": "Accepting",
+    "acceptingOff": "Not accepting",
+    "toggleLabel": "Accepting bookings: {name}",
+    "loginLinked": "Login: {email}",
+    "loginMissing": "No login linked",
+    "edit": "Edit",
+    "editLabel": "Edit {name}",
+    "link": "Link login",
+    "linkLabel": "Link login for {name}",
+    "empty": {
+      "title": "No doctors yet",
+      "body": "Add your first doctor so patients can book."
+    },
+    "loadError": "We could not load the doctors.",
+    "form": {
+      "nameEn": "Name (English)",
+      "nameAr": "Name (Arabic)",
+      "specialty": "Specialty",
+      "specialtyPlaceholder": "Choose a specialty",
+      "fee": "Consultation fee (EGP)",
+      "visitMinutes": "Visit length",
+      "minutesOption": "{minutes} min",
+      "bioEn": "About (English)",
+      "bioAr": "About (Arabic)",
+      "optional": "Optional",
+      "create": "Save doctor",
+      "creating": "Saving…",
+      "save": "Save changes",
+      "saving": "Saving…"
+    },
+    "drawer": {
+      "title": "Edit doctor",
+      "description": "Change the doctor's details. Patients see the changes straight away."
+    },
+    "linkDialog": {
+      "title": "Link a login",
+      "description": "Give {name} a login. The account must already exist as a patient account.",
+      "email": "Email of the account",
+      "emailPlaceholder": "doctor@example.com",
+      "continue": "Continue",
+      "confirmTitle": "Make {email} the doctor login?",
+      "confirmBody": "This account becomes the doctor account of {name} and can no longer be used as a patient account. It is the only way to give someone the doctor role.",
+      "confirm": "Link login",
+      "linking": "Linking…",
+      "back": "Back"
+    },
+    "toast": {
+      "created": "Doctor added.",
+      "updated": "Changes saved.",
+      "linked": "Login linked.",
+      "toggleFailed": "Could not change booking status. Nothing was changed."
+    },
+    "errors": {
+      "nameInvalid": "Enter a name of 2 to 80 characters.",
+      "specialtyInvalid": "Choose a specialty.",
+      "feeInvalid": "Enter a whole fee between 1 and 100,000.",
+      "visitMinutesInvalid": "Choose a visit length between 15 and 90 minutes.",
+      "bioTooLong": "Keep it under 1,000 characters.",
+      "emailInvalid": "Enter a valid email address.",
+      "NOT_FOUND": "No account with this email, or the doctor no longer exists.",
+      "USER_ALREADY_LINKED": "This account or this doctor already has a login linked.",
+      "VALIDATION_ERROR": "Please check the details and try again.",
+      "generic": "Something went wrong. Please try again."
+    }
   }
 }

@@ -90,5 +90,86 @@
     },
     "comingSoon": "قريبًا",
     "comingSoonBody": "الصفحة دي لسه تحت التنفيذ."
+  },
+  "doctors": {
+    "add": "إضافة دكتور",
+    "addTitle": "دكتور جديد",
+    "table": {
+      "label": "دكاترة العيادة",
+      "doctor": "الدكتور",
+      "specialty": "التخصص",
+      "fee": "الكشف (جنيه)",
+      "visit": "مدة الكشف",
+      "hours": "مواعيد الشغل",
+      "bookings": "الحجوزات",
+      "actions": "إجراءات"
+    },
+    "feeValue": "{fee} جنيه",
+    "visitValue": "{minutes} دقيقة",
+    "hoursPending": "لسه متحددتش",
+    "acceptingOn": "يستقبل",
+    "acceptingOff": "لا يستقبل",
+    "toggleLabel": "استقبال الحجوزات: {name}",
+    "loginLinked": "الحساب: {email}",
+    "loginMissing": "مفيش حساب مربوط",
+    "edit": "تعديل",
+    "editLabel": "تعديل {name}",
+    "link": "ربط حساب",
+    "linkLabel": "ربط حساب بـ {name}",
+    "empty": {
+      "title": "لسه مفيش دكاترة",
+      "body": "ضيف أول دكتور عشان المرضى يقدروا يحجزوا."
+    },
+    "loadError": "معرفناش نحمّل الدكاترة.",
+    "form": {
+      "nameEn": "الاسم (إنجليزي)",
+      "nameAr": "الاسم (عربي)",
+      "specialty": "التخصص",
+      "specialtyPlaceholder": "اختار التخصص",
+      "fee": "سعر الكشف (جنيه)",
+      "visitMinutes": "مدة الكشف",
+      "minutesOption": "{minutes} دقيقة",
+      "bioEn": "نبذة (إنجليزي)",
+      "bioAr": "نبذة (عربي)",
+      "optional": "اختياري",
+      "create": "حفظ الدكتور",
+      "creating": "جارٍ الحفظ…",
+      "save": "حفظ التعديلات",
+      "saving": "جارٍ الحفظ…"
+    },
+    "drawer": {
+      "title": "تعديل الدكتور",
+      "description": "عدّل بيانات الدكتور. المرضى بيشوفوا التعديلات على طول."
+    },
+    "linkDialog": {
+      "title": "ربط حساب",
+      "description": "اربط حساب بـ {name}. لازم يكون الحساب موجود كحساب مريض.",
+      "email": "إيميل الحساب",
+      "emailPlaceholder": "doctor@example.com",
+      "continue": "متابعة",
+      "confirmTitle": "تخلّي {email} حساب الدكتور؟",
+      "confirmBody": "الحساب ده هيبقى حساب الدكتور {name} ومش هينفع يتستخدم كحساب مريض. دي الطريقة الوحيدة اللي بتدّي حد صلاحية دكتور.",
+      "confirm": "ربط الحساب",
+      "linking": "جارٍ الربط…",
+      "back": "رجوع"
+    },
+    "toast": {
+      "created": "تمت إضافة الدكتور.",
+      "updated": "تم حفظ التعديلات.",
+      "linked": "تم ربط الحساب.",
+      "toggleFailed": "معرفناش نغيّر حالة الحجز. مفيش حاجة اتغيّرت."
+    },
+    "errors": {
+      "nameInvalid": "اكتب اسم من 2 لـ 80 حرف.",
+      "specialtyInvalid": "اختار التخصص.",
+      "feeInvalid": "اكتب سعر صحيح من 1 لـ 100,000.",
+      "visitMinutesInvalid": "اختار مدة كشف من 15 لـ 90 دقيقة.",
+      "bioTooLong": "خليها أقل من 1,000 حرف.",
+      "emailInvalid": "اكتب إيميل صحيح.",
+      "NOT_FOUND": "مفيش حساب بالإيميل ده، أو الدكتور مبقاش موجود.",
+      "USER_ALREADY_LINKED": "الحساب ده أو الدكتور ده مربوط بحساب بالفعل.",
+      "VALIDATION_ERROR": "راجع البيانات وحاول تاني.",
+      "generic": "حصلت مشكلة. حاول تاني."
+    }
   }
 }
