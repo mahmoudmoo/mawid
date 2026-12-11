@@ -2,6 +2,7 @@ import { BadRequestException, ConflictException, NotFoundException } from '@nest
 
 import { ErrorCode } from '@mawid/shared';
 
+import { type AvailabilityCache } from '../availability/availability.cache';
 import { type DoctorRecord, type DoctorsRepository } from './doctors.repository';
 import { DoctorsService, toAdminDoctor, toDoctor } from './doctors.service';
 
@@ -38,7 +39,15 @@ function setup() {
     update: jest.fn().mockResolvedValue(record),
     linkUser: jest.fn().mockResolvedValue('linked'),
   };
-  return { repo, service: new DoctorsService(repo as unknown as DoctorsRepository) };
+  const cache = { invalidateDoctor: jest.fn() };
+  return {
+    repo,
+    cache,
+    service: new DoctorsService(
+      repo as unknown as DoctorsRepository,
+      cache as unknown as AvailabilityCache,
+    ),
+  };
 }
 
 describe('DoctorsService', () => {
@@ -136,13 +145,14 @@ describe('DoctorsService', () => {
     });
 
     it('updates without a specialty lookup when none is given', async () => {
-      const { repo, service } = setup();
+      const { repo, cache, service } = setup();
       await service.update('c1', 'd1', { acceptingBookings: false });
       expect(repo.findSpecialtyByKey).not.toHaveBeenCalled();
       expect(repo.update).toHaveBeenCalledWith('d1', 'c1', {
         acceptingBookings: false,
         specialtyId: undefined,
       });
+      expect(cache.invalidateDoctor).toHaveBeenCalledWith('d1');
     });
 
     it('updates the specialty through its key', async () => {
@@ -152,11 +162,12 @@ describe('DoctorsService', () => {
     });
 
     it('404s an update of a doctor outside the clinic', async () => {
-      const { repo, service } = setup();
+      const { repo, cache, service } = setup();
       repo.update.mockResolvedValue(null);
       await expect(service.update('c1', 'd9', { feeEgp: 10 })).rejects.toBeInstanceOf(
         NotFoundException,
       );
+      expect(cache.invalidateDoctor).not.toHaveBeenCalled();
     });
   });
 

@@ -16,6 +16,7 @@ import {
   type UpdateDoctorInput,
 } from '@mawid/shared';
 
+import { AvailabilityCache } from '../availability/availability.cache';
 import { type DoctorRecord, DoctorsRepository } from './doctors.repository';
 
 import type { AuthPrincipal } from '../auth/principal';
@@ -59,7 +60,10 @@ export function toAdminDoctor(record: DoctorRecord): AdminDoctor {
  */
 @Injectable()
 export class DoctorsService {
-  constructor(private readonly doctors: DoctorsRepository) {}
+  constructor(
+    private readonly doctors: DoctorsRepository,
+    private readonly availability: AvailabilityCache,
+  ) {}
 
   async listSpecialties(): Promise<Specialty[]> {
     const specialties = await this.doctors.listSpecialties();
@@ -106,6 +110,8 @@ export class DoctorsService {
       specialtyKey === undefined ? undefined : await this.specialtyId(specialtyKey);
     const record = await this.doctors.update(id, clinicId, { ...fields, specialtyId });
     if (!record) throw notFound('Doctor');
+    // Visit length and the booking toggle change the slots; drop this instance's cached days.
+    this.availability.invalidateDoctor(id);
     return toAdminDoctor(record);
   }
 
