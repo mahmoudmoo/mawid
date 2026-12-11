@@ -222,5 +222,167 @@
   "useWebOpenFailed": "Could not open the link. Open the dashboard in your browser.",
   "@useWebOpenFailed": {
     "description": "Shown when the dashboard link cannot be opened."
+  },
+  "timeOffIntro": "Block hours or a whole day. Patients cannot book them and the assistant will not offer them.",
+  "@timeOffIntro": {
+    "description": "Intro text on the doctor Time off screen."
+  },
+  "timeOffDay": "Day",
+  "@timeOffDay": {
+    "description": "Label of the day picker."
+  },
+  "timeOffFrom": "From",
+  "@timeOffFrom": {
+    "description": "Label of the start-time picker."
+  },
+  "timeOffTo": "To",
+  "@timeOffTo": {
+    "description": "Label of the end-time picker."
+  },
+  "timeOffReason": "Reason (optional)",
+  "@timeOffReason": {
+    "description": "Label of the optional reason field."
+  },
+  "timeOffReasonHint": "e.g. Conference",
+  "@timeOffReasonHint": {
+    "description": "Placeholder of the reason field."
+  },
+  "timeOffBlock": "Block this time",
+  "@timeOffBlock": {
+    "description": "Button that blocks the chosen period."
+  },
+  "timeOffBlocking": "Blocking…",
+  "@timeOffBlocking": {
+    "description": "Button label while the block request is running."
+  },
+  "timeOffNotifyInfo": "Patients booked in this time will get a message asking them to reschedule.",
+  "@timeOffNotifyInfo": {
+    "description": "Info text under the block button."
+  },
+  "timeOffEndBeforeStart": "To must be after From",
+  "@timeOffEndBeforeStart": {
+    "description": "Validation error when the end time is not after the start time."
+  },
+  "timeOffClosedDay": "{day} (closed)",
+  "@timeOffClosedDay": {
+    "description": "A day the doctor does not work, shown disabled in the day picker.",
+    "placeholders": {
+      "day": {
+        "type": "String"
+      }
+    }
+  },
+  "timeOffNoOpenDays": "You have no working days yet. Ask the clinic to set your working hours.",
+  "@timeOffNoOpenDays": {
+    "description": "Shown when the doctor has no working hours, so nothing can be blocked."
+  },
+  "timeOffBlockedTitle": "Blocked times",
+  "@timeOffBlockedTitle": {
+    "description": "Heading of the list of blocked periods."
+  },
+  "timeOffEmpty": "Nothing is blocked.",
+  "@timeOffEmpty": {
+    "description": "Shown when the doctor has no blocked times."
+  },
+  "timeOffUnblock": "Unblock",
+  "@timeOffUnblock": {
+    "description": "Button that removes a blocked period."
+  },
+  "timeOffUnblockTitle": "Unblock this time?",
+  "@timeOffUnblockTitle": {
+    "description": "Title of the confirm dialog."
+  },
+  "timeOffUnblockBody": "Patients will be able to book {when} again.",
+  "@timeOffUnblockBody": {
+    "description": "Body of the confirm dialog.",
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "timeOffBlocked": "Time blocked.",
+  "@timeOffBlocked": {
+    "description": "Snackbar after blocking."
+  },
+  "timeOffUnblocked": "Time unblocked.",
+  "@timeOffUnblocked": {
+    "description": "Snackbar after unblocking."
+  },
+  "timeOffAffected": "{count, plural, =1{1 booked visit overlaps this time and needs rescheduling.} other{{count} booked visits overlap this time and need rescheduling.}}",
+  "@timeOffAffected": {
+    "description": "Snackbar shown when the new block overlaps confirmed bookings.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "timeOffWhen": "{date} · {from} – {to}",
+  "@timeOffWhen": {
+    "description": "A blocked period on one day: date, then start and end time.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "timeOffWhenSpan": "{from} – {to}",
+  "@timeOffWhenSpan": {
+    "description": "A blocked period over several days: start and end with their dates.",
+    "placeholders": {
+      "from": {
+        "type": "String"
+      },
+      "to": {
+        "type": "String"
+      }
+    }
+  },
+  "timeOffDateTime": "{date} {time}",
+  "@timeOffDateTime": {
+    "description": "A date followed by a time of day.",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "timeOffWeekTitle": "This week",
+  "@timeOffWeekTitle": {
+    "description": "Title of the weekly summary card."
+  },
+  "timeOffWeekBookings": "Bookings",
+  "@timeOffWeekBookings": {
+    "description": "Weekly summary: number of bookings."
+  },
+  "timeOffWeekAssistant": "Via assistant",
+  "@timeOffWeekAssistant": {
+    "description": "Weekly summary: bookings made through the assistant."
+  },
+  "timeOffWeekNoShows": "No-shows",
+  "@timeOffWeekNoShows": {
+    "description": "Weekly summary: share of no-shows."
+  },
+  "timeAm": "AM",
+  "@timeAm": {
+    "description": "Suffix of a morning time on a 12-hour clock."
+  },
+  "timePm": "PM",
+  "@timePm": {
+    "description": "Suffix of an afternoon time on a 12-hour clock."
+  },
+  "cancel": "Cancel",
+  "@cancel": {
+    "description": "Dismisses a dialog without doing anything."
   }
 }

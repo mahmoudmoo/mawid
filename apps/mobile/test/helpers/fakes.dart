@@ -8,6 +8,8 @@ import 'package:mawid/core/network/app_failure.dart';
 import 'package:mawid/features/auth/data/google_auth_client.dart';
 import 'package:mawid/features/auth/domain/auth_repository.dart';
 import 'package:mawid/features/auth/domain/session.dart';
+import 'package:mawid/features/doctor/domain/time_off.dart';
+import 'package:mawid/features/doctor/domain/time_off_repository.dart';
 
 export 'memory_secure_store.dart';
 
@@ -205,3 +207,59 @@ class FakeGoogleAuthClient implements GoogleAuthClient {
   @override
   Future<void> signOut() async => signOutCount++;
 }
+
+/// A scriptable repository that keeps the list in memory, like the server would.
+class FakeTimeOffRepository implements TimeOffRepository {
+  FakeTimeOffRepository({List<TimeOffBlock>? blocks, List<TimeOffDay>? days})
+    : blocks = blocks ?? [],
+      daysResult = days ?? defaultTimeOffDays();
+
+  final List<TimeOffBlock> blocks;
+  List<TimeOffDay> daysResult;
+  AppFailure? listFailure;
+  AppFailure? blockFailure;
+  int affected = 0;
+  final List<Map<String, String?>> blockCalls = [];
+  final List<String> unblocked = [];
+
+  @override
+  Future<List<TimeOffBlock>> list() async {
+    if (listFailure != null) throw listFailure!;
+    return List.of(blocks);
+  }
+
+  @override
+  Future<List<TimeOffDay>> days() async => daysResult;
+
+  @override
+  Future<BlockResult> block({
+    required String startsAt,
+    required String endsAt,
+    String? reason,
+  }) async {
+    if (blockFailure != null) throw blockFailure!;
+    blockCalls.add({'startsAt': startsAt, 'endsAt': endsAt, 'reason': reason});
+    blocks.add(
+      TimeOffBlock(
+        id: 'new-${blocks.length}',
+        start: WallTime.parse(startsAt),
+        end: WallTime.parse(endsAt),
+        reason: reason == null || reason.isEmpty ? null : reason,
+      ),
+    );
+    return BlockResult(affectedBookings: affected);
+  }
+
+  @override
+  Future<void> unblock(String id) async {
+    unblocked.add(id);
+    blocks.removeWhere((b) => b.id == id);
+  }
+}
+
+/// 2026-12-12 (Saturday) is closed; 13 (Sunday) and 14 (Monday) are open, all at +02:00.
+List<TimeOffDay> defaultTimeOffDays() => [
+  const TimeOffDay(date: '2026-12-12', weekday: 6, offset: '+02:00', open: false),
+  const TimeOffDay(date: '2026-12-13', weekday: 0, offset: '+02:00', open: true),
+  const TimeOffDay(date: '2026-12-14', weekday: 1, offset: '+02:00', open: true),
+];

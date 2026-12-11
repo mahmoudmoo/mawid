@@ -171,5 +171,60 @@
       "VALIDATION_ERROR": "Please check the details and try again.",
       "generic": "Something went wrong. Please try again."
     }
+  },
+  "schedule": {
+    "open": "Schedule",
+    "openLabel": "Schedule of {name}",
+    "title": "Schedule: {name}",
+    "description": "Weekly hours and time off. All times are in the clinic's time zone.",
+    "am": "AM",
+    "pm": "PM",
+    "hours": {
+      "title": "Weekly hours",
+      "closed": "Closed",
+      "add": "Add hours",
+      "addLabel": "Add hours on {day}",
+      "removeLabel": "Remove a range on {day}",
+      "copyToAll": "Copy to all days",
+      "copyLabel": "Copy to all days: {day}",
+      "fromLabel": "{day}: from",
+      "toLabel": "{day}: to",
+      "save": "Save hours",
+      "saving": "Saving…",
+      "saved": "Hours saved.",
+      "errors": {
+        "rangesOverlap": "These hours overlap another range on the same day.",
+        "endBeforeStart": "The end must be after the start.",
+        "timeGranularity": "Use 15-minute steps.",
+        "timeInvalid": "Choose a valid time.",
+        "tooManyRanges": "Too many ranges.",
+        "generic": "Could not save the hours. Please try again."
+      }
+    },
+    "timeOff": {
+      "title": "Time off",
+      "day": "Day",
+      "from": "From",
+      "to": "To",
+      "reason": "Reason",
+      "optional": "Optional",
+      "reasonPlaceholder": "e.g. Conference",
+      "block": "Block this time",
+      "closedDay": "{day} (closed)",
+      "blocked": "Time blocked.",
+      "removed": "Time unblocked.",
+      "remove": "Remove",
+      "removeLabel": "Remove time off {when}",
+      "loadError": "We could not load the time off.",
+      "empty": {
+        "title": "No time off",
+        "body": "Blocked days and hours will show here."
+      },
+      "affected": "{count, plural, one {# booked visit overlaps this time and needs rescheduling.} other {# booked visits overlap this time and need rescheduling.}}",
+      "errors": {
+        "endBeforeStart": "To must be after From.",
+        "generic": "Something went wrong. Please try again."
+      }
+    }
   }
 }

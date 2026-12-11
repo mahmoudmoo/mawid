@@ -170,4 +170,116 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get useWebOpenFailed => 'مقدرناش نفتح اللينك. افتح لوحة التحكم من المتصفح.';
+
+  @override
+  String get timeOffIntro =>
+      'اقفل ساعات أو يوم كامل. المرضى مش هيقدروا يحجزوها، والمساعد مش هيعرضها.';
+
+  @override
+  String get timeOffDay => 'اليوم';
+
+  @override
+  String get timeOffFrom => 'من';
+
+  @override
+  String get timeOffTo => 'إلى';
+
+  @override
+  String get timeOffReason => 'السبب (اختياري)';
+
+  @override
+  String get timeOffReasonHint => 'مثلًا: مؤتمر';
+
+  @override
+  String get timeOffBlock => 'اقفل الوقت ده';
+
+  @override
+  String get timeOffBlocking => 'جارٍ القفل…';
+
+  @override
+  String get timeOffNotifyInfo => 'المرضى اللي حاجزين في الوقت ده هتوصلهم رسالة يأجّلوا فيها.';
+
+  @override
+  String get timeOffEndBeforeStart => 'الـ \"إلى\" لازم تكون بعد الـ \"من\"';
+
+  @override
+  String timeOffClosedDay(String day) {
+    return '$day (مقفول)';
+  }
+
+  @override
+  String get timeOffNoOpenDays => 'لسه ماعندكش أيام شغل. اطلب من العيادة تحدد مواعيدك.';
+
+  @override
+  String get timeOffBlockedTitle => 'الأوقات المقفولة';
+
+  @override
+  String get timeOffEmpty => 'مفيش حاجة مقفولة.';
+
+  @override
+  String get timeOffUnblock => 'افتحه';
+
+  @override
+  String get timeOffUnblockTitle => 'تفتح الوقت ده؟';
+
+  @override
+  String timeOffUnblockBody(String when) {
+    return 'المرضى هيقدروا يحجزوا $when تاني.';
+  }
+
+  @override
+  String get timeOffBlocked => 'اتقفل الوقت.';
+
+  @override
+  String get timeOffUnblocked => 'اتفتح الوقت.';
+
+  @override
+  String timeOffAffected(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count حجز متأثر بالوقت ده ومحتاج إعادة جدولة.',
+      few: '$count حجوزات متأثرة بالوقت ده ومحتاجة إعادة جدولة.',
+      two: 'حجزين متأثرين بالوقت ده ومحتاجين إعادة جدولة.',
+      one: 'حجز واحد متأثر بالوقت ده ومحتاج إعادة جدولة.',
+      zero: 'مفيش حجوزات متأثرة.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String timeOffWhen(String date, String from, String to) {
+    return '$date · $from – $to';
+  }
+
+  @override
+  String timeOffWhenSpan(String from, String to) {
+    return '$from – $to';
+  }
+
+  @override
+  String timeOffDateTime(String date, String time) {
+    return '$date $time';
+  }
+
+  @override
+  String get timeOffWeekTitle => 'الأسبوع ده';
+
+  @override
+  String get timeOffWeekBookings => 'حجز';
+
+  @override
+  String get timeOffWeekAssistant => 'بالمساعد';
+
+  @override
+  String get timeOffWeekNoShows => 'غياب';
+
+  @override
+  String get timeAm => 'ص';
+
+  @override
+  String get timePm => 'م';
+
+  @override
+  String get cancel => 'إلغاء';
 }

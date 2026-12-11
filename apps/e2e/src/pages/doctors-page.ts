@@ -78,6 +78,55 @@ export class DoctorsPage extends BasePage {
     await expect(this.page.getByText(this.text(`toast.${key}`))).toBeVisible();
   }
 
+  private schedule(path: string): string {
+    return message(this.lang, `schedule.${path}`);
+  }
+
+  /** Opens the schedule drawer (weekly hours + time off) of the doctor shown as `name`. */
+  async openSchedule(name: string): Promise<Locator> {
+    await this.page
+      .getByRole('button', { name: this.schedule('openLabel').replace('{name}', name) })
+      .click();
+    const drawer = this.page.getByRole('dialog');
+    await expect(drawer.getByRole('heading', { name: this.schedule('hours.title') })).toBeVisible();
+    return drawer;
+  }
+
+  /** Gives the doctor one range on `weekday` (0 = Sunday); the labels name the day in the UI language. */
+  async setHours(
+    drawer: Locator,
+    dayName: string,
+    range: { start: string; end: string },
+  ): Promise<void> {
+    await drawer
+      .getByRole('button', { name: this.schedule('hours.addLabel').replace('{day}', dayName) })
+      .click();
+    await drawer
+      .getByLabel(this.schedule('hours.fromLabel').replace('{day}', dayName))
+      .selectOption(range.start);
+    await drawer
+      .getByLabel(this.schedule('hours.toLabel').replace('{day}', dayName))
+      .selectOption(range.end);
+    await drawer.getByRole('button', { name: this.schedule('hours.save'), exact: true }).click();
+    await expect(this.page.getByText(this.schedule('hours.saved'))).toBeVisible();
+  }
+
+  async blockTime(
+    drawer: Locator,
+    block: { dayIndex: number; start: string; end: string; reason: string },
+  ): Promise<void> {
+    await drawer
+      .getByLabel(this.schedule('timeOff.day'), { exact: true })
+      .selectOption({ index: block.dayIndex });
+    await drawer
+      .getByLabel(this.schedule('timeOff.from'), { exact: true })
+      .selectOption(block.start);
+    await drawer.getByLabel(this.schedule('timeOff.to'), { exact: true }).selectOption(block.end);
+    await drawer.getByRole('textbox').fill(block.reason);
+    await drawer.getByRole('button', { name: this.schedule('timeOff.block') }).click();
+    await expect(this.page.getByText(this.schedule('timeOff.blocked'))).toBeVisible();
+  }
+
   acceptingLabel(on: boolean): string {
     return this.text(on ? 'acceptingOn' : 'acceptingOff');
   }

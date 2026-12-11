@@ -103,3 +103,31 @@ export function addDays(date: LocalDate, days: number): LocalDate {
     day: shifted.getUTCDate(),
   };
 }
+
+/** `+02:00` / `+03:00` / `-05:30` for an offset in milliseconds. */
+export function formatOffset(offsetMs: number): string {
+  const sign = offsetMs < 0 ? '-' : '+';
+  const totalMinutes = Math.round(Math.abs(offsetMs) / MINUTE_MS);
+  const hh = String(Math.floor(totalMinutes / 60)).padStart(2, '0');
+  const mm = String(totalMinutes % 60).padStart(2, '0');
+  return `${sign}${hh}:${mm}`;
+}
+
+/**
+ * Writes an instant as the clinic's wall clock with its offset (`2026-12-12T16:00:00+02:00`).
+ * Clients show the clock part as is, so web and app agree on the time without a tz database.
+ * Sub-second precision is dropped (time off is entered to the minute).
+ */
+export function toIsoWithOffset(instant: Date, timeZone: string): string {
+  const p = wallClock(instant, timeZone);
+  const two = (n: number) => String(n).padStart(2, '0');
+  const date = `${String(p.year).padStart(4, '0')}-${two(p.month)}-${two(p.day)}`;
+  const time = `${two(p.hour)}:${two(p.minute)}:${two(p.second)}`;
+  return `${date}T${time}${formatOffset(utcOffsetMs(instant, timeZone))}`;
+}
+
+/** `YYYY-MM-DD` of a local date. */
+export function formatLocalDate(date: LocalDate): string {
+  const two = (n: number) => String(n).padStart(2, '0');
+  return `${String(date.year).padStart(4, '0')}-${two(date.month)}-${two(date.day)}`;
+}

@@ -11,6 +11,7 @@ import {
   type Doctor,
   ErrorCode,
   type LinkUserInput,
+  minutesToHm,
   type Specialty,
   type UpdateDoctorInput,
 } from '@mawid/shared';
@@ -44,6 +45,11 @@ export function toAdminDoctor(record: DoctorRecord): AdminDoctor {
     ...toDoctor(record),
     acceptingBookings: record.acceptingBookings,
     linkedUser: record.user,
+    workingHours: record.workingHours.map((row) => ({
+      weekday: row.weekday,
+      start: minutesToHm(row.startMinute),
+      end: minutesToHm(row.endMinute),
+    })),
   };
 }
 

@@ -404,6 +404,186 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Could not open the link. Open the dashboard in your browser.'**
   String get useWebOpenFailed;
+
+  /// Intro text on the doctor Time off screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Block hours or a whole day. Patients cannot book them and the assistant will not offer them.'**
+  String get timeOffIntro;
+
+  /// Label of the day picker.
+  ///
+  /// In en, this message translates to:
+  /// **'Day'**
+  String get timeOffDay;
+
+  /// Label of the start-time picker.
+  ///
+  /// In en, this message translates to:
+  /// **'From'**
+  String get timeOffFrom;
+
+  /// Label of the end-time picker.
+  ///
+  /// In en, this message translates to:
+  /// **'To'**
+  String get timeOffTo;
+
+  /// Label of the optional reason field.
+  ///
+  /// In en, this message translates to:
+  /// **'Reason (optional)'**
+  String get timeOffReason;
+
+  /// Placeholder of the reason field.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Conference'**
+  String get timeOffReasonHint;
+
+  /// Button that blocks the chosen period.
+  ///
+  /// In en, this message translates to:
+  /// **'Block this time'**
+  String get timeOffBlock;
+
+  /// Button label while the block request is running.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocking…'**
+  String get timeOffBlocking;
+
+  /// Info text under the block button.
+  ///
+  /// In en, this message translates to:
+  /// **'Patients booked in this time will get a message asking them to reschedule.'**
+  String get timeOffNotifyInfo;
+
+  /// Validation error when the end time is not after the start time.
+  ///
+  /// In en, this message translates to:
+  /// **'To must be after From'**
+  String get timeOffEndBeforeStart;
+
+  /// A day the doctor does not work, shown disabled in the day picker.
+  ///
+  /// In en, this message translates to:
+  /// **'{day} (closed)'**
+  String timeOffClosedDay(String day);
+
+  /// Shown when the doctor has no working hours, so nothing can be blocked.
+  ///
+  /// In en, this message translates to:
+  /// **'You have no working days yet. Ask the clinic to set your working hours.'**
+  String get timeOffNoOpenDays;
+
+  /// Heading of the list of blocked periods.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked times'**
+  String get timeOffBlockedTitle;
+
+  /// Shown when the doctor has no blocked times.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is blocked.'**
+  String get timeOffEmpty;
+
+  /// Button that removes a blocked period.
+  ///
+  /// In en, this message translates to:
+  /// **'Unblock'**
+  String get timeOffUnblock;
+
+  /// Title of the confirm dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Unblock this time?'**
+  String get timeOffUnblockTitle;
+
+  /// Body of the confirm dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Patients will be able to book {when} again.'**
+  String timeOffUnblockBody(String when);
+
+  /// Snackbar after blocking.
+  ///
+  /// In en, this message translates to:
+  /// **'Time blocked.'**
+  String get timeOffBlocked;
+
+  /// Snackbar after unblocking.
+  ///
+  /// In en, this message translates to:
+  /// **'Time unblocked.'**
+  String get timeOffUnblocked;
+
+  /// Snackbar shown when the new block overlaps confirmed bookings.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 booked visit overlaps this time and needs rescheduling.} other{{count} booked visits overlap this time and need rescheduling.}}'**
+  String timeOffAffected(int count);
+
+  /// A blocked period on one day: date, then start and end time.
+  ///
+  /// In en, this message translates to:
+  /// **'{date} · {from} – {to}'**
+  String timeOffWhen(String date, String from, String to);
+
+  /// A blocked period over several days: start and end with their dates.
+  ///
+  /// In en, this message translates to:
+  /// **'{from} – {to}'**
+  String timeOffWhenSpan(String from, String to);
+
+  /// A date followed by a time of day.
+  ///
+  /// In en, this message translates to:
+  /// **'{date} {time}'**
+  String timeOffDateTime(String date, String time);
+
+  /// Title of the weekly summary card.
+  ///
+  /// In en, this message translates to:
+  /// **'This week'**
+  String get timeOffWeekTitle;
+
+  /// Weekly summary: number of bookings.
+  ///
+  /// In en, this message translates to:
+  /// **'Bookings'**
+  String get timeOffWeekBookings;
+
+  /// Weekly summary: bookings made through the assistant.
+  ///
+  /// In en, this message translates to:
+  /// **'Via assistant'**
+  String get timeOffWeekAssistant;
+
+  /// Weekly summary: share of no-shows.
+  ///
+  /// In en, this message translates to:
+  /// **'No-shows'**
+  String get timeOffWeekNoShows;
+
+  /// Suffix of a morning time on a 12-hour clock.
+  ///
+  /// In en, this message translates to:
+  /// **'AM'**
+  String get timeAm;
+
+  /// Suffix of an afternoon time on a 12-hour clock.
+  ///
+  /// In en, this message translates to:
+  /// **'PM'**
+  String get timePm;
+
+  /// Dismisses a dialog without doing anything.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get cancel;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
