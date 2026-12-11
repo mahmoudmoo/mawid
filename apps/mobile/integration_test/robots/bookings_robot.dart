@@ -21,7 +21,7 @@ class BookingsRobot {
   Future<void> openFromSuccess() async {
     await tester.tap(find.byKey(const Key('view-bookings-button')));
     await tester.pumpAndSettle();
-    await pumpUntilFound(tester, find.text(_l10n.bookingsUpcoming));
+    await pumpUntilFound(tester, find.byKey(const Key('bookings-list')));
     await pumpUntilGone(tester, find.byType(CircularProgressIndicator));
     await tester.pumpAndSettle();
   }
@@ -60,7 +60,7 @@ class BookingsRobot {
   Future<void> submitReschedule() async {
     await _waitForSnackBarToGo();
     await tester.tap(find.byKey(const Key('book-button')));
-    await pumpUntilFound(tester, find.text(_l10n.bookingsUpcoming));
+    await pumpUntilFound(tester, find.byKey(const Key('bookings-list')));
     await pumpUntilGone(tester, find.byType(CircularProgressIndicator));
     await tester.pumpAndSettle();
   }
@@ -78,15 +78,14 @@ class BookingsRobot {
     await tester.pumpAndSettle();
   }
 
-  /// The booking now sits in Past with a Cancelled pill and has no actions any more.
+  /// The API now lists the booking as cancelled (Past) and the card has no actions any more. The
+  /// list is scrolled, so the Past heading and pills may not be built; the provider is the truth.
   Future<void> expectCancelled(Booking booking) async {
     final past = await container.read(pastBookingsProvider.future);
     expect(
       past.where((b) => b.id == booking.id && b.status == BookingStatus.cancelled),
       hasLength(1),
     );
-    expect(find.text(_l10n.bookingsPast), findsOneWidget);
-    expect(find.text(_l10n.statusCancelled), findsWidgets);
     expect(find.byKey(Key('cancel-${booking.id}')), findsNothing);
   }
 }

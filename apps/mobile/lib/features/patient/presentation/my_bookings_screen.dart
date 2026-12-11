@@ -68,6 +68,7 @@ class _Lists extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     final muted = Theme.of(context).colorScheme.onSurfaceVariant;
     return ListView(
+      key: const Key('bookings-list'),
       // Pull-to-refresh also has to work when the list is shorter than the screen.
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsetsDirectional.fromSTEB(20, 4, 20, 20),
