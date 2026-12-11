@@ -400,10 +400,174 @@ class AppLocalizationsEn extends AppLocalizations {
   String get confirmTitle => 'Confirm booking';
 
   @override
-  String confirmPlaceholder(String when, String doctor) {
-    return 'Booking for $when with $doctor';
+  String get skeletonLabel => 'Loading';
+
+  @override
+  String get confirmRowDoctor => 'Doctor';
+
+  @override
+  String get confirmRowSpecialty => 'Specialty';
+
+  @override
+  String get confirmRowDay => 'Day';
+
+  @override
+  String get confirmRowTime => 'Time';
+
+  @override
+  String get confirmRowFee => 'Fee';
+
+  @override
+  String get confirmPaymentNote =>
+      'Pay at the clinic. Free cancellation up to 2 hours before the visit.';
+
+  @override
+  String get confirmAction => 'Confirm';
+
+  @override
+  String get confirmChangeTime => 'Change time';
+
+  @override
+  String get bookSlotTaken => 'Someone just booked this time. Please pick another.';
+
+  @override
+  String get bookTimeUnavailable => 'This time is no longer available. Please pick another.';
+
+  @override
+  String get snackBooked => 'Booking confirmed';
+
+  @override
+  String get snackCancelled => 'Booking cancelled';
+
+  @override
+  String snackMoved(String when) {
+    return 'Booking moved to $when';
   }
 
   @override
-  String get skeletonLabel => 'Loading';
+  String get bookedTitle => 'Booking confirmed';
+
+  @override
+  String get bookedSubtitle => 'We\'ll remind you 24 hours before your visit.';
+
+  @override
+  String get bookedSubtitleNoReminders => 'Your booking is saved. You can find it in My bookings.';
+
+  @override
+  String get bookedViewBookings => 'View my bookings';
+
+  @override
+  String get bookedBackHome => 'Back to home';
+
+  @override
+  String get bookingsTitle => 'My bookings';
+
+  @override
+  String get bookingsUpcoming => 'Upcoming';
+
+  @override
+  String get bookingsPast => 'Past';
+
+  @override
+  String get bookingsEmptyTitle => 'No upcoming bookings';
+
+  @override
+  String get bookingsEmptyBody => 'Find a doctor and book your first visit.';
+
+  @override
+  String get bookingsFindDoctor => 'Find a doctor';
+
+  @override
+  String get bookingsReminderNote => 'We\'ll remind you 24 hours before each visit.';
+
+  @override
+  String get statusConfirmed => 'Confirmed';
+
+  @override
+  String get statusCancelled => 'Cancelled';
+
+  @override
+  String get statusAttended => 'Attended';
+
+  @override
+  String get statusNoShow => 'No-show';
+
+  @override
+  String get statusCompleted => 'Completed';
+
+  @override
+  String get sourceApp => 'Booked in the app';
+
+  @override
+  String get sourceAgent => 'Booked by the assistant';
+
+  @override
+  String get sourcePhone => 'Booked by the clinic';
+
+  @override
+  String bookingMeta(String source, String code) {
+    return '$source · $code';
+  }
+
+  @override
+  String get bookingReschedule => 'Reschedule';
+
+  @override
+  String get bookingCancel => 'Cancel';
+
+  @override
+  String get bookingCancelQuestion => 'Cancel this booking?';
+
+  @override
+  String get bookingCancelKeep => 'Keep it';
+
+  @override
+  String get bookingCancelYes => 'Yes, cancel';
+
+  @override
+  String get bookingLocked => 'Changes close 2 hours before the visit.';
+
+  @override
+  String get bookingNeedsReschedule => 'The doctor is unavailable at this time. Please reschedule.';
+
+  @override
+  String get errorTooLate =>
+      'Too late to change this booking. Changes close 2 hours before the visit.';
+
+  @override
+  String get errorBookingNotActive => 'This booking was already changed. Pull down to refresh.';
+
+  @override
+  String get rescheduleTitle => 'Reschedule';
+
+  @override
+  String rescheduleTo(String when) {
+    return 'Move to $when';
+  }
+
+  @override
+  String get reminderTitle => 'Appointment reminder';
+
+  @override
+  String reminderBody24(String doctor, String when) {
+    return 'Your visit with $doctor is in 24 hours ($when).';
+  }
+
+  @override
+  String reminderBody2(String doctor, String when) {
+    return 'Your visit with $doctor is in 2 hours ($when).';
+  }
+
+  @override
+  String get remindersRationaleTitle => 'Get appointment reminders?';
+
+  @override
+  String get remindersRationaleBody =>
+      'Allow notifications so we can remind you 24 hours and 2 hours before each visit. Reminders are scheduled on this phone.';
+
+  @override
+  String get remindersNotNow => 'Not now';
+
+  @override
+  String get remindersAllow => 'Allow';
 }

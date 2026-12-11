@@ -61,5 +61,12 @@ ThemeData buildAppTheme(Locale locale) {
     textButtonTheme: const TextButtonThemeData(style: ButtonStyle(minimumSize: minButtonSize)),
     iconButtonTheme: const IconButtonThemeData(style: ButtonStyle(minimumSize: minButtonSize)),
     dividerTheme: const DividerThemeData(color: _border),
+    // The prototype's dark pill (booked / cancelled / moved).
+    snackBarTheme: SnackBarThemeData(
+      behavior: SnackBarBehavior.floating,
+      backgroundColor: _ink,
+      contentTextStyle: const TextStyle(color: Colors.white),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+    ),
   );
 }

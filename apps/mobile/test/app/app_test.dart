@@ -59,7 +59,7 @@ void main() {
 
       await tester.tap(find.text('Bookings').last);
       await tester.pumpAndSettle();
-      expect(find.widgetWithText(AppBar, 'Bookings'), findsOneWidget);
+      expect(find.widgetWithText(AppBar, 'My bookings'), findsOneWidget);
 
       await tester.tap(find.text('Assistant').last);
       await tester.pumpAndSettle();

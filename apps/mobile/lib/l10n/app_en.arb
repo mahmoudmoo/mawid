@@ -570,20 +570,250 @@
   "@confirmTitle": {
     "description": "Title of the confirmation screen."
   },
-  "confirmPlaceholder": "Booking for {when} with {doctor}",
-  "@confirmPlaceholder": {
-    "description": "Temporary body of the confirmation screen.",
+  "skeletonLabel": "Loading",
+  "@skeletonLabel": {
+    "description": "Screen-reader label of loading placeholders."
+  },
+  "confirmRowDoctor": "Doctor",
+  "@confirmRowDoctor": {
+    "description": "Confirm screen row label."
+  },
+  "confirmRowSpecialty": "Specialty",
+  "@confirmRowSpecialty": {
+    "description": "Confirm screen row label."
+  },
+  "confirmRowDay": "Day",
+  "@confirmRowDay": {
+    "description": "Confirm screen row label."
+  },
+  "confirmRowTime": "Time",
+  "@confirmRowTime": {
+    "description": "Confirm screen row label."
+  },
+  "confirmRowFee": "Fee",
+  "@confirmRowFee": {
+    "description": "Confirm screen row label."
+  },
+  "confirmPaymentNote": "Pay at the clinic. Free cancellation up to 2 hours before the visit.",
+  "@confirmPaymentNote": {
+    "description": "Note under the confirm summary."
+  },
+  "confirmAction": "Confirm",
+  "@confirmAction": {
+    "description": "Primary button of the confirm screen."
+  },
+  "confirmChangeTime": "Change time",
+  "@confirmChangeTime": {
+    "description": "Secondary button of the confirm screen."
+  },
+  "bookSlotTaken": "Someone just booked this time. Please pick another.",
+  "@bookSlotTaken": {
+    "description": "Shown when the API answers SLOT_TAKEN."
+  },
+  "bookTimeUnavailable": "This time is no longer available. Please pick another.",
+  "@bookTimeUnavailable": {
+    "description": "Shown when the time is outside the doctor hours or too soon."
+  },
+  "snackBooked": "Booking confirmed",
+  "@snackBooked": {
+    "description": "Snackbar after booking."
+  },
+  "snackCancelled": "Booking cancelled",
+  "@snackCancelled": {
+    "description": "Snackbar after cancelling."
+  },
+  "snackMoved": "Booking moved to {when}",
+  "@snackMoved": {
+    "description": "Snackbar after rescheduling.",
     "placeholders": {
       "when": {
-        "type": "String"
-      },
-      "doctor": {
         "type": "String"
       }
     }
   },
-  "skeletonLabel": "Loading",
-  "@skeletonLabel": {
-    "description": "Screen-reader label of loading placeholders."
+  "bookedTitle": "Booking confirmed",
+  "@bookedTitle": {
+    "description": "Success screen heading."
+  },
+  "bookedSubtitle": "We'll remind you 24 hours before your visit.",
+  "@bookedSubtitle": {
+    "description": "Success screen text on devices that schedule reminders."
+  },
+  "bookedSubtitleNoReminders": "Your booking is saved. You can find it in My bookings.",
+  "@bookedSubtitleNoReminders": {
+    "description": "Success screen text where reminders are not available (web)."
+  },
+  "bookedViewBookings": "View my bookings",
+  "@bookedViewBookings": {
+    "description": "Success screen button."
+  },
+  "bookedBackHome": "Back to home",
+  "@bookedBackHome": {
+    "description": "Success screen button."
+  },
+  "bookingsTitle": "My bookings",
+  "@bookingsTitle": {
+    "description": "Heading of the bookings tab."
+  },
+  "bookingsUpcoming": "Upcoming",
+  "@bookingsUpcoming": {
+    "description": "Section heading."
+  },
+  "bookingsPast": "Past",
+  "@bookingsPast": {
+    "description": "Section heading."
+  },
+  "bookingsEmptyTitle": "No upcoming bookings",
+  "@bookingsEmptyTitle": {
+    "description": "Empty state heading."
+  },
+  "bookingsEmptyBody": "Find a doctor and book your first visit.",
+  "@bookingsEmptyBody": {
+    "description": "Empty state text."
+  },
+  "bookingsFindDoctor": "Find a doctor",
+  "@bookingsFindDoctor": {
+    "description": "Empty state button."
+  },
+  "bookingsReminderNote": "We'll remind you 24 hours before each visit.",
+  "@bookingsReminderNote": {
+    "description": "Footer note of the bookings tab."
+  },
+  "statusConfirmed": "Confirmed",
+  "@statusConfirmed": {
+    "description": "Booking status pill."
+  },
+  "statusCancelled": "Cancelled",
+  "@statusCancelled": {
+    "description": "Booking status pill."
+  },
+  "statusAttended": "Attended",
+  "@statusAttended": {
+    "description": "Booking status pill."
+  },
+  "statusNoShow": "No-show",
+  "@statusNoShow": {
+    "description": "Booking status pill."
+  },
+  "statusCompleted": "Completed",
+  "@statusCompleted": {
+    "description": "Booking status pill."
+  },
+  "sourceApp": "Booked in the app",
+  "@sourceApp": {
+    "description": "Where the booking was made."
+  },
+  "sourceAgent": "Booked by the assistant",
+  "@sourceAgent": {
+    "description": "Where the booking was made."
+  },
+  "sourcePhone": "Booked by the clinic",
+  "@sourcePhone": {
+    "description": "Where the booking was made."
+  },
+  "bookingMeta": "{source} · {code}",
+  "@bookingMeta": {
+    "description": "Booking card line: source and booking code.",
+    "placeholders": {
+      "source": {
+        "type": "String"
+      },
+      "code": {
+        "type": "String"
+      }
+    }
+  },
+  "bookingReschedule": "Reschedule",
+  "@bookingReschedule": {
+    "description": "Booking card button."
+  },
+  "bookingCancel": "Cancel",
+  "@bookingCancel": {
+    "description": "Booking card button."
+  },
+  "bookingCancelQuestion": "Cancel this booking?",
+  "@bookingCancelQuestion": {
+    "description": "Inline confirmation."
+  },
+  "bookingCancelKeep": "Keep it",
+  "@bookingCancelKeep": {
+    "description": "Inline confirmation: do not cancel."
+  },
+  "bookingCancelYes": "Yes, cancel",
+  "@bookingCancelYes": {
+    "description": "Inline confirmation: cancel."
+  },
+  "bookingLocked": "Changes close 2 hours before the visit.",
+  "@bookingLocked": {
+    "description": "Why cancel and reschedule are disabled."
+  },
+  "bookingNeedsReschedule": "The doctor is unavailable at this time. Please reschedule.",
+  "@bookingNeedsReschedule": {
+    "description": "Warning when time off overlaps the booking."
+  },
+  "errorTooLate": "Too late to change this booking. Changes close 2 hours before the visit.",
+  "@errorTooLate": {
+    "description": "Error: inside the cancel window."
+  },
+  "errorBookingNotActive": "This booking was already changed. Pull down to refresh.",
+  "@errorBookingNotActive": {
+    "description": "Error: booking is no longer confirmed."
+  },
+  "rescheduleTitle": "Reschedule",
+  "@rescheduleTitle": {
+    "description": "Title of the doctor profile in reschedule mode."
+  },
+  "rescheduleTo": "Move to {when}",
+  "@rescheduleTo": {
+    "description": "Sticky button in reschedule mode.",
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "reminderTitle": "Appointment reminder",
+  "@reminderTitle": {
+    "description": "Title of the reminder notification."
+  },
+  "reminderBody24": "Your visit with {doctor} is in 24 hours ({when}).",
+  "@reminderBody24": {
+    "description": "24-hour reminder text.",
+    "placeholders": {
+      "doctor": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "reminderBody2": "Your visit with {doctor} is in 2 hours ({when}).",
+  "@reminderBody2": {
+    "description": "2-hour reminder text.",
+    "placeholders": {
+      "doctor": {
+        "type": "String"
+      },
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "remindersRationaleTitle": "Get appointment reminders?",
+  "@remindersRationaleTitle": {
+    "description": "Permission rationale title."
+  },
+  "remindersRationaleBody": "Allow notifications so we can remind you 24 hours and 2 hours before each visit. Reminders are scheduled on this phone.",
+  "@remindersRationaleBody": {
+    "description": "Permission rationale text."
+  },
+  "remindersNotNow": "Not now",
+  "@remindersNotNow": {
+    "description": "Permission rationale: decline."
+  },
+  "remindersAllow": "Allow",
+  "@remindersAllow": {
+    "description": "Permission rationale: accept."
   }
 }

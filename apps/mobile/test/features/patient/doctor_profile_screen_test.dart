@@ -164,17 +164,9 @@ void main() {
         await tester.tap(bookButton());
         await tester.pumpAndSettle();
 
-        expect(find.byKey(const Key('confirm-placeholder')), findsOneWidget);
         expect(find.text(l10n.confirmTitle), findsOneWidget);
-        expect(
-          find.text(
-            l10n.confirmPlaceholder(
-              l10n.whenLabel(makeSlot(_thu, '17:00').time),
-              defaultDoctors().first.name(locale.languageCode),
-            ),
-          ),
-          findsOneWidget,
-        );
+        expect(find.byKey(const Key('confirm-time')), findsOneWidget);
+        expect(find.text(l10n.clock(17 * 60)), findsOneWidget);
       });
 
       testWidgets('an open day with no slots left explains it', (tester) async {

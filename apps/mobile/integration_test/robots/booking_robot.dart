@@ -59,17 +59,46 @@ class BookingRobot {
     await tester.pumpAndSettle();
   }
 
-  /// The confirm route is showing for the slot labelled [label].
-  void expectConfirm(String label) {
-    expect(find.text(_l10n.confirmTitle), findsOneWidget);
-    expect(
-      find.byWidgetPredicate(
-        (widget) =>
-            widget is Text &&
-            widget.key == const Key('confirm-placeholder') &&
-            (widget.data ?? '').contains(label),
-      ),
-      findsOneWidget,
+  static final Finder _openDays = find.byWidgetPredicate((widget) {
+    final key = widget.key;
+    return widget is InkWell &&
+        key is ValueKey<String> &&
+        key.value.startsWith('day-') &&
+        widget.onTap != null;
+  });
+
+  /// Picks the first free slot of the [index]-th open day chip (0 = first bookable day) and
+  /// returns its `startsAt`. Journeys that cancel afterwards use a later day so the visit is
+  /// never inside the 2-hour window, whatever time the suite runs.
+  Future<String> pickFreeSlotOnOpenDay(int index) async {
+    final chip = _openDays.at(index);
+    await tester.ensureVisible(chip);
+    await tester.tap(chip);
+    await tester.pumpAndSettle();
+    final slot = _freeSlots.first;
+    final startsAt = (tester.widget<InkWell>(slot).key! as ValueKey<String>).value.substring(
+      'slot-'.length,
     );
+    await tester.tap(slot);
+    await tester.pumpAndSettle();
+    return startsAt;
+  }
+
+  /// The confirm screen is showing for the slot at [startsAt].
+  void expectConfirm(String startsAt) {
+    expect(find.text(_l10n.confirmTitle), findsOneWidget);
+    expect(find.text(_l10n.confirmPaymentNote), findsOneWidget);
+    expect(
+      tester.widget<Text>(find.byKey(const Key('confirm-time'))).data,
+      _l10n.clock(WallTime.parse(startsAt).minutes),
+    );
+  }
+
+  /// Taps Confirm and waits for the success screen; returns the booking code it shows.
+  Future<String> confirm() async {
+    await tester.tap(find.byKey(const Key('confirm-button')));
+    await pumpUntilFound(tester, find.byKey(const Key('booked-title')));
+    await tester.pumpAndSettle();
+    return tester.widget<Text>(find.byKey(const Key('booked-code'))).data!;
   }
 }

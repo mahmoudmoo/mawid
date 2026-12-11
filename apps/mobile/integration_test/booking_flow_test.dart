@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:integration_test/integration_test.dart';
+import 'package:mawid/features/booking/domain/booking.dart';
 
 import 'robots/booking_robot.dart';
+import 'robots/bookings_robot.dart';
 import 'robots/login_robot.dart';
 import 'robots/shell_robot.dart';
 import 'support/test_app.dart';
@@ -11,8 +13,10 @@ import 'support/test_app.dart';
 const _patientEmail = 'youssef.ali@mawid.example';
 const _seedPassword = String.fromEnvironment('SEED_PASSWORD', defaultValue: 'e2e-demo-placeholder');
 
-/// Journey of MAW-15: Home, filter by specialty, open a doctor, pick the first free slot and
-/// land on the Confirm route with it. Nothing is booked yet (MAW-16), so it can run repeatedly.
+/// Journey of MAW-15 and MAW-16: find Dr. Ahmed, book a free slot, see it in Upcoming, move it
+/// to another free slot, then cancel it and find it in Past as cancelled. It cancels at the end,
+/// so it leaves the database as it found it and can run repeatedly. Both visits are on later
+/// open days, so the 2-hour cancel window never depends on the time of day the suite runs.
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
@@ -20,20 +24,35 @@ void main() {
     (Locale('en'), 'Dentistry', 'Dr. Ahmed Samir'),
     (Locale('ar', 'EG'), 'أسنان', 'د. أحمد سمير'),
   ]) {
-    testWidgets('[${locale.languageCode}] a patient finds Dr. Ahmed and reaches Confirm', (
-      tester,
-    ) async {
-      await TestApp.launch(tester, deviceLocale: locale);
+    testWidgets('[${locale.languageCode}] book, reschedule and cancel', (tester) async {
+      final app = await TestApp.launch(tester, deviceLocale: locale);
       await LoginRobot(tester, locale).signIn(_patientEmail, _seedPassword);
       await ShellRobot(tester, locale).expectPatientHome();
 
       final booking = BookingRobot(tester, locale);
       await booking.filterBySpecialty(dentistry);
       await booking.openDoctor(doctor);
-      final label = await booking.pickFirstFreeSlot();
+      final firstSlot = await booking.pickFreeSlotOnOpenDay(2);
       await booking.book();
+      booking.expectConfirm(firstSlot);
+      final code = await booking.confirm();
 
-      booking.expectConfirm(label);
+      final bookings = BookingsRobot(tester, locale, app.container);
+      await bookings.openFromSuccess();
+      final booked = await bookings.upcomingWithCode(code);
+      expect(booked.startsAt, firstSlot);
+      bookings.expectUpcoming(booked);
+
+      await bookings.reschedule(booked);
+      final secondSlot = await booking.pickFreeSlotOnOpenDay(3);
+      await bookings.submitReschedule();
+      final moved = await bookings.upcomingStartingAt(secondSlot);
+      expect(moved.id, isNot(booked.id));
+      expect(moved.status, BookingStatus.confirmed);
+      bookings.expectUpcoming(moved);
+
+      await bookings.cancel(moved);
+      await bookings.expectCancelled(moved);
     });
   }
 }

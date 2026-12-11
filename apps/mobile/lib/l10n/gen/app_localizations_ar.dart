@@ -399,10 +399,172 @@ class AppLocalizationsAr extends AppLocalizations {
   String get confirmTitle => 'تأكيد الحجز';
 
   @override
-  String confirmPlaceholder(String when, String doctor) {
-    return 'حجز $when مع $doctor';
+  String get skeletonLabel => 'بنحمّل';
+
+  @override
+  String get confirmRowDoctor => 'الدكتور';
+
+  @override
+  String get confirmRowSpecialty => 'التخصص';
+
+  @override
+  String get confirmRowDay => 'اليوم';
+
+  @override
+  String get confirmRowTime => 'الساعة';
+
+  @override
+  String get confirmRowFee => 'الكشف';
+
+  @override
+  String get confirmPaymentNote => 'الدفع في العيادة. الإلغاء مجاني لحد قبل الميعاد بساعتين.';
+
+  @override
+  String get confirmAction => 'تأكيد';
+
+  @override
+  String get confirmChangeTime => 'غيّر الميعاد';
+
+  @override
+  String get bookSlotTaken => 'حد لسه حاجز الميعاد ده. اختار ميعاد تاني.';
+
+  @override
+  String get bookTimeUnavailable => 'الميعاد ده مبقاش متاح. اختار ميعاد تاني.';
+
+  @override
+  String get snackBooked => 'الحجز اتأكد';
+
+  @override
+  String get snackCancelled => 'الحجز اتلغى';
+
+  @override
+  String snackMoved(String when) {
+    return 'الحجز اتأجل لـ $when';
   }
 
   @override
-  String get skeletonLabel => 'بنحمّل';
+  String get bookedTitle => 'الحجز اتأكد';
+
+  @override
+  String get bookedSubtitle => 'هنفكّرك قبل الميعاد بـ 24 ساعة.';
+
+  @override
+  String get bookedSubtitleNoReminders => 'الحجز اتسجّل. هتلاقيه في حجوزاتي.';
+
+  @override
+  String get bookedViewBookings => 'شوف حجوزاتي';
+
+  @override
+  String get bookedBackHome => 'الرئيسية';
+
+  @override
+  String get bookingsTitle => 'حجوزاتي';
+
+  @override
+  String get bookingsUpcoming => 'الجاية';
+
+  @override
+  String get bookingsPast => 'القديمة';
+
+  @override
+  String get bookingsEmptyTitle => 'مفيش حجوزات جاية';
+
+  @override
+  String get bookingsEmptyBody => 'دوّر على دكتور واحجز زيارتك.';
+
+  @override
+  String get bookingsFindDoctor => 'دوّر على دكتور';
+
+  @override
+  String get bookingsReminderNote => 'هنبعت تذكير قبل كل ميعاد بـ 24 ساعة.';
+
+  @override
+  String get statusConfirmed => 'مؤكّد';
+
+  @override
+  String get statusCancelled => 'ملغي';
+
+  @override
+  String get statusAttended => 'تم';
+
+  @override
+  String get statusNoShow => 'ما حضرش';
+
+  @override
+  String get statusCompleted => 'خلص';
+
+  @override
+  String get sourceApp => 'اتحجز من التطبيق';
+
+  @override
+  String get sourceAgent => 'اتحجز بالمساعد';
+
+  @override
+  String get sourcePhone => 'اتحجز من العيادة';
+
+  @override
+  String bookingMeta(String source, String code) {
+    return '$source · $code';
+  }
+
+  @override
+  String get bookingReschedule => 'تأجيل';
+
+  @override
+  String get bookingCancel => 'إلغاء';
+
+  @override
+  String get bookingCancelQuestion => 'تلغي الحجز ده؟';
+
+  @override
+  String get bookingCancelKeep => 'سيبه';
+
+  @override
+  String get bookingCancelYes => 'أيوه، إلغي';
+
+  @override
+  String get bookingLocked => 'التعديل والإلغاء بيقفلوا قبل الميعاد بساعتين.';
+
+  @override
+  String get bookingNeedsReschedule => 'الدكتور مش متاح في الميعاد ده. من فضلك أجّل الحجز.';
+
+  @override
+  String get errorTooLate => 'فات وقت التعديل. التعديل والإلغاء بيقفلوا قبل الميعاد بساعتين.';
+
+  @override
+  String get errorBookingNotActive => 'الحجز ده اتغيّر قبل كده. اسحب للتحديث.';
+
+  @override
+  String get rescheduleTitle => 'تأجيل الحجز';
+
+  @override
+  String rescheduleTo(String when) {
+    return 'انقل لـ $when';
+  }
+
+  @override
+  String get reminderTitle => 'تذكير بالميعاد';
+
+  @override
+  String reminderBody24(String doctor, String when) {
+    return 'ميعادك مع $doctor بعد 24 ساعة ($when).';
+  }
+
+  @override
+  String reminderBody2(String doctor, String when) {
+    return 'ميعادك مع $doctor بعد ساعتين ($when).';
+  }
+
+  @override
+  String get remindersRationaleTitle => 'تحب نفكّرك بمواعيدك؟';
+
+  @override
+  String get remindersRationaleBody =>
+      'اسمح بالإشعارات عشان نفكّرك قبل كل ميعاد بـ 24 ساعة وبساعتين. التذكيرات بتتجدول على موبايلك.';
+
+  @override
+  String get remindersNotNow => 'مش دلوقتي';
+
+  @override
+  String get remindersAllow => 'اسمح';
 }
