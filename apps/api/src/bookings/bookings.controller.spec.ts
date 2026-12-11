@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+
 import {
   AdminBookingsController,
   BookingsController,
@@ -14,7 +16,8 @@ import { RescheduleBookingDto } from './dto/reschedule-booking.dto';
 import type { BookingsService } from './bookings.service';
 
 const patient = { userId: 'p1', role: 'PATIENT' as const, clinicId: null };
-const KEY = '7c9e6679-7425-40de-944b-e07fc1f90ae7';
+/** A fresh idempotency key per run (no key-like literals in the repo). */
+const KEY = randomUUID();
 const STARTS_AT = '2026-12-13T16:00:00+02:00';
 
 function setup() {

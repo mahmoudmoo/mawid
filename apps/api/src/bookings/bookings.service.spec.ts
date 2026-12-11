@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+
 import {
   ConflictException,
   ForbiddenException,
@@ -18,7 +20,8 @@ import type { BookingRecord, BookingsRepository } from './bookings.repository';
 const NOW = new Date('2026-12-09T08:00:00Z');
 const HOUR_MS = 3_600_000;
 const SUN_16 = '2026-12-13T16:00:00+02:00';
-const KEY = '7c9e6679-7425-40de-944b-e07fc1f90ae7';
+/** A fresh idempotency key per run (no key-like literals in the repo). */
+const KEY = randomUUID();
 
 const patient = { userId: 'p1', role: 'PATIENT' as const, clinicId: null };
 const admin = { userId: 'a1', role: 'CLINIC_ADMIN' as const, clinicId: 'c1' };
