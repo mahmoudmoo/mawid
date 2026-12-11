@@ -92,7 +92,7 @@ export const WorkingHoursSchema = z.array(
 export type WorkingHours = z.infer<typeof WorkingHoursSchema>;
 
 /** ISO 8601 with an explicit offset, e.g. `2026-12-12T16:00:00+02:00` (or `Z`). */
-const InstantSchema = z.iso.datetime({ offset: true, error: 'instantInvalid' });
+export const InstantSchema = z.iso.datetime({ offset: true, error: 'instantInvalid' });
 
 /** Body of `POST /admin/doctors/:id/time-off` and `POST /doctor/time-off`. */
 export const CreateTimeOffSchema = z

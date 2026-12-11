@@ -26,6 +26,18 @@ export const ErrorCode = {
   GOOGLE_SIGN_IN_DISABLED: 'GOOGLE_SIGN_IN_DISABLED',
   /** 409: the account or the doctor profile is already linked, or the account is not a patient. */
   USER_ALREADY_LINKED: 'USER_ALREADY_LINKED',
+  /** 409: the `Idempotency-Key` was already used for a different booking request. */
+  IDEMPOTENCY_MISMATCH: 'IDEMPOTENCY_MISMATCH',
+  /** 409: a patient may cancel or reschedule only until 2 hours before the visit starts. */
+  TOO_LATE_TO_CANCEL: 'TOO_LATE_TO_CANCEL',
+  /** 409: the booking is no longer CONFIRMED (already cancelled, attended, …). */
+  BOOKING_NOT_ACTIVE: 'BOOKING_NOT_ACTIVE',
+  /** 409: attendance can only be recorded for a visit that has started. */
+  BOOKING_NOT_STARTED: 'BOOKING_NOT_STARTED',
+  /** 422: the time is not one of the doctor's slots (outside hours, time off, off the grid). */
+  OUTSIDE_WORKING_HOURS: 'OUTSIDE_WORKING_HOURS',
+  /** 422: the slot starts in the past or inside the booking lead time. */
+  BOOKING_TOO_SOON: 'BOOKING_TOO_SOON',
   RATE_LIMITED: 'RATE_LIMITED',
   BAD_REQUEST: 'BAD_REQUEST',
   INTERNAL_ERROR: 'INTERNAL_ERROR',

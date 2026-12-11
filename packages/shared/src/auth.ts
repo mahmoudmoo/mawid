@@ -24,7 +24,7 @@ const EmailSchema = z
   .toLowerCase()
   .pipe(z.email({ error: 'emailInvalid' }).max(EMAIL_MAX_LENGTH, { error: 'emailInvalid' }));
 
-const FullNameSchema = z
+export const FullNameSchema = z
   .string()
   .trim()
   .min(FULL_NAME_MIN_LENGTH, { error: 'fullNameTooShort' })
@@ -37,7 +37,7 @@ export const PasswordSchema = z
   .max(PASSWORD_MAX_LENGTH, { error: 'passwordTooLong' });
 
 /** Digits with an optional leading `+`, spaces and dashes allowed between them (7–20 chars). */
-const PhoneSchema = z
+export const PhoneSchema = z
   .string()
   .trim()
   .regex(/^\+?\d[\d\s-]{5,18}\d$/, { error: 'phoneInvalid' });
