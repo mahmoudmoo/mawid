@@ -31,6 +31,21 @@ enum AppErrorCode {
   googleSignInDisabled('GOOGLE_SIGN_IN_DISABLED'),
   internalError('INTERNAL_ERROR'),
 
+  /// 409 on booking: someone else holds the slot (or the patient's own booking does).
+  slotTaken('SLOT_TAKEN'),
+
+  /// 409 on cancel/reschedule: inside the 2-hour window before the visit.
+  tooLateToCancel('TOO_LATE_TO_CANCEL'),
+
+  /// 409 on cancel/reschedule: the booking is no longer confirmed (already cancelled, attended).
+  bookingNotActive('BOOKING_NOT_ACTIVE'),
+
+  /// 422 on booking: the time is not one of the doctor's slots any more (hours, time off).
+  outsideWorkingHours('OUTSIDE_WORKING_HOURS'),
+
+  /// 422 on booking: the slot starts in the past or inside the booking lead time.
+  bookingTooSoon('BOOKING_TOO_SOON'),
+
   /// Google's own sign-in step failed on the device (not reachable, misconfigured, interrupted).
   googleUnavailable(null),
 

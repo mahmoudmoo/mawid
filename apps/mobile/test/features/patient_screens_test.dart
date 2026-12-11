@@ -23,8 +23,8 @@ void main() {
   });
 
   testWidgets('placeholder copy is localized in Arabic', (tester) async {
-    await tester.pumpLocalized(const PatientBookingsScreen(), locale: const Locale('ar'));
+    await tester.pumpLocalized(const PatientAssistantScreen(), locale: const Locale('ar'));
     expect(find.text('الشاشة دي جاية قريب.'), findsOneWidget);
-    expect(find.widgetWithText(AppBar, 'حجوزاتي'), findsOneWidget);
+    expect(find.widgetWithText(AppBar, 'المساعد'), findsOneWidget);
   });
 }

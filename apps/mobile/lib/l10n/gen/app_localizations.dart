@@ -771,17 +771,323 @@ abstract class AppLocalizations {
   /// **'Confirm booking'**
   String get confirmTitle;
 
-  /// Temporary body of the confirmation screen.
-  ///
-  /// In en, this message translates to:
-  /// **'Booking for {when} with {doctor}'**
-  String confirmPlaceholder(String when, String doctor);
-
   /// Screen-reader label of loading placeholders.
   ///
   /// In en, this message translates to:
   /// **'Loading'**
   String get skeletonLabel;
+
+  /// Confirm screen row label.
+  ///
+  /// In en, this message translates to:
+  /// **'Doctor'**
+  String get confirmRowDoctor;
+
+  /// Confirm screen row label.
+  ///
+  /// In en, this message translates to:
+  /// **'Specialty'**
+  String get confirmRowSpecialty;
+
+  /// Confirm screen row label.
+  ///
+  /// In en, this message translates to:
+  /// **'Day'**
+  String get confirmRowDay;
+
+  /// Confirm screen row label.
+  ///
+  /// In en, this message translates to:
+  /// **'Time'**
+  String get confirmRowTime;
+
+  /// Confirm screen row label.
+  ///
+  /// In en, this message translates to:
+  /// **'Fee'**
+  String get confirmRowFee;
+
+  /// Note under the confirm summary.
+  ///
+  /// In en, this message translates to:
+  /// **'Pay at the clinic. Free cancellation up to 2 hours before the visit.'**
+  String get confirmPaymentNote;
+
+  /// Primary button of the confirm screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm'**
+  String get confirmAction;
+
+  /// Secondary button of the confirm screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Change time'**
+  String get confirmChangeTime;
+
+  /// Shown when the API answers SLOT_TAKEN.
+  ///
+  /// In en, this message translates to:
+  /// **'Someone just booked this time. Please pick another.'**
+  String get bookSlotTaken;
+
+  /// Shown when the time is outside the doctor hours or too soon.
+  ///
+  /// In en, this message translates to:
+  /// **'This time is no longer available. Please pick another.'**
+  String get bookTimeUnavailable;
+
+  /// Snackbar after booking.
+  ///
+  /// In en, this message translates to:
+  /// **'Booking confirmed'**
+  String get snackBooked;
+
+  /// Snackbar after cancelling.
+  ///
+  /// In en, this message translates to:
+  /// **'Booking cancelled'**
+  String get snackCancelled;
+
+  /// Snackbar after rescheduling.
+  ///
+  /// In en, this message translates to:
+  /// **'Booking moved to {when}'**
+  String snackMoved(String when);
+
+  /// Success screen heading.
+  ///
+  /// In en, this message translates to:
+  /// **'Booking confirmed'**
+  String get bookedTitle;
+
+  /// Success screen text on devices that schedule reminders.
+  ///
+  /// In en, this message translates to:
+  /// **'We\'ll remind you 24 hours before your visit.'**
+  String get bookedSubtitle;
+
+  /// Success screen text where reminders are not available (web).
+  ///
+  /// In en, this message translates to:
+  /// **'Your booking is saved. You can find it in My bookings.'**
+  String get bookedSubtitleNoReminders;
+
+  /// Success screen button.
+  ///
+  /// In en, this message translates to:
+  /// **'View my bookings'**
+  String get bookedViewBookings;
+
+  /// Success screen button.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to home'**
+  String get bookedBackHome;
+
+  /// Heading of the bookings tab.
+  ///
+  /// In en, this message translates to:
+  /// **'My bookings'**
+  String get bookingsTitle;
+
+  /// Section heading.
+  ///
+  /// In en, this message translates to:
+  /// **'Upcoming'**
+  String get bookingsUpcoming;
+
+  /// Section heading.
+  ///
+  /// In en, this message translates to:
+  /// **'Past'**
+  String get bookingsPast;
+
+  /// Empty state heading.
+  ///
+  /// In en, this message translates to:
+  /// **'No upcoming bookings'**
+  String get bookingsEmptyTitle;
+
+  /// Empty state text.
+  ///
+  /// In en, this message translates to:
+  /// **'Find a doctor and book your first visit.'**
+  String get bookingsEmptyBody;
+
+  /// Empty state button.
+  ///
+  /// In en, this message translates to:
+  /// **'Find a doctor'**
+  String get bookingsFindDoctor;
+
+  /// Footer note of the bookings tab.
+  ///
+  /// In en, this message translates to:
+  /// **'We\'ll remind you 24 hours before each visit.'**
+  String get bookingsReminderNote;
+
+  /// Booking status pill.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirmed'**
+  String get statusConfirmed;
+
+  /// Booking status pill.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled'**
+  String get statusCancelled;
+
+  /// Booking status pill.
+  ///
+  /// In en, this message translates to:
+  /// **'Attended'**
+  String get statusAttended;
+
+  /// Booking status pill.
+  ///
+  /// In en, this message translates to:
+  /// **'No-show'**
+  String get statusNoShow;
+
+  /// Booking status pill.
+  ///
+  /// In en, this message translates to:
+  /// **'Completed'**
+  String get statusCompleted;
+
+  /// Where the booking was made.
+  ///
+  /// In en, this message translates to:
+  /// **'Booked in the app'**
+  String get sourceApp;
+
+  /// Where the booking was made.
+  ///
+  /// In en, this message translates to:
+  /// **'Booked by the assistant'**
+  String get sourceAgent;
+
+  /// Where the booking was made.
+  ///
+  /// In en, this message translates to:
+  /// **'Booked by the clinic'**
+  String get sourcePhone;
+
+  /// Booking card line: source and booking code.
+  ///
+  /// In en, this message translates to:
+  /// **'{source} · {code}'**
+  String bookingMeta(String source, String code);
+
+  /// Booking card button.
+  ///
+  /// In en, this message translates to:
+  /// **'Reschedule'**
+  String get bookingReschedule;
+
+  /// Booking card button.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get bookingCancel;
+
+  /// Inline confirmation.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel this booking?'**
+  String get bookingCancelQuestion;
+
+  /// Inline confirmation: do not cancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep it'**
+  String get bookingCancelKeep;
+
+  /// Inline confirmation: cancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes, cancel'**
+  String get bookingCancelYes;
+
+  /// Why cancel and reschedule are disabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes close 2 hours before the visit.'**
+  String get bookingLocked;
+
+  /// Warning when time off overlaps the booking.
+  ///
+  /// In en, this message translates to:
+  /// **'The doctor is unavailable at this time. Please reschedule.'**
+  String get bookingNeedsReschedule;
+
+  /// Error: inside the cancel window.
+  ///
+  /// In en, this message translates to:
+  /// **'Too late to change this booking. Changes close 2 hours before the visit.'**
+  String get errorTooLate;
+
+  /// Error: booking is no longer confirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'This booking was already changed. Pull down to refresh.'**
+  String get errorBookingNotActive;
+
+  /// Title of the doctor profile in reschedule mode.
+  ///
+  /// In en, this message translates to:
+  /// **'Reschedule'**
+  String get rescheduleTitle;
+
+  /// Sticky button in reschedule mode.
+  ///
+  /// In en, this message translates to:
+  /// **'Move to {when}'**
+  String rescheduleTo(String when);
+
+  /// Title of the reminder notification.
+  ///
+  /// In en, this message translates to:
+  /// **'Appointment reminder'**
+  String get reminderTitle;
+
+  /// 24-hour reminder text.
+  ///
+  /// In en, this message translates to:
+  /// **'Your visit with {doctor} is in 24 hours ({when}).'**
+  String reminderBody24(String doctor, String when);
+
+  /// 2-hour reminder text.
+  ///
+  /// In en, this message translates to:
+  /// **'Your visit with {doctor} is in 2 hours ({when}).'**
+  String reminderBody2(String doctor, String when);
+
+  /// Permission rationale title.
+  ///
+  /// In en, this message translates to:
+  /// **'Get appointment reminders?'**
+  String get remindersRationaleTitle;
+
+  /// Permission rationale text.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow notifications so we can remind you 24 hours and 2 hours before each visit. Reminders are scheduled on this phone.'**
+  String get remindersRationaleBody;
+
+  /// Permission rationale: decline.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get remindersNotNow;
+
+  /// Permission rationale: accept.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow'**
+  String get remindersAllow;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

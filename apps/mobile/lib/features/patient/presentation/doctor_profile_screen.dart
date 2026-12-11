@@ -6,6 +6,7 @@ import 'package:mawid/app/theme.dart';
 import 'package:mawid/core/l10n/l10n.dart';
 import 'package:mawid/core/widgets/failure_view.dart';
 import 'package:mawid/features/booking/domain/availability.dart';
+import 'package:mawid/features/booking/presentation/booking_messages.dart';
 import 'package:mawid/features/booking/presentation/booking_providers.dart';
 import 'package:mawid/features/doctor/presentation/time_format.dart';
 import 'package:mawid/features/doctors/domain/doctor.dart';
@@ -17,9 +18,13 @@ const _takenFill = Color(0xFFF1F5F9);
 /// A doctor's profile and slot picker (`m-doctor`): pick one of the next 14 days, then a free
 /// time, then continue to the confirmation (MAW-16).
 class DoctorProfileScreen extends ConsumerWidget {
-  const DoctorProfileScreen({required this.doctorId, super.key});
+  const DoctorProfileScreen({required this.doctorId, this.rescheduleBookingId, super.key});
 
   final String doctorId;
+
+  /// Set when the patient is moving an existing booking: the slot then goes to the reschedule
+  /// endpoint instead of the confirm screen.
+  final String? rescheduleBookingId;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -37,7 +42,10 @@ class DoctorProfileScreen extends ConsumerWidget {
             : data.dayOf(dayDate)?.slots.where((s) => s.startsAt == selection.slot).firstOrNull;
 
     return Scaffold(
-      appBar: AppBar(leading: const BackButton(), title: Text(l10n.doctorScreenTitle)),
+      appBar: AppBar(
+        leading: const BackButton(),
+        title: Text(rescheduleBookingId == null ? l10n.doctorScreenTitle : l10n.rescheduleTitle),
+      ),
       body: doctor.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error:
@@ -97,21 +105,83 @@ class DoctorProfileScreen extends ConsumerWidget {
       ),
       bottomNavigationBar: Padding(
         padding: const EdgeInsetsDirectional.fromSTEB(20, 8, 20, 12),
-        child: FilledButton(
-          key: const Key('book-button'),
-          onPressed:
-              pickedSlot == null
-                  ? null
-                  : () => context.push(AppRoutes.patientConfirm(doctorId, pickedSlot.startsAt)),
-          style: FilledButton.styleFrom(
-            minimumSize: const Size.fromHeight(52),
-            backgroundColor: brandTeal,
-          ),
-          child: Text(
-            pickedSlot == null ? l10n.bookPickTime : l10n.bookFor(l10n.whenLabel(pickedSlot.time)),
-          ),
+        child: _BookButton(
+          doctorId: doctorId,
+          rescheduleBookingId: rescheduleBookingId,
+          slot: pickedSlot,
         ),
       ),
+    );
+  }
+}
+
+/// The sticky action: continue to the confirm screen, or in reschedule mode move the booking.
+class _BookButton extends ConsumerStatefulWidget {
+  const _BookButton({
+    required this.doctorId,
+    required this.rescheduleBookingId,
+    required this.slot,
+  });
+
+  final String doctorId;
+  final String? rescheduleBookingId;
+  final Slot? slot;
+
+  @override
+  ConsumerState<_BookButton> createState() => _BookButtonState();
+}
+
+class _BookButtonState extends ConsumerState<_BookButton> {
+  bool _busy = false;
+
+  Future<void> _reschedule(String bookingId, Slot slot) async {
+    final l10n = context.l10n;
+    final router = GoRouter.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    setState(() => _busy = true);
+    try {
+      await ref.read(bookingActionsProvider).reschedule(bookingId, startsAt: slot.startsAt);
+      router.go(AppRoutes.patientBookings);
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(l10n.snackMoved(l10n.whenLabel(slot.time)))));
+    } on Object catch (error) {
+      if (mounted) setState(() => _busy = false);
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(bookingFailureMessage(l10n, error))));
+      // Someone took the time (or it closed): show the fresh slots and drop the pick.
+      ref
+        ..invalidate(availabilityProvider(widget.doctorId))
+        ..invalidate(slotSelectionProvider(widget.doctorId));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final slot = widget.slot;
+    final bookingId = widget.rescheduleBookingId;
+    final label =
+        slot == null
+            ? l10n.bookPickTime
+            : (bookingId == null
+                ? l10n.bookFor(l10n.whenLabel(slot.time))
+                : l10n.rescheduleTo(l10n.whenLabel(slot.time)));
+    return FilledButton(
+      key: const Key('book-button'),
+      onPressed:
+          slot == null || _busy
+              ? null
+              : () =>
+                  bookingId == null
+                      ? context.push(AppRoutes.patientConfirm(widget.doctorId, slot.startsAt))
+                      : _reschedule(bookingId, slot),
+      style: FilledButton.styleFrom(
+        minimumSize: const Size.fromHeight(52),
+        backgroundColor: brandTeal,
+      ),
+      child: Text(label),
     );
   }
 }

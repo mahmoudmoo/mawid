@@ -13,10 +13,18 @@ abstract final class AppRoutes {
   /// A doctor's profile and slot picker; lives inside the Home tab so the tab bar stays.
   static String patientDoctor(String id) => '$patientHome/doctor/${Uri.encodeComponent(id)}';
 
-  /// Confirmation of a picked slot (built in MAW-16). The slot is in the URL, so the screen
+  /// Confirmation of a picked slot. The slot is in the URL, so the screen
   /// survives a reload and can be deep-linked.
   static String patientConfirm(String doctorId, String startsAt) =>
       '${patientDoctor(doctorId)}/confirm?startsAt=${Uri.encodeQueryComponent(startsAt)}';
+
+  /// Success screen after booking; lives in the Home tab like the flow that led to it.
+  static String patientBooked(String bookingId) =>
+      '$patientHome/booked/${Uri.encodeComponent(bookingId)}';
+
+  /// A doctor's slot picker in reschedule mode for [bookingId]; lives in the Bookings tab.
+  static String patientReschedule(String bookingId, String doctorId) =>
+      '$patientBookings/reschedule/${Uri.encodeComponent(bookingId)}/${Uri.encodeComponent(doctorId)}';
 
   static const doctorToday = '/doctor/today';
   static const doctorTimeOff = '/doctor/time-off';

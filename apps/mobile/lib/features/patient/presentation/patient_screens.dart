@@ -11,11 +11,3 @@ class PatientAssistantScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) => PlaceholderScreen(title: context.l10n.tabAssistant);
 }
-
-/// Patient "Bookings" tab.
-class PatientBookingsScreen extends StatelessWidget {
-  const PatientBookingsScreen({super.key});
-
-  @override
-  Widget build(BuildContext context) => PlaceholderScreen(title: context.l10n.tabBookings);
-}

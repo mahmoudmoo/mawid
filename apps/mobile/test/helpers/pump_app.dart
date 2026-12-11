@@ -6,12 +6,14 @@ import 'package:mawid/app/theme.dart';
 import 'package:mawid/core/clock.dart';
 import 'package:mawid/core/l10n/l10n.dart';
 import 'package:mawid/core/l10n/locale_controller.dart';
+import 'package:mawid/core/reminders/reminder_providers.dart';
 import 'package:mawid/core/storage/secure_store.dart';
 import 'package:mawid/features/auth/data/dio_auth_repository.dart';
 import 'package:mawid/features/auth/data/google_auth_client.dart';
 import 'package:mawid/features/auth/domain/session.dart';
 import 'package:mawid/features/auth/presentation/auth_notifier.dart';
 import 'package:mawid/features/booking/data/dio_availability_repository.dart';
+import 'package:mawid/features/booking/data/dio_bookings_repository.dart';
 import 'package:mawid/features/doctor/data/dio_time_off_repository.dart';
 import 'package:mawid/features/doctors/data/dio_doctors_repository.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -37,6 +39,10 @@ Future<List<Override>> baseOverrides({
     timeOffRepositoryProvider.overrideWithValue(FakeTimeOffRepository()),
     doctorsRepositoryProvider.overrideWithValue(FakeDoctorsRepository()),
     availabilityRepositoryProvider.overrideWithValue(FakeAvailabilityRepository()),
+    bookingsRepositoryProvider.overrideWithValue(FakeBookingsRepository()),
+    // Never the real plugin: reminders are exercised through a recording fake.
+    localNotificationsProvider.overrideWithValue(FakeLocalNotifications(isSupported: false)),
+    clockProvider.overrideWithValue(() => testNow),
     // 7 PM: the Home greeting is "Good evening" regardless of when the suite runs.
     nowProvider.overrideWithValue(DateTime(2026, 12, 10, 19)),
     secureStoreProvider.overrideWithValue(store ?? MemorySecureStore()),

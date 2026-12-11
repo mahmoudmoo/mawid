@@ -5,11 +5,14 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:flutter/widgets.dart';
 import 'package:mawid/core/network/app_failure.dart';
+import 'package:mawid/core/reminders/local_notifications.dart';
 import 'package:mawid/features/auth/data/google_auth_client.dart';
 import 'package:mawid/features/auth/domain/auth_repository.dart';
 import 'package:mawid/features/auth/domain/session.dart';
 import 'package:mawid/features/booking/domain/availability.dart';
 import 'package:mawid/features/booking/domain/availability_repository.dart';
+import 'package:mawid/features/booking/domain/booking.dart';
+import 'package:mawid/features/booking/domain/bookings_repository.dart';
 import 'package:mawid/features/doctor/domain/time_off.dart';
 import 'package:mawid/features/doctor/domain/time_off_repository.dart';
 import 'package:mawid/features/doctors/domain/doctor.dart';
@@ -387,5 +390,167 @@ class FakeAvailabilityRepository implements AvailabilityRepository {
     await gate;
     if (failure != null) throw failure!;
     return byDoctor[doctorId] ?? availability;
+  }
+}
+
+/// The "now" the widget tests run at: 2026-12-10 19:00 in Cairo (UTC+2).
+final DateTime testNow = DateTime.utc(2026, 12, 10, 17);
+
+/// A booking with Dr. Ahmed (dentistry) unless overridden; [startsAt] carries the clinic offset.
+Booking makeBooking({
+  String id = 'b1',
+  String code = 'MW-2041',
+  String startsAt = '2026-12-12T16:30:00+02:00',
+  BookingStatus status = BookingStatus.confirmed,
+  BookingSource source = BookingSource.app,
+  String doctorId = 'd1',
+  String nameEn = 'Dr. Ahmed Samir',
+  String nameAr = 'د. أحمد سمير',
+  bool needsReschedule = false,
+}) => Booking(
+  id: id,
+  code: code,
+  status: status,
+  source: source,
+  startsAt: startsAt,
+  doctorId: doctorId,
+  doctorNameEn: nameEn,
+  doctorNameAr: nameAr,
+  specialty: dentistry,
+  feeEgp: 300,
+  needsReschedule: needsReschedule,
+);
+
+/// A [BookingsRepository] that keeps bookings in memory like the server: it remembers the
+/// idempotency keys it has seen, cancels and reschedules by status, and can be told to fail.
+class FakeBookingsRepository implements BookingsRepository {
+  FakeBookingsRepository({List<Booking>? bookings}) : bookings = bookings ?? [];
+
+  final List<Booking> bookings;
+  final Map<String, Booking> _byKey = {};
+
+  /// Thrown by the next write (create, cancel, reschedule) once, then cleared.
+  AppFailure? nextWriteFailure;
+  AppFailure? listFailure;
+  Future<void>? gate;
+  final List<String> createKeys = [];
+  final List<String> cancelled = [];
+  final List<({String id, String startsAt})> rescheduled = [];
+  int listCalls = 0;
+  int _seq = 2100;
+
+  void _failIfScripted() {
+    final failure = nextWriteFailure;
+    if (failure != null) {
+      nextWriteFailure = null;
+      throw failure;
+    }
+  }
+
+  @override
+  Future<Booking> create({
+    required String doctorId,
+    required String startsAt,
+    required String idempotencyKey,
+  }) async {
+    createKeys.add(idempotencyKey);
+    await gate;
+    _failIfScripted();
+    final existing = _byKey[idempotencyKey];
+    if (existing != null) return existing;
+    final booking = makeBooking(
+      id: 'new-$_seq',
+      code: 'MW-${_seq++}',
+      startsAt: startsAt,
+      doctorId: doctorId,
+    );
+    bookings.add(booking);
+    return _byKey[idempotencyKey] = booking;
+  }
+
+  @override
+  Future<List<Booking>> mine(BookingList list) async {
+    listCalls++;
+    if (listFailure != null) throw listFailure!;
+    return [
+      for (final b in bookings)
+        if ((b.status == BookingStatus.confirmed) == (list == BookingList.upcoming)) b,
+    ];
+  }
+
+  @override
+  Future<Booking> cancel(String id) async {
+    _failIfScripted();
+    cancelled.add(id);
+    return _replace(
+      id,
+      (b) => makeBooking(
+        id: b.id,
+        code: b.code,
+        startsAt: b.startsAt,
+        status: BookingStatus.cancelled,
+      ),
+    );
+  }
+
+  @override
+  Future<Booking> reschedule(String id, {required String startsAt}) async {
+    _failIfScripted();
+    rescheduled.add((id: id, startsAt: startsAt));
+    _replace(
+      id,
+      (b) => makeBooking(
+        id: b.id,
+        code: b.code,
+        startsAt: b.startsAt,
+        status: BookingStatus.cancelled,
+      ),
+    );
+    final moved = makeBooking(id: '$id-moved', code: 'MW-${_seq++}', startsAt: startsAt);
+    bookings.add(moved);
+    return moved;
+  }
+
+  Booking _replace(String id, Booking Function(Booking) change) {
+    final index = bookings.indexWhere((b) => b.id == id);
+    if (index == -1) throw const AppFailure(code: AppErrorCode.notFound);
+    return bookings[index] = change(bookings[index]);
+  }
+}
+
+/// A [LocalNotifications] that records what was scheduled, in memory.
+class FakeLocalNotifications implements LocalNotifications {
+  FakeLocalNotifications({this.isSupported = true});
+
+  @override
+  final bool isSupported;
+
+  bool permissionGranted = true;
+  int permissionRequests = 0;
+  final Map<int, ScheduledReminder> scheduled = {};
+  final List<ScheduledReminder> scheduleCalls = [];
+  final List<int> cancelCalls = [];
+
+  @override
+  Future<bool> requestPermission() async {
+    permissionRequests++;
+    return permissionGranted;
+  }
+
+  @override
+  Future<List<PendingReminder>> pending() async => [
+    for (final r in scheduled.values) PendingReminder(id: r.id, payload: r.payload),
+  ];
+
+  @override
+  Future<void> schedule(ScheduledReminder reminder) async {
+    scheduleCalls.add(reminder);
+    scheduled[reminder.id] = reminder;
+  }
+
+  @override
+  Future<void> cancel(int id) async {
+    cancelCalls.add(id);
+    scheduled.remove(id);
   }
 }

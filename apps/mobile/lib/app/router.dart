@@ -9,10 +9,13 @@ import 'package:mawid/features/auth/presentation/auth_notifier.dart';
 import 'package:mawid/features/auth/presentation/login_screen.dart';
 import 'package:mawid/features/auth/presentation/splash_screen.dart';
 import 'package:mawid/features/auth/presentation/use_web_screen.dart';
+import 'package:mawid/features/booking/domain/booking.dart';
 import 'package:mawid/features/doctor/presentation/doctor_screens.dart';
 import 'package:mawid/features/health/presentation/health_screen.dart';
-import 'package:mawid/features/patient/presentation/confirm_placeholder_screen.dart';
+import 'package:mawid/features/patient/presentation/booked_screen.dart';
+import 'package:mawid/features/patient/presentation/confirm_screen.dart';
 import 'package:mawid/features/patient/presentation/doctor_profile_screen.dart';
+import 'package:mawid/features/patient/presentation/my_bookings_screen.dart';
 import 'package:mawid/features/patient/presentation/patient_screens.dart';
 
 /// Whether debug-only routes (API status) are registered. Off in release builds.
@@ -55,17 +58,38 @@ final routerProvider = Provider<GoRouter>((ref) {
                   GoRoute(
                     path: 'confirm',
                     builder:
-                        (context, state) => ConfirmPlaceholderScreen(
+                        (context, state) => ConfirmScreen(
                           doctorId: state.pathParameters['id']!,
                           startsAt: state.uri.queryParameters['startsAt'],
                         ),
                   ),
                 ],
               ),
+              GoRoute(
+                path: 'booked/:bookingId',
+                builder:
+                    (context, state) => BookedScreen(
+                      bookingId: state.pathParameters['bookingId']!,
+                      booking: state.extra is Booking ? state.extra! as Booking : null,
+                    ),
+              ),
             ],
           ),
           _branch(AppRoutes.patientAssistant, const PatientAssistantScreen()),
-          _branch(AppRoutes.patientBookings, const PatientBookingsScreen()),
+          _branch(
+            AppRoutes.patientBookings,
+            const MyBookingsScreen(),
+            routes: [
+              GoRoute(
+                path: 'reschedule/:bookingId/:doctorId',
+                builder:
+                    (context, state) => DoctorProfileScreen(
+                      doctorId: state.pathParameters['doctorId']!,
+                      rescheduleBookingId: state.pathParameters['bookingId'],
+                    ),
+              ),
+            ],
+          ),
         ],
       ),
       StatefulShellRoute.indexedStack(
