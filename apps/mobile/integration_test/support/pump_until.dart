@@ -1,14 +1,16 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// What the user could read right now, to make a timeout explain itself.
-String visibleTexts() => find
-    .byType(Text)
-    .evaluate()
-    .map((e) => (e.widget as Text).data)
-    .whereType<String>()
-    .take(40)
-    .join(' | ');
+/// What the user could read right now, to make a timeout explain itself: snackbars first (they
+/// carry errors), then the end of the screen.
+String visibleTexts() {
+  List<String> texts(Finder finder) =>
+      finder.evaluate().map((e) => (e.widget as Text).data).whereType<String>().toList();
+  final snacks = texts(find.descendant(of: find.byType(SnackBar), matching: find.byType(Text)));
+  final all = texts(find.byType(Text));
+  final tail = all.reversed.take(30).toList().reversed;
+  return 'snackbar: ${snacks.join(' | ')} || screen end: ${tail.join(' | ')}';
+}
 
 /// Pumps frames until [finder] matches, for screens that wait on the real network (their
 /// progress indicators animate forever, so `pumpAndSettle` would never return). Fails with
