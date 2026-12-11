@@ -15,6 +15,17 @@ void main() {
   String? go(AsyncValue<Session?> auth, String location) =>
       redirectFor(auth: auth, location: location);
 
+  test('doctor and confirm paths stay inside the patient area and encode their parts', () {
+    expect(AppRoutes.patientDoctor('d1'), '/patient/home/doctor/d1');
+    expect(AppRoutes.patientDoctor('a/b'), '/patient/home/doctor/a%2Fb');
+    expect(
+      AppRoutes.patientConfirm('d1', '2026-12-10T16:00:00+02:00'),
+      '/patient/home/doctor/d1/confirm?startsAt=2026-12-10T16%3A00%3A00%2B02%3A00',
+    );
+    expect(go(patient, AppRoutes.patientDoctor('d1')), isNull);
+    expect(go(doctor, AppRoutes.patientDoctor('d1')), AppRoutes.doctorToday);
+  });
+
   group('redirectFor', () {
     test('restoring the session: only the splash shows', () {
       expect(go(restoring, AppRoutes.login), AppRoutes.splash);

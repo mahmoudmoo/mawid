@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mawid/app/app.dart';
 import 'package:mawid/app/theme.dart';
+import 'package:mawid/core/clock.dart';
 import 'package:mawid/core/l10n/l10n.dart';
 import 'package:mawid/core/l10n/locale_controller.dart';
 import 'package:mawid/core/storage/secure_store.dart';
@@ -10,7 +11,9 @@ import 'package:mawid/features/auth/data/dio_auth_repository.dart';
 import 'package:mawid/features/auth/data/google_auth_client.dart';
 import 'package:mawid/features/auth/domain/session.dart';
 import 'package:mawid/features/auth/presentation/auth_notifier.dart';
+import 'package:mawid/features/booking/data/dio_availability_repository.dart';
 import 'package:mawid/features/doctor/data/dio_time_off_repository.dart';
+import 'package:mawid/features/doctors/data/dio_doctors_repository.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fakes.dart';
@@ -32,6 +35,10 @@ Future<List<Override>> baseOverrides({
     // Google is never contacted: an enabled, tap-style (Android) fake unless a test says otherwise.
     googleAuthClientProvider.overrideWithValue(google ?? FakeGoogleAuthClient()),
     timeOffRepositoryProvider.overrideWithValue(FakeTimeOffRepository()),
+    doctorsRepositoryProvider.overrideWithValue(FakeDoctorsRepository()),
+    availabilityRepositoryProvider.overrideWithValue(FakeAvailabilityRepository()),
+    // 7 PM: the Home greeting is "Good evening" regardless of when the suite runs.
+    nowProvider.overrideWithValue(DateTime(2026, 12, 10, 19)),
     secureStoreProvider.overrideWithValue(store ?? MemorySecureStore()),
     sharedPreferencesProvider.overrideWithValue(prefs),
     deviceLocalesProvider.overrideWithValue([deviceLocale]),

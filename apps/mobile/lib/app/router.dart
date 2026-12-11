@@ -11,6 +11,8 @@ import 'package:mawid/features/auth/presentation/splash_screen.dart';
 import 'package:mawid/features/auth/presentation/use_web_screen.dart';
 import 'package:mawid/features/doctor/presentation/doctor_screens.dart';
 import 'package:mawid/features/health/presentation/health_screen.dart';
+import 'package:mawid/features/patient/presentation/confirm_placeholder_screen.dart';
+import 'package:mawid/features/patient/presentation/doctor_profile_screen.dart';
 import 'package:mawid/features/patient/presentation/patient_screens.dart';
 
 /// Whether debug-only routes (API status) are registered. Off in release builds.
@@ -41,7 +43,27 @@ final routerProvider = Provider<GoRouter>((ref) {
               labels: [context.l10n.tabHome, context.l10n.tabAssistant, context.l10n.tabBookings],
             ),
         branches: [
-          _branch(AppRoutes.patientHome, const PatientHomeScreen()),
+          _branch(
+            AppRoutes.patientHome,
+            const PatientHomeScreen(),
+            routes: [
+              GoRoute(
+                path: 'doctor/:id',
+                builder:
+                    (context, state) => DoctorProfileScreen(doctorId: state.pathParameters['id']!),
+                routes: [
+                  GoRoute(
+                    path: 'confirm',
+                    builder:
+                        (context, state) => ConfirmPlaceholderScreen(
+                          doctorId: state.pathParameters['id']!,
+                          startsAt: state.uri.queryParameters['startsAt'],
+                        ),
+                  ),
+                ],
+              ),
+            ],
+          ),
           _branch(AppRoutes.patientAssistant, const PatientAssistantScreen()),
           _branch(AppRoutes.patientBookings, const PatientBookingsScreen()),
         ],
@@ -65,5 +87,7 @@ final routerProvider = Provider<GoRouter>((ref) {
   return router;
 });
 
-StatefulShellBranch _branch(String path, Widget screen) =>
-    StatefulShellBranch(routes: [GoRoute(path: path, builder: (context, state) => screen)]);
+StatefulShellBranch _branch(String path, Widget screen, {List<RouteBase> routes = const []}) =>
+    StatefulShellBranch(
+      routes: [GoRoute(path: path, builder: (context, state) => screen, routes: routes)],
+    );

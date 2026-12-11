@@ -78,7 +78,7 @@ void main() {
 
           expect(google.signInCount, 1);
           expect(repository.calls, ['google:google-id-token:${locale.languageCode}']);
-          expect(find.widgetWithText(AppBar, l10n.tabHome), findsOneWidget);
+          expect(find.text(l10n.homeTitle), findsOneWidget);
         });
 
         testWidgets('a cancelled Google picker shows no error banner and stays on sign-in', (
@@ -166,7 +166,7 @@ void main() {
           await tester.pumpAndSettle();
 
           expect(repository.calls, ['google:web-id-token:${locale.languageCode}']);
-          expect(find.widgetWithText(AppBar, l10n.tabHome), findsOneWidget);
+          expect(find.text(l10n.homeTitle), findsOneWidget);
         });
 
         testWidgets('a web Google error shows a localized banner', (tester) async {
@@ -353,7 +353,7 @@ void main() {
         await _tap(tester, 'submit');
 
         expect(repository.calls, contains('login:Youssef@Example.com:secret'));
-        expect(find.widgetWithText(AppBar, l10n.tabHome), findsOneWidget);
+        expect(find.text(l10n.homeTitle), findsOneWidget);
       });
 
       testWidgets('a doctor signs in and lands on Today', (tester) async {
@@ -393,7 +393,7 @@ void main() {
           'password': 'longenough',
           'locale': locale.languageCode,
         });
-        expect(find.widgetWithText(AppBar, l10n.tabHome), findsOneWidget);
+        expect(find.text(l10n.homeTitle), findsOneWidget);
       });
     });
   }

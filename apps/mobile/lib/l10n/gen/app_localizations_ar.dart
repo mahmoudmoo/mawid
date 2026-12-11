@@ -282,4 +282,127 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get cancel => 'إلغاء';
+
+  @override
+  String homeGreetingMorning(String name) {
+    return 'صباح الخير يا $name';
+  }
+
+  @override
+  String homeGreetingAfternoon(String name) {
+    return 'نهارك سعيد يا $name';
+  }
+
+  @override
+  String homeGreetingEvening(String name) {
+    return 'مساء الخير يا $name';
+  }
+
+  @override
+  String get homeTitle => 'عايز تكشف عند مين؟';
+
+  @override
+  String get chatBannerTitle => 'احجز بالشات';
+
+  @override
+  String get chatBannerBody => '«عايز دكتور أسنان الخميس بعد 4» — والمساعد يكمّل.';
+
+  @override
+  String get specialtiesTitle => 'التخصصات';
+
+  @override
+  String get specialtyAll => 'الكل';
+
+  @override
+  String get doctorsTitle => 'الدكاترة';
+
+  @override
+  String get doctorsEmpty => 'مفيش دكاترة في التخصص ده';
+
+  @override
+  String doctorSubtitle(String specialty, String fee) {
+    return '$specialty · $fee';
+  }
+
+  @override
+  String feeEgp(int fee) {
+    return '$fee ج.م';
+  }
+
+  @override
+  String nextFree(String when) {
+    return 'أقرب ميعاد: $when';
+  }
+
+  @override
+  String get nextFreeNone => 'مفيش مواعيد فاضية في الأسبوعين الجايين';
+
+  @override
+  String get nextFreeLoading => 'بنشوف المواعيد…';
+
+  @override
+  String ratingSemantics(String rating) {
+    return 'التقييم $rating من 5';
+  }
+
+  @override
+  String get doctorScreenTitle => 'احجز زيارة';
+
+  @override
+  String doctorRatingLine(String rating, int count) {
+    return '$rating ★ · $count تقييم';
+  }
+
+  @override
+  String get statFee => 'الكشف';
+
+  @override
+  String get statVisit => 'المدة';
+
+  @override
+  String get statReviews => 'التقييمات';
+
+  @override
+  String visitMinutes(int minutes) {
+    return '$minutes دقيقة';
+  }
+
+  @override
+  String get chooseDay => 'اختار اليوم';
+
+  @override
+  String get chooseTime => 'اختار الميعاد';
+
+  @override
+  String get dayClosed => 'مغلق';
+
+  @override
+  String get timesHelper => 'المواعيد المشطوبة محجوزة بالفعل.';
+
+  @override
+  String get timesEmptyDay => 'مفيش مواعيد فاضية في اليوم ده.';
+
+  @override
+  String slotTaken(String time) {
+    return '$time، محجوز';
+  }
+
+  @override
+  String bookFor(String when) {
+    return 'احجز $when';
+  }
+
+  @override
+  String get bookPickTime => 'اختار ميعاد عشان تكمّل';
+
+  @override
+  String get confirmTitle => 'تأكيد الحجز';
+
+  @override
+  String confirmPlaceholder(String when, String doctor) {
+    return 'حجز $when مع $doctor';
+  }
+
+  @override
+  String get skeletonLabel => 'بنحمّل';
 }

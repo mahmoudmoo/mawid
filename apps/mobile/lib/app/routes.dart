@@ -9,6 +9,15 @@ abstract final class AppRoutes {
   static const patientHome = '/patient/home';
   static const patientAssistant = '/patient/assistant';
   static const patientBookings = '/patient/bookings';
+
+  /// A doctor's profile and slot picker; lives inside the Home tab so the tab bar stays.
+  static String patientDoctor(String id) => '$patientHome/doctor/${Uri.encodeComponent(id)}';
+
+  /// Confirmation of a picked slot (built in MAW-16). The slot is in the URL, so the screen
+  /// survives a reload and can be deep-linked.
+  static String patientConfirm(String doctorId, String startsAt) =>
+      '${patientDoctor(doctorId)}/confirm?startsAt=${Uri.encodeQueryComponent(startsAt)}';
+
   static const doctorToday = '/doctor/today';
   static const doctorTimeOff = '/doctor/time-off';
 
