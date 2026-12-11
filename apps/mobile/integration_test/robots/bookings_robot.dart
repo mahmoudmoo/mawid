@@ -43,6 +43,7 @@ class BookingsRobot {
   }
 
   Future<void> reschedule(Booking booking) async {
+    await _waitForSnackBarToGo();
     final button = find.byKey(Key('reschedule-${booking.id}'));
     await tester.ensureVisible(button);
     await tester.tap(button);
@@ -51,8 +52,13 @@ class BookingsRobot {
     await pumpUntilFound(tester, find.byKey(const Key('doctor-name')));
   }
 
+  /// A floating snackbar sits over the sticky button at the bottom of the screen; a real user
+  /// waits for it to go, and so does the journey (its timer only runs while frames are pumped).
+  Future<void> _waitForSnackBarToGo() => pumpUntilGone(tester, find.byType(SnackBar));
+
   /// Taps the sticky button (in reschedule mode: Move to …) and waits for My bookings.
   Future<void> submitReschedule() async {
+    await _waitForSnackBarToGo();
     await tester.tap(find.byKey(const Key('book-button')));
     await pumpUntilFound(tester, find.text(_l10n.bookingsUpcoming));
     await pumpUntilGone(tester, find.byType(CircularProgressIndicator));
@@ -60,6 +66,7 @@ class BookingsRobot {
   }
 
   Future<void> cancel(Booking booking) async {
+    await _waitForSnackBarToGo();
     final button = find.byKey(Key('cancel-${booking.id}'));
     await tester.ensureVisible(button);
     await tester.tap(button);
