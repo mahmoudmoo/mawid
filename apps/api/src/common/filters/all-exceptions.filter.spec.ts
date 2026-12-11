@@ -13,6 +13,7 @@ import {
 
 import { ApiErrorSchema } from '@mawid/shared';
 
+import { Prisma } from '../../generated/prisma/client';
 import { AllExceptionsFilter } from './all-exceptions.filter';
 
 function invoke(
@@ -120,6 +121,27 @@ describe('AllExceptionsFilter', () => {
       code: 'GOOGLE_SIGN_IN_DISABLED',
       message: 'Not available',
     });
+    expect(logError).not.toHaveBeenCalled();
+  });
+
+  it('answers database contention with a retryable 503 SERVICE_BUSY, logged as a warning', () => {
+    const logWarn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+    const poolTimeout = new Error('timeout exceeded when trying to connect');
+    const deadlock = new Prisma.PrismaClientKnownRequestError('deadlock', {
+      code: 'P2034',
+      clientVersion: 'test',
+    });
+
+    for (const error of [poolTimeout, deadlock]) {
+      const { status, body } = invoke(error);
+      expect(status).toBe(503);
+      expect(ApiErrorSchema.parse(body).error).toMatchObject({
+        code: 'SERVICE_BUSY',
+        requestId: 'req-1',
+      });
+      expect(JSON.stringify(body)).not.toMatch(/timeout exceeded|deadlock/);
+      expect(logWarn).toHaveBeenCalledWith({ err: error, requestId: 'req-1' }, 'Database busy');
+    }
     expect(logError).not.toHaveBeenCalled();
   });
 

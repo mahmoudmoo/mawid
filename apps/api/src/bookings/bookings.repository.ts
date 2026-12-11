@@ -75,6 +75,30 @@ type MarkableStatus = Extract<BookingStatus, 'CONFIRMED' | 'ATTENDED' | 'NO_SHOW
 const PAST_LIMIT = 100;
 
 /**
+ * First key of the per-doctor advisory lock (the second is a hash of the doctor id), so it can
+ * never collide with an advisory lock taken for another purpose.
+ */
+export const BOOKING_LOCK_NAMESPACE = 6006;
+
+type Db = Pick<PrismaService, '$executeRaw'>;
+
+/**
+ * Serializes, per doctor, the writes that can enter the `booking_no_overlap` constraint. The lock
+ * is transaction-scoped, so it must run in the same transaction as the write, and is released
+ * on commit or rollback.
+ *
+ * Why: Postgres checks an exclusion constraint *after* inserting the index entry, so two
+ * concurrent inserts into one slot can each wait for the other's transaction — a deadlock, and
+ * Postgres aborts one with `40P01` instead of the `23P01` we map to SLOT_TAKEN (MAW-28). With
+ * the lock, the next writer only inserts once the previous one has committed, so it always sees
+ * a committed overlap and gets a clean `23P01`. Hash collisions only serialize two doctors'
+ * bookings needlessly; they cannot break correctness.
+ */
+export function lockDoctorSlots(db: Db, doctorId: string) {
+  return db.$executeRaw`SELECT pg_advisory_xact_lock(${BOOKING_LOCK_NAMESPACE}::int4, hashtext(${doctorId}))`;
+}
+
+/**
  * Database access for bookings (module pattern: the only Prisma layer of this module). Every
  * read takes a scope, so a query can never forget whose bookings it may return. Writes that race
  * (cancel, status, reschedule) are conditional on the current status, so two concurrent requests
@@ -138,17 +162,23 @@ export class BookingsRepository {
   }
 
   /**
-   * Inserts a CONFIRMED booking. The code (`MW-2001`) comes from a database sequence.
+   * Inserts a CONFIRMED booking under the doctor's slot lock (see {@link lockDoctorSlots}). The
+   * code (`MW-2001`) comes from a database sequence. A batch transaction, not an interactive
+   * one: it needs no conditional logic, and has no transaction timeout to trip under load.
    *
    * @throws ConflictException `SLOT_TAKEN` when the overlap constraint rejects it (a concurrent
    * booking won the race), `CONFLICT` on a duplicate idempotency key.
    */
   async create(data: NewBooking): Promise<BookingRecord> {
     try {
-      return await this.prisma.booking.create({
-        data: { ...data, status: 'CONFIRMED' },
-        select: BOOKING_SELECT,
-      });
+      const [, record] = await this.prisma.$transaction([
+        lockDoctorSlots(this.prisma, data.doctorId),
+        this.prisma.booking.create({
+          data: { ...data, status: 'CONFIRMED' },
+          select: BOOKING_SELECT,
+        }),
+      ]);
+      return record;
     } catch (error) {
       throw mapPrismaError(error);
     }
@@ -207,13 +237,15 @@ export class BookingsRepository {
    * insert the new one linked by `rescheduledFromId`. If the insert fails — typically the overlap
    * constraint because someone took the new slot — the whole transaction rolls back and the
    * original booking is untouched. Cancelling first lets a visit move into a slot that overlaps
-   * its own old time. Returns `null` when the old booking was no longer CONFIRMED.
+   * its own old time. Returns `null` when the old booking was no longer CONFIRMED. Like
+   * {@link create}, it holds the doctor's slot lock for the whole transaction.
    *
    * @throws ConflictException `SLOT_TAKEN` when the new slot was taken.
    */
   async reschedule(oldId: string, data: NewBooking, now: Date): Promise<BookingRecord | null> {
     try {
       return await this.prisma.$transaction(async (tx) => {
+        await lockDoctorSlots(tx, data.doctorId);
         const { count } = await tx.booking.updateMany({
           where: { id: oldId, status: 'CONFIRMED' },
           data: { status: 'CANCELLED', cancelledAt: now },

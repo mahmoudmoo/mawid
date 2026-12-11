@@ -3,7 +3,7 @@ import { ConflictException } from '@nestjs/common';
 import { ErrorCode } from '@mawid/shared';
 
 import { Prisma } from '../generated/prisma/client';
-import { BookingsRepository } from './bookings.repository';
+import { BOOKING_LOCK_NAMESPACE, BookingsRepository } from './bookings.repository';
 
 import type { PrismaService } from '../database/prisma.service';
 
@@ -45,13 +45,26 @@ function setup() {
   };
   const clinic = { findUnique: jest.fn().mockResolvedValue({ timeZone: 'Africa/Cairo' }) };
   const user = { upsert: jest.fn().mockResolvedValue({ id: 'u9' }) };
-  const tx = { booking };
+  // Records the order of writes, so tests can check the slot lock comes first.
+  const calls: string[] = [];
+  const $executeRaw = jest.fn<Promise<number>, unknown[]>(() => {
+    calls.push('lock');
+    return Promise.resolve(1);
+  });
+  booking.create.mockImplementation(() => {
+    calls.push('create');
+    return Promise.resolve({ id: 'b2' });
+  });
+  const tx = { booking, $executeRaw };
   const prisma = {
     booking,
     doctor,
     clinic,
     user,
-    $transaction: jest.fn((fn: (t: typeof tx) => unknown) => fn(tx)),
+    $executeRaw,
+    $transaction: jest.fn((arg: ((t: typeof tx) => unknown) | Promise<unknown>[]) =>
+      Array.isArray(arg) ? Promise.all(arg) : arg(tx),
+    ),
   };
   return {
     booking,
@@ -59,8 +72,17 @@ function setup() {
     clinic,
     user,
     prisma,
+    calls,
+    $executeRaw,
     repo: new BookingsRepository(prisma as unknown as PrismaService),
   };
+}
+
+/** The per-doctor advisory lock was taken for `doctorId` (values of the tagged template). */
+function expectDoctorLock($executeRaw: jest.Mock, doctorId: string): void {
+  const [strings, ...values] = $executeRaw.mock.calls[0] as [TemplateStringsArray, ...unknown[]];
+  expect(strings.join('?')).toContain('pg_advisory_xact_lock');
+  expect(values).toEqual([BOOKING_LOCK_NAMESPACE, doctorId]);
 }
 
 function expectSlotTaken(error: unknown): void {
@@ -126,12 +148,21 @@ describe('BookingsRepository', () => {
 
   it('creates CONFIRMED bookings and maps 23P01 to SLOT_TAKEN', async () => {
     const { booking, repo } = setup();
-    await repo.create(newBooking);
+    await expect(repo.create(newBooking)).resolves.toEqual({ id: 'b2' });
     expect(booking.create).toHaveBeenCalledWith(
       expect.objectContaining({ data: { ...newBooking, status: 'CONFIRMED' } }),
     );
     booking.create.mockRejectedValueOnce(exclusionViolation());
     expectSlotTaken(await repo.create(newBooking).catch((e: unknown) => e));
+  });
+
+  it("inserts under the doctor's slot lock, in the same transaction", async () => {
+    const { prisma, calls, $executeRaw, repo } = setup();
+    await repo.create(newBooking);
+    expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+    expect(prisma.$transaction.mock.calls[0]?.[0]).toHaveLength(2);
+    expect(calls).toEqual(['lock', 'create']);
+    expectDoctorLock($executeRaw, 'd1');
   });
 
   it('lists upcoming and past bookings of a patient', async () => {
@@ -194,6 +225,13 @@ describe('BookingsRepository', () => {
           data: { ...newBooking, status: 'CONFIRMED', rescheduledFromId: 'b1' },
         }),
       );
+    });
+
+    it("holds the doctor's slot lock before writing", async () => {
+      const { calls, $executeRaw, repo } = setup();
+      await repo.reschedule('b1', newBooking, NOW);
+      expect(calls).toEqual(['lock', 'create']);
+      expectDoctorLock($executeRaw, 'd1');
     });
 
     it('does not insert when the old booking is no longer CONFIRMED', async () => {

@@ -62,6 +62,31 @@ without row locks.
   test drives the transaction straight into the constraint (the state reached when another patient
   books between re-check and insert) and checks the rollback.
 
+## Amendment (MAW-28): per-doctor slot lock, contention errors
+
+Under load the 10-patient race once answered 500s. The cause, reproduced with raw SQL and through the
+API: Postgres checks an exclusion constraint _after_ inserting the index entry, so two concurrent
+inserts into one slot can each wait for the other's uncommitted row. Postgres resolves that
+**deadlock** by aborting one with `40P01` (Prisma `P2034`), not the `23P01` we map — 10 raw concurrent
+inserts × 30 rounds gave 198 × `40P01` against 72 × `23P01`. The constraint still prevented the double
+booking; only the error was wrong.
+
+- **Slot lock.** `create` and `reschedule` take `pg_advisory_xact_lock(6006, hashtext(doctorId))` in
+  the same transaction as the insert (`create` is a batch transaction, so no interactive-transaction
+  timeout applies). Writers for one doctor now insert one after another, so the loser always sees a
+  committed overlap and gets `23P01` → 409 `SLOT_TAKEN`. The constraint stays the guarantee; the lock
+  only makes the losing error deterministic, so a write path that forgets it is still correct — it
+  can just deadlock again. Transaction-scoped advisory locks work through Neon's transaction-mode
+  pooler. Hash collisions only serialize two doctors' bookings.
+- **Contention errors.** Pool exhaustion (pg's `timeout exceeded when trying to connect`), `P2024`,
+  `P2028`, `P2034` / `40001` / `40P01` and `53300` map to **503 `SERVICE_BUSY`** in the global
+  exception filter: nothing was written, so a retry is safe. The pool now waits at most
+  `DATABASE_POOL_TIMEOUT_MS` (default 10 s) instead of pg's "forever".
+
+Evidence: an integration test forces the deadlocking interleaving step by step (fails on the old
+code with `P2034`, passes now); a race where all 10 requests skip the re-check and hit the constraint
+(5 rounds); a one-connection pool held by an open transaction answers 503 `SERVICE_BUSY`.
+
 ## Consequences
 
 - Good: correctness does not depend on application code, isolation level or the number of instances;

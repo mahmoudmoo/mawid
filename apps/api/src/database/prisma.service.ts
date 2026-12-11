@@ -6,6 +6,7 @@ import { prismaClientOptions } from './prisma-client';
 
 /**
  * The application's single Prisma client. Only repositories may inject it (module pattern).
+ * Its pool size and pool wait come from `DATABASE_POOL_MAX` / `DATABASE_POOL_TIMEOUT_MS`.
  *
  * It connects lazily on the first query, so the API boots (and `/health` answers) even while
  * the database is still starting. On shutdown (`enableShutdownHooks` in main.ts) it closes the
@@ -14,7 +15,12 @@ import { prismaClientOptions } from './prisma-client';
 @Injectable()
 export class PrismaService extends PrismaClient implements OnModuleDestroy {
   constructor(config: AppConfigService) {
-    super(prismaClientOptions(config.get('DATABASE_URL')));
+    super(
+      prismaClientOptions(config.get('DATABASE_URL'), {
+        max: config.get('DATABASE_POOL_MAX'),
+        connectionTimeoutMillis: config.get('DATABASE_POOL_TIMEOUT_MS'),
+      }),
+    );
   }
 
   async onModuleDestroy(): Promise<void> {

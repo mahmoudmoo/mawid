@@ -4,6 +4,7 @@ import 'package:mawid/core/network/app_failure.dart';
 void main() {
   test('fromWire maps API codes and degrades unknown values', () {
     expect(AppErrorCode.fromWire('NOT_FOUND'), AppErrorCode.notFound);
+    expect(AppErrorCode.fromWire('SERVICE_BUSY'), AppErrorCode.serviceBusy);
     expect(AppErrorCode.fromWire('SOMETHING_NEW'), AppErrorCode.unknown);
     expect(AppErrorCode.fromWire(null), AppErrorCode.unknown);
   });
