@@ -13,6 +13,7 @@ import {
   type WorkingHours,
 } from '@mawid/shared';
 
+import { AvailabilityCache } from '../availability/availability.cache';
 import {
   addDays,
   formatLocalDate,
@@ -74,7 +75,10 @@ function toTimeOff(record: TimeOffRecord, timeZone: string): TimeOff {
  */
 @Injectable()
 export class ScheduleService {
-  constructor(private readonly schedule: ScheduleRepository) {}
+  constructor(
+    private readonly schedule: ScheduleRepository,
+    private readonly availability: AvailabilityCache,
+  ) {}
 
   /** @throws NotFoundException when the doctor is not in the admin's clinic. */
   async adminTarget(clinicId: string, doctorId: string): Promise<ScheduleTarget> {
@@ -101,6 +105,7 @@ export class ScheduleService {
       endMinute: hmToMinutes(range.end) ?? 0,
     }));
     await this.schedule.replaceHours(target.doctorId, rows);
+    this.availability.invalidateDoctor(target.doctorId);
     return this.getHours(target);
   }
 
@@ -132,6 +137,7 @@ export class ScheduleService {
       endsAt,
       reason: input.reason && input.reason.length > 0 ? input.reason : null,
     });
+    this.availability.invalidateDoctor(target.doctorId);
     return {
       ...toTimeOff(timeOff, target.timeZone),
       affectedBookings: affected.map((booking) => ({
@@ -148,6 +154,7 @@ export class ScheduleService {
     if (!(await this.schedule.deleteTimeOff(target.doctorId, timeOffId))) {
       throw notFound('Time off');
     }
+    this.availability.invalidateDoctor(target.doctorId);
   }
 
   /**

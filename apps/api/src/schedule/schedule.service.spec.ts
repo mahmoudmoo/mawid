@@ -2,6 +2,7 @@ import { BadRequestException, NotFoundException } from '@nestjs/common';
 
 import { ScheduleService } from './schedule.service';
 
+import type { AvailabilityCache } from '../availability/availability.cache';
 import type { ScheduleRepository, ScheduleTarget } from './schedule.repository';
 
 const CAIRO = 'Africa/Cairo';
@@ -17,7 +18,15 @@ function setup() {
     createTimeOff: jest.fn(),
     deleteTimeOff: jest.fn().mockResolvedValue(true),
   };
-  return { repo, service: new ScheduleService(repo as unknown as ScheduleRepository) };
+  const cache = { invalidateDoctor: jest.fn() };
+  return {
+    repo,
+    cache,
+    service: new ScheduleService(
+      repo as unknown as ScheduleRepository,
+      cache as unknown as AvailabilityCache,
+    ),
+  };
 }
 
 describe('ScheduleService', () => {
@@ -56,12 +65,13 @@ describe('ScheduleService', () => {
     });
 
     it('stores HH:MM as minutes and answers with the stored week', async () => {
-      const { repo, service } = setup();
+      const { repo, cache, service } = setup();
       await service.replaceHours(target, [{ weekday: 2, start: '09:15', end: '12:30' }]);
       expect(repo.replaceHours).toHaveBeenCalledWith('d1', [
         { weekday: 2, startMinute: 555, endMinute: 750 },
       ]);
       expect(repo.listHours).toHaveBeenCalled();
+      expect(cache.invalidateDoctor).toHaveBeenCalledWith('d1');
     });
   });
 
@@ -88,7 +98,7 @@ describe('ScheduleService', () => {
     });
 
     it('creates a block and lists the affected bookings', async () => {
-      const { repo, service } = setup();
+      const { repo, cache, service } = setup();
       repo.createTimeOff.mockResolvedValue({
         timeOff: record,
         affected: [
@@ -110,6 +120,7 @@ describe('ScheduleService', () => {
         endsAt: record.endsAt,
         reason: null,
       });
+      expect(cache.invalidateDoctor).toHaveBeenCalledWith('d1');
       expect(result.affectedBookings).toEqual([
         {
           id: 'b1',
@@ -148,10 +159,12 @@ describe('ScheduleService', () => {
     });
 
     it('deletes, or 404 when the block is not the doctor own', async () => {
-      const { repo, service } = setup();
+      const { repo, cache, service } = setup();
       await expect(service.deleteTimeOff(target, 't1')).resolves.toBeUndefined();
+      expect(cache.invalidateDoctor).toHaveBeenCalledTimes(1);
       repo.deleteTimeOff.mockResolvedValue(false);
       await expect(service.deleteTimeOff(target, 't2')).rejects.toBeInstanceOf(NotFoundException);
+      expect(cache.invalidateDoctor).toHaveBeenCalledTimes(1);
     });
   });
 

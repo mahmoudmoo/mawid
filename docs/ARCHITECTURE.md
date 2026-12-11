@@ -18,7 +18,7 @@ flowchart LR
     API --> PG[(PostgreSQL 16<br/>btree_gist)]
 ```
 
-Planned: Google sign-in, clinics and doctors, availability engine, bookings with an exclusion
+Planned: bookings with an exclusion
 constraint, the AI agent (Gemini function calling behind an `LlmProvider`, pending actions confirmed by
 the patient), the dashboard's calendar and conversation audit.
 
@@ -102,6 +102,25 @@ sequenceDiagram
 | `POST /auth/logout`  | 204                                                                     | —                                                          |
 | `GET /me`            | 200 `{ id, fullName, email, phone, role, clinicId, doctorId?, locale }` | 401                                                        |
 | `PATCH /me`          | 200                                                                     | 400, 401                                                   |
+
+## Availability
+
+`GET /doctors/:id/availability?from=YYYY-MM-DD&days=1..30` (default today, 7 days) answers
+`{ doctorId, timeZone, visitMinutes, days: [{ date, closed, slots: [{ startsAt, endsAt, available }] }] }`.
+`GET /availability/search?specialty&date&days&after&before&limit` answers the earliest free slots across
+doctors (`after` inclusive, `before` exclusive on the slot's clinic-local start; default today, 1 day,
+5 results, max 20). Slots are computed, not stored ([ADR 0005](adr/0005-availability-computed-not-stored.md)):
+
+- **Engine** (`availability.engine.ts`, pure): step = `visitMinutes` from the start of each working
+  range; time off and slots before `now + 30 min` are left out; CONFIRMED bookings mark a slot
+  `available: false`; a weekday with no hours is `closed`. Wall-clock math in `Clinic.timeZone`, answered
+  as ISO with the clinic offset; DST nights skip non-existent times and keep visits exactly
+  `visitMinutes` long.
+- **Scope:** like `GET /doctors/:id` — staff see their clinic only (another clinic's doctor → 404), patients
+  see every bookable doctor; doctors not accepting bookings → 404.
+- **Cache:** per instance, per doctor/day, 30 s; invalidated by hours, time-off and doctor edits in the
+  same instance (`AvailabilityCache.invalidateDoctor`, also for bookings in MAW-14). The exclusion
+  constraint stays the final word on double booking.
 
 ## Data model
 
