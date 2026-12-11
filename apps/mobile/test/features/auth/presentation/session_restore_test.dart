@@ -35,7 +35,7 @@ void main() {
     await tester.enterText(find.byKey(const Key('password-field')), 'secret');
     await tester.tap(find.byKey(const Key('submit')));
     await tester.pumpAndSettle();
-    expect(find.widgetWithText(AppBar, 'Home'), findsOneWidget);
+    expect(find.text('Who do you want to see?'), findsOneWidget);
     expect(store.values[refreshTokenKey], 'r-login');
 
     // Kill the app, reopen with the same keystore.
@@ -43,7 +43,7 @@ void main() {
     repository.refreshResult = makeSession(refresh: 'r-rotated');
     await tester.pumpMawidApp(auth: repository, store: store);
 
-    expect(find.widgetWithText(AppBar, 'Home'), findsOneWidget);
+    expect(find.text('Who do you want to see?'), findsOneWidget);
     expect(repository.calls, contains('refresh:r-login'));
     expect(store.values[refreshTokenKey], 'r-rotated');
   });

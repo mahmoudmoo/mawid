@@ -8,8 +8,12 @@ import 'package:mawid/core/network/app_failure.dart';
 import 'package:mawid/features/auth/data/google_auth_client.dart';
 import 'package:mawid/features/auth/domain/auth_repository.dart';
 import 'package:mawid/features/auth/domain/session.dart';
+import 'package:mawid/features/booking/domain/availability.dart';
+import 'package:mawid/features/booking/domain/availability_repository.dart';
 import 'package:mawid/features/doctor/domain/time_off.dart';
 import 'package:mawid/features/doctor/domain/time_off_repository.dart';
+import 'package:mawid/features/doctors/domain/doctor.dart';
+import 'package:mawid/features/doctors/domain/doctors_repository.dart';
 
 export 'memory_secure_store.dart';
 
@@ -263,3 +267,125 @@ List<TimeOffDay> defaultTimeOffDays() => [
   const TimeOffDay(date: '2026-12-13', weekday: 0, offset: '+02:00', open: true),
   const TimeOffDay(date: '2026-12-14', weekday: 1, offset: '+02:00', open: true),
 ];
+
+/// The clinic's demo specialties.
+const dentistry = Specialty(key: 'dentistry', nameEn: 'Dentistry', nameAr: 'أسنان');
+const dermatology = Specialty(key: 'dermatology', nameEn: 'Dermatology', nameAr: 'جلدية');
+
+Doctor makeDoctor({
+  String id = 'd1',
+  String nameEn = 'Dr. Ahmed Samir',
+  String nameAr = 'د. أحمد سمير',
+  Specialty specialty = dentistry,
+  int fee = 300,
+  int visitMinutes = 30,
+  double rating = 4.9,
+  int ratingCount = 128,
+}) => Doctor(
+  id: id,
+  nameEn: nameEn,
+  nameAr: nameAr,
+  specialty: specialty,
+  feeEgp: fee,
+  visitMinutes: visitMinutes,
+  ratingAvg: rating,
+  ratingCount: ratingCount,
+);
+
+List<Doctor> defaultDoctors() => [
+  makeDoctor(),
+  makeDoctor(id: 'd2', nameEn: 'Dr. Mona Adel', nameAr: 'د. منى عادل', fee: 350, rating: 4.8),
+  makeDoctor(
+    id: 'd3',
+    nameEn: 'Dr. Sara Nabil',
+    nameAr: 'د. سارة نبيل',
+    specialty: dermatology,
+    fee: 400,
+  ),
+];
+
+Slot makeSlot(String date, String hhmm, {bool available = true}) {
+  final startsAt = '${date}T$hhmm:00+02:00';
+  return Slot(startsAt: startsAt, time: WallTime.parse(startsAt), available: available);
+}
+
+/// 14 days from Thursday 2026-12-10: Friday the 11th is closed, every other day offers
+/// 4:00 PM free, 4:30 PM taken, 5:00 PM and 5:30 PM free. With [bookedDays] the first days are
+/// open but fully booked.
+DoctorAvailability defaultAvailability({int bookedDays = 0}) => DoctorAvailability(
+  days: [
+    for (var i = 0; i < 14; i++)
+      () {
+        final date = '2026-12-${(10 + i).toString().padLeft(2, '0')}';
+        if (date == '2026-12-11') return AvailabilityDay(date: date, closed: true, slots: const []);
+        final booked = i < bookedDays;
+        return AvailabilityDay(
+          date: date,
+          closed: false,
+          slots: [
+            makeSlot(date, '16:00', available: !booked),
+            makeSlot(date, '16:30', available: false),
+            makeSlot(date, '17:00', available: !booked),
+            makeSlot(date, '17:30', available: !booked),
+          ],
+        );
+      }(),
+  ],
+);
+
+/// Scriptable [DoctorsRepository]; [gate] holds the list calls (to test loading).
+class FakeDoctorsRepository implements DoctorsRepository {
+  FakeDoctorsRepository({List<Doctor>? doctors, List<Specialty>? specialties})
+    : all = doctors ?? defaultDoctors(),
+      specialtyList = specialties ?? [dentistry, dermatology];
+
+  final List<Doctor> all;
+  final List<Specialty> specialtyList;
+  AppFailure? doctorsFailure;
+  AppFailure? specialtiesFailure;
+  Future<void>? gate;
+  final List<String?> doctorsCalls = [];
+
+  @override
+  Future<List<Specialty>> specialties() async {
+    if (specialtiesFailure != null) throw specialtiesFailure!;
+    return specialtyList;
+  }
+
+  @override
+  Future<List<Doctor>> doctors({String? specialtyKey}) async {
+    doctorsCalls.add(specialtyKey);
+    await gate;
+    if (doctorsFailure != null) throw doctorsFailure!;
+    return [
+      for (final d in all)
+        if (specialtyKey == null || d.specialty.key == specialtyKey) d,
+    ];
+  }
+
+  @override
+  Future<Doctor> doctor(String id) async {
+    if (doctorsFailure != null) throw doctorsFailure!;
+    return all.firstWhere((d) => d.id == id);
+  }
+}
+
+/// Scriptable [AvailabilityRepository]; every doctor gets [availability] unless overridden.
+class FakeAvailabilityRepository implements AvailabilityRepository {
+  FakeAvailabilityRepository({DoctorAvailability? availability})
+    : availability = availability ?? defaultAvailability();
+
+  DoctorAvailability availability;
+  final Map<String, DoctorAvailability> byDoctor = {};
+  AppFailure? failure;
+  Future<void>? gate;
+  final List<String> calls = [];
+
+  @override
+  Future<DoctorAvailability> forDoctor(String doctorId, {int days = 14}) async {
+    calls.add(doctorId);
+    await gate;
+    if (failure != null) throw failure!;
+    return byDoctor[doctorId] ?? availability;
+  }
+}

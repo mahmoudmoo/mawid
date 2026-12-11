@@ -384,5 +384,206 @@
   "cancel": "Cancel",
   "@cancel": {
     "description": "Dismisses a dialog without doing anything."
+  },
+  "homeGreetingMorning": "Good morning, {name}",
+  "@homeGreetingMorning": {
+    "description": "Home greeting before noon.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "homeGreetingAfternoon": "Good afternoon, {name}",
+  "@homeGreetingAfternoon": {
+    "description": "Home greeting from noon to 6 PM.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "homeGreetingEvening": "Good evening, {name}",
+  "@homeGreetingEvening": {
+    "description": "Home greeting after 6 PM.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "homeTitle": "Who do you want to see?",
+  "@homeTitle": {
+    "description": "Headline of the patient Home screen."
+  },
+  "chatBannerTitle": "Book by chatting",
+  "@chatBannerTitle": {
+    "description": "Title of the banner that opens the assistant."
+  },
+  "chatBannerBody": "“I need a dentist on Thursday after 4” — the assistant does the rest.",
+  "@chatBannerBody": {
+    "description": "Subtitle of the assistant banner."
+  },
+  "specialtiesTitle": "Specialties",
+  "@specialtiesTitle": {
+    "description": "Section title above the specialty chips."
+  },
+  "specialtyAll": "All",
+  "@specialtyAll": {
+    "description": "Specialty chip that shows every doctor."
+  },
+  "doctorsTitle": "Doctors",
+  "@doctorsTitle": {
+    "description": "Section title above the doctor cards."
+  },
+  "doctorsEmpty": "No doctors for this specialty",
+  "@doctorsEmpty": {
+    "description": "Empty state of the doctor list."
+  },
+  "doctorSubtitle": "{specialty} · {fee}",
+  "@doctorSubtitle": {
+    "description": "Doctor card line: specialty and fee.",
+    "placeholders": {
+      "specialty": {
+        "type": "String"
+      },
+      "fee": {
+        "type": "String"
+      }
+    }
+  },
+  "feeEgp": "{fee} EGP",
+  "@feeEgp": {
+    "description": "A consultation fee in Egyptian pounds.",
+    "placeholders": {
+      "fee": {
+        "type": "int"
+      }
+    }
+  },
+  "nextFree": "Next free: {when}",
+  "@nextFree": {
+    "description": "Earliest free time on a doctor card.",
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "nextFreeNone": "No free times in the next 2 weeks",
+  "@nextFreeNone": {
+    "description": "Shown when a doctor has no free slot soon."
+  },
+  "nextFreeLoading": "Checking availability…",
+  "@nextFreeLoading": {
+    "description": "Screen-reader text while the next free time loads."
+  },
+  "ratingSemantics": "Rated {rating} out of 5",
+  "@ratingSemantics": {
+    "description": "Screen-reader label of a rating.",
+    "placeholders": {
+      "rating": {
+        "type": "String"
+      }
+    }
+  },
+  "doctorScreenTitle": "Book a visit",
+  "@doctorScreenTitle": {
+    "description": "App bar title of the doctor profile."
+  },
+  "doctorRatingLine": "{rating} ★ · {count} reviews",
+  "@doctorRatingLine": {
+    "description": "Rating and number of reviews under the doctor name.",
+    "placeholders": {
+      "rating": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "statFee": "Fee",
+  "@statFee": {
+    "description": "Label of the fee tile."
+  },
+  "statVisit": "Visit",
+  "@statVisit": {
+    "description": "Label of the visit-length tile."
+  },
+  "statReviews": "Reviews",
+  "@statReviews": {
+    "description": "Label of the reviews-count tile."
+  },
+  "visitMinutes": "{minutes} min",
+  "@visitMinutes": {
+    "description": "Visit length in minutes.",
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "chooseDay": "Choose a day",
+  "@chooseDay": {
+    "description": "Section title above the day chips."
+  },
+  "chooseTime": "Choose a time",
+  "@chooseTime": {
+    "description": "Section title above the time grid."
+  },
+  "dayClosed": "Closed",
+  "@dayClosed": {
+    "description": "Under a day chip when the doctor does not work that day."
+  },
+  "timesHelper": "Crossed-out times are already booked.",
+  "@timesHelper": {
+    "description": "Helper text under the time grid."
+  },
+  "timesEmptyDay": "No free times on this day.",
+  "@timesEmptyDay": {
+    "description": "Shown when the picked day has no slots left."
+  },
+  "slotTaken": "{time}, already booked",
+  "@slotTaken": {
+    "description": "Screen-reader label of a taken slot.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "bookFor": "Book for {when}",
+  "@bookFor": {
+    "description": "Sticky button once a time is picked.",
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "bookPickTime": "Pick a time to continue",
+  "@bookPickTime": {
+    "description": "Sticky button before a time is picked."
+  },
+  "confirmTitle": "Confirm booking",
+  "@confirmTitle": {
+    "description": "Title of the confirmation screen."
+  },
+  "confirmPlaceholder": "Booking for {when} with {doctor}",
+  "@confirmPlaceholder": {
+    "description": "Temporary body of the confirmation screen.",
+    "placeholders": {
+      "when": {
+        "type": "String"
+      },
+      "doctor": {
+        "type": "String"
+      }
+    }
+  },
+  "skeletonLabel": "Loading",
+  "@skeletonLabel": {
+    "description": "Screen-reader label of loading placeholders."
   }
 }

@@ -282,4 +282,128 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cancel => 'Cancel';
+
+  @override
+  String homeGreetingMorning(String name) {
+    return 'Good morning, $name';
+  }
+
+  @override
+  String homeGreetingAfternoon(String name) {
+    return 'Good afternoon, $name';
+  }
+
+  @override
+  String homeGreetingEvening(String name) {
+    return 'Good evening, $name';
+  }
+
+  @override
+  String get homeTitle => 'Who do you want to see?';
+
+  @override
+  String get chatBannerTitle => 'Book by chatting';
+
+  @override
+  String get chatBannerBody =>
+      '“I need a dentist on Thursday after 4” — the assistant does the rest.';
+
+  @override
+  String get specialtiesTitle => 'Specialties';
+
+  @override
+  String get specialtyAll => 'All';
+
+  @override
+  String get doctorsTitle => 'Doctors';
+
+  @override
+  String get doctorsEmpty => 'No doctors for this specialty';
+
+  @override
+  String doctorSubtitle(String specialty, String fee) {
+    return '$specialty · $fee';
+  }
+
+  @override
+  String feeEgp(int fee) {
+    return '$fee EGP';
+  }
+
+  @override
+  String nextFree(String when) {
+    return 'Next free: $when';
+  }
+
+  @override
+  String get nextFreeNone => 'No free times in the next 2 weeks';
+
+  @override
+  String get nextFreeLoading => 'Checking availability…';
+
+  @override
+  String ratingSemantics(String rating) {
+    return 'Rated $rating out of 5';
+  }
+
+  @override
+  String get doctorScreenTitle => 'Book a visit';
+
+  @override
+  String doctorRatingLine(String rating, int count) {
+    return '$rating ★ · $count reviews';
+  }
+
+  @override
+  String get statFee => 'Fee';
+
+  @override
+  String get statVisit => 'Visit';
+
+  @override
+  String get statReviews => 'Reviews';
+
+  @override
+  String visitMinutes(int minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String get chooseDay => 'Choose a day';
+
+  @override
+  String get chooseTime => 'Choose a time';
+
+  @override
+  String get dayClosed => 'Closed';
+
+  @override
+  String get timesHelper => 'Crossed-out times are already booked.';
+
+  @override
+  String get timesEmptyDay => 'No free times on this day.';
+
+  @override
+  String slotTaken(String time) {
+    return '$time, already booked';
+  }
+
+  @override
+  String bookFor(String when) {
+    return 'Book for $when';
+  }
+
+  @override
+  String get bookPickTime => 'Pick a time to continue';
+
+  @override
+  String get confirmTitle => 'Confirm booking';
+
+  @override
+  String confirmPlaceholder(String when, String doctor) {
+    return 'Booking for $when with $doctor';
+  }
+
+  @override
+  String get skeletonLabel => 'Loading';
 }

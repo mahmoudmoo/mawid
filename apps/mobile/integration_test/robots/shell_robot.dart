@@ -20,7 +20,8 @@ class ShellRobot {
 
   /// Patient experience: Home · Assistant · Bookings.
   Future<void> expectPatientHome() async {
-    await _expectScreen(_l10n.tabHome);
+    await pumpUntilFound(tester, find.text(_l10n.homeTitle));
+    await tester.pumpAndSettle();
     for (final tab in [_l10n.tabAssistant, _l10n.tabBookings]) {
       expect(find.text(tab), findsOneWidget);
     }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:mawid/core/l10n/l10n.dart';
+import 'package:mawid/core/l10n/locale_controller.dart';
 import 'package:mawid/features/auth/presentation/auth_notifier.dart';
 
 /// Avatar button for app bars: shows the user's initials and opens a menu with name, email and
@@ -38,6 +39,12 @@ class AccountMenu extends ConsumerWidget {
           ),
         ),
         const Divider(height: 1),
+        MenuItemButton(
+          key: const Key('menu-language'),
+          onPressed: () => ref.read(localeControllerProvider.notifier).toggle(),
+          leadingIcon: const Icon(Icons.translate, size: 20),
+          child: Text(l10n.switchLanguage),
+        ),
         MenuItemButton(
           key: const Key('sign-out'),
           onPressed: () => ref.read(authNotifierProvider.notifier).signOut(),

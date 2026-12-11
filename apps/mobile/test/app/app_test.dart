@@ -137,6 +137,11 @@ void main() {
       overrides: [healthRepositoryProvider.overrideWithValue(_FakeHealthRepository())],
     );
 
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('open-api-status')),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.tap(find.byKey(const Key('open-api-status')));
     await tester.pumpAndSettle();
     expect(find.text('The API is up'), findsOneWidget);
@@ -144,7 +149,8 @@ void main() {
 
     await tester.tap(find.byType(BackButton));
     await tester.pumpAndSettle();
-    expect(find.widgetWithText(AppBar, 'Home'), findsOneWidget);
+    // Back on Home, still scrolled to where the link was.
+    expect(find.byKey(const Key('open-api-status')), findsOneWidget);
   });
 
   testWidgets('debug routes are not registered when disabled (release builds)', (tester) async {

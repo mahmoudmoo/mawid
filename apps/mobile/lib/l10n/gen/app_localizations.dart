@@ -584,6 +584,204 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Cancel'**
   String get cancel;
+
+  /// Home greeting before noon.
+  ///
+  /// In en, this message translates to:
+  /// **'Good morning, {name}'**
+  String homeGreetingMorning(String name);
+
+  /// Home greeting from noon to 6 PM.
+  ///
+  /// In en, this message translates to:
+  /// **'Good afternoon, {name}'**
+  String homeGreetingAfternoon(String name);
+
+  /// Home greeting after 6 PM.
+  ///
+  /// In en, this message translates to:
+  /// **'Good evening, {name}'**
+  String homeGreetingEvening(String name);
+
+  /// Headline of the patient Home screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Who do you want to see?'**
+  String get homeTitle;
+
+  /// Title of the banner that opens the assistant.
+  ///
+  /// In en, this message translates to:
+  /// **'Book by chatting'**
+  String get chatBannerTitle;
+
+  /// Subtitle of the assistant banner.
+  ///
+  /// In en, this message translates to:
+  /// **'“I need a dentist on Thursday after 4” — the assistant does the rest.'**
+  String get chatBannerBody;
+
+  /// Section title above the specialty chips.
+  ///
+  /// In en, this message translates to:
+  /// **'Specialties'**
+  String get specialtiesTitle;
+
+  /// Specialty chip that shows every doctor.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get specialtyAll;
+
+  /// Section title above the doctor cards.
+  ///
+  /// In en, this message translates to:
+  /// **'Doctors'**
+  String get doctorsTitle;
+
+  /// Empty state of the doctor list.
+  ///
+  /// In en, this message translates to:
+  /// **'No doctors for this specialty'**
+  String get doctorsEmpty;
+
+  /// Doctor card line: specialty and fee.
+  ///
+  /// In en, this message translates to:
+  /// **'{specialty} · {fee}'**
+  String doctorSubtitle(String specialty, String fee);
+
+  /// A consultation fee in Egyptian pounds.
+  ///
+  /// In en, this message translates to:
+  /// **'{fee} EGP'**
+  String feeEgp(int fee);
+
+  /// Earliest free time on a doctor card.
+  ///
+  /// In en, this message translates to:
+  /// **'Next free: {when}'**
+  String nextFree(String when);
+
+  /// Shown when a doctor has no free slot soon.
+  ///
+  /// In en, this message translates to:
+  /// **'No free times in the next 2 weeks'**
+  String get nextFreeNone;
+
+  /// Screen-reader text while the next free time loads.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking availability…'**
+  String get nextFreeLoading;
+
+  /// Screen-reader label of a rating.
+  ///
+  /// In en, this message translates to:
+  /// **'Rated {rating} out of 5'**
+  String ratingSemantics(String rating);
+
+  /// App bar title of the doctor profile.
+  ///
+  /// In en, this message translates to:
+  /// **'Book a visit'**
+  String get doctorScreenTitle;
+
+  /// Rating and number of reviews under the doctor name.
+  ///
+  /// In en, this message translates to:
+  /// **'{rating} ★ · {count} reviews'**
+  String doctorRatingLine(String rating, int count);
+
+  /// Label of the fee tile.
+  ///
+  /// In en, this message translates to:
+  /// **'Fee'**
+  String get statFee;
+
+  /// Label of the visit-length tile.
+  ///
+  /// In en, this message translates to:
+  /// **'Visit'**
+  String get statVisit;
+
+  /// Label of the reviews-count tile.
+  ///
+  /// In en, this message translates to:
+  /// **'Reviews'**
+  String get statReviews;
+
+  /// Visit length in minutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} min'**
+  String visitMinutes(int minutes);
+
+  /// Section title above the day chips.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a day'**
+  String get chooseDay;
+
+  /// Section title above the time grid.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a time'**
+  String get chooseTime;
+
+  /// Under a day chip when the doctor does not work that day.
+  ///
+  /// In en, this message translates to:
+  /// **'Closed'**
+  String get dayClosed;
+
+  /// Helper text under the time grid.
+  ///
+  /// In en, this message translates to:
+  /// **'Crossed-out times are already booked.'**
+  String get timesHelper;
+
+  /// Shown when the picked day has no slots left.
+  ///
+  /// In en, this message translates to:
+  /// **'No free times on this day.'**
+  String get timesEmptyDay;
+
+  /// Screen-reader label of a taken slot.
+  ///
+  /// In en, this message translates to:
+  /// **'{time}, already booked'**
+  String slotTaken(String time);
+
+  /// Sticky button once a time is picked.
+  ///
+  /// In en, this message translates to:
+  /// **'Book for {when}'**
+  String bookFor(String when);
+
+  /// Sticky button before a time is picked.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a time to continue'**
+  String get bookPickTime;
+
+  /// Title of the confirmation screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm booking'**
+  String get confirmTitle;
+
+  /// Temporary body of the confirmation screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Booking for {when} with {doctor}'**
+  String confirmPlaceholder(String when, String doctor);
+
+  /// Screen-reader label of loading placeholders.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading'**
+  String get skeletonLabel;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
