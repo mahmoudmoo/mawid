@@ -38,7 +38,8 @@ the patient), the dashboard's calendar and conversation audit.
 - **Config:** every variable validated with Zod at boot (`apps/api/src/config/env.schema.ts`); a bad
   deploy crashes instead of failing later.
 - **Errors:** one envelope `{ error: { code, message, requestId, details? } }` (`AllExceptionsFilter`);
-  no stack traces or internals leave the server.
+  no stack traces or internals leave the server. Database contention (pool exhausted, deadlock or
+  serialization victim) answers a retryable **503 `SERVICE_BUSY`**, never a generic 500.
 - **Logging:** pino JSON logs with a request id per request; credentials and PII redacted.
 - **HTTP hardening:** Helmet, strict CORS allow-list, per-IP rate limits on signup and login.
 - **Auth:** every route is private unless marked `@Public()`; see [Authentication](#authentication).
@@ -127,7 +128,9 @@ doctors (`after` inclusive, `before` exclusive on the slot's clinic-local start;
 `apps/api/src/bookings/` — integrity is layered ([ADR 0006](adr/0006-double-booking-exclusion-constraint.md)):
 an availability **re-check** read fresh from the database (`AvailabilityService.slotStatus`, never the
 cache), the `booking_no_overlap` **exclusion constraint** as the final guard (23P01 → 409 `SLOT_TAKEN`),
-and a per-patient **`Idempotency-Key`** for retries. Every write invalidates the doctor's cached days.
+and a per-patient **`Idempotency-Key`** for retries. Writes that can enter the constraint (create,
+reschedule) first take a per-doctor transaction advisory lock, so concurrent inserts into one slot
+cannot deadlock inside the constraint (MAW-28). Every write invalidates the doctor's cached days.
 
 | Endpoint                                 | Role                                  | Success                         | Errors                                                                                                                           |
 | ---------------------------------------- | ------------------------------------- | ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |

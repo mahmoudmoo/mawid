@@ -19,10 +19,12 @@ import {
 import { AppModule } from '../../src/app.module';
 import { configureApp } from '../../src/app.setup';
 import { TokenService } from '../../src/auth/token.service';
-import { BookingsRepository } from '../../src/bookings/bookings.repository';
+import { AvailabilityService } from '../../src/availability/availability.service';
+import { BookingsRepository, lockDoctorSlots } from '../../src/bookings/bookings.repository';
 import { Clock } from '../../src/common/time/clock';
 import { useTestDatabase } from '../db';
 import {
+  buildBooking,
   createBooking,
   createClinic,
   createClinicAdmin,
@@ -47,6 +49,14 @@ const HOUR_MS = 3_600_000;
 function errorCode(body: unknown): string {
   return ApiErrorSchema.parse(body).error.code;
 }
+
+/** `201` or `409 SLOT_TAKEN`: a failed race assertion then names the real error (MAW-28). */
+function outcome(res: request.Response): string {
+  return res.status < 300 ? String(res.status) : `${res.status} ${errorCode(res.body)}`;
+}
+
+/** What a 10-way race on one slot must always produce, whatever the load. */
+const ONE_WINNER = ['201', ...Array.from({ length: 9 }, () => '409 SLOT_TAKEN')];
 
 describe('Bookings (integration)', () => {
   const db = useTestDatabase();
@@ -84,6 +94,16 @@ describe('Bookings (integration)', () => {
       book: (body: object, key: string = randomUUID()) =>
         auth(request(server()).post('/bookings')).set('Idempotency-Key', key).send(body),
     };
+  }
+
+  /** Resolves once some connection is blocked on a lock (a condition, not a timer). */
+  async function waitUntilABackendWaitsForALock(): Promise<void> {
+    for (;;) {
+      const [row] = await db.prisma.$queryRaw<{ waiting: bigint }[]>`
+        SELECT count(*) AS waiting FROM pg_locks WHERE NOT granted`;
+      if (row && row.waiting > 0n) return;
+      await new Promise((resolve) => setImmediate(resolve));
+    }
   }
 
   /** No session, as the mobile app (bearer mode skips the browser Origin check, so 401 not 403). */
@@ -167,14 +187,88 @@ describe('Bookings (integration)', () => {
       const responses = await Promise.all(
         patients.map((patient) => as(patient).book({ doctorId: w.dentist.id, startsAt: SUN_16 })),
       );
-      const statuses = responses.map((res) => res.status).sort();
-      expect(statuses).toEqual([201, 409, 409, 409, 409, 409, 409, 409, 409, 409]);
-      for (const res of responses.filter((r) => r.status === 409)) {
-        expect(errorCode(res.body)).toBe('SLOT_TAKEN');
-      }
+      expect(responses.map(outcome).sort()).toEqual(ONE_WINNER);
       await expect(
         db.prisma.booking.count({ where: { doctorId: w.dentist.id, status: 'CONFIRMED' } }),
       ).resolves.toBe(1);
+    });
+
+    it('race past the re-check: all 10 reach the overlap constraint → still one 201, nine SLOT_TAKEN', async () => {
+      // Every request is told the slot is free, as when they all pass the re-check at the same
+      // instant. Before MAW-28, concurrent inserts deadlocked inside the exclusion constraint
+      // (40P01 → P2034) and the losers got 500s. Several rounds, each on a fresh doctor.
+      const w = await world();
+      jest.spyOn(app.get(AvailabilityService), 'slotStatus').mockResolvedValue('FREE');
+      const patients = await Promise.all(Array.from({ length: 10 }, () => createUser(db.prisma)));
+      try {
+        for (let round = 0; round < 5; round++) {
+          const doctor = await createDoctor(db.prisma, w.clinicA.id, {
+            specialtyId: w.dentist.specialtyId,
+          });
+          const responses = await Promise.all(
+            patients.map((patient) => as(patient).book({ doctorId: doctor.id, startsAt: SUN_16 })),
+          );
+          expect(responses.map(outcome).sort()).toEqual(ONE_WINNER);
+          await expect(
+            db.prisma.booking.count({ where: { doctorId: doctor.id, status: 'CONFIRMED' } }),
+          ).resolves.toBe(1);
+        }
+      } finally {
+        jest.restoreAllMocks();
+      }
+    });
+
+    it('an insert racing an uncommitted overlapping writer waits, then gets SLOT_TAKEN — no deadlock', async () => {
+      // The interleaving that deadlocked before MAW-28, forced step by step instead of hoped for:
+      // the other writer has inserted 16:00–16:30 and not committed; our insert (16:00–17:00)
+      // overlaps it; then the other writer inserts 16:30–17:00, which overlaps only ours. Without
+      // the slot lock both sides wait on each other's row and Postgres kills one (40P01 → 500).
+      const w = await world();
+      const repo = app.get(BookingsRepository);
+      let release!: () => void;
+      const released = new Promise<void>((resolve) => (release = resolve));
+      let firstRowIn!: () => void;
+      const inserted = new Promise<void>((resolve) => (firstRowIn = resolve));
+      const otherWriter = db.prisma.$transaction(
+        async (tx) => {
+          await lockDoctorSlots(tx, w.dentist.id); // what every booking writer does
+          await tx.booking.create({
+            data: buildBooking(w.dentist, w.patientB.id, { startsAt: at(SUN_16) }),
+          });
+          firstRowIn();
+          await released;
+          await tx.booking.create({
+            data: buildBooking(w.dentist, w.patientB.id, { startsAt: at(SUN_1630) }),
+          });
+        },
+        { timeout: 30_000 },
+      );
+      await inserted;
+
+      const attempt = repo
+        .create({
+          clinicId: w.dentist.clinicId,
+          doctorId: w.dentist.id,
+          patientId: w.patientA.id,
+          startsAt: at(SUN_16),
+          endsAt: at(SUN_17),
+          source: 'APP',
+        })
+        .then(
+          () => 'created',
+          (error: unknown) => error,
+        );
+      await waitUntilABackendWaitsForALock();
+      release();
+
+      await expect(otherWriter).resolves.toBeUndefined();
+      await expect(attempt).resolves.toMatchObject({
+        status: 409,
+        response: { code: 'SLOT_TAKEN' },
+      });
+      await expect(
+        db.prisma.booking.count({ where: { doctorId: w.dentist.id, status: 'CONFIRMED' } }),
+      ).resolves.toBe(2);
     });
 
     it('idempotent replay returns the same booking; a different body with the key is 409', async () => {
