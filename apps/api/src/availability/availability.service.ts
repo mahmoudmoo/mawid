@@ -25,6 +25,15 @@ import { AvailabilityRepository, type BookableDoctor } from './availability.repo
 
 import type { AuthPrincipal } from '../auth/principal';
 
+/** What `slotStatus` needs to know about the doctor. */
+export interface SlotDoctor {
+  id: string;
+  timeZone: string;
+  visitMinutes: number;
+}
+
+export type SlotStatus = 'FREE' | 'TAKEN' | 'OUTSIDE_HOURS';
+
 /** `2026-12-10` → local date. The query schema has already checked it is a real date. */
 function parseLocalDate(value: string): LocalDate {
   const [year, month, day] = value.split('-').map(Number);
@@ -131,6 +140,50 @@ export class AvailabilityService {
         endsAt: slot.endsAtIso,
       })),
     };
+  }
+
+  /**
+   * Is `startsAt` one of the doctor's slots, and is it free? Used by bookings to re-check a
+   * requested time right before inserting it.
+   *
+   * Why not the cached days: the cache may be up to 30 s old (or come from another instance), and
+   * a booking must never be accepted on a stale "free". This always reads the database and runs
+   * the same engine as the day picker, so "a real slot" has exactly one definition. Lead time is
+   * the caller's rule (patients and staff differ), so the engine runs with none here.
+   *
+   * - `OUTSIDE_HOURS`: no slot starts at that instant (closed day, outside the ranges, inside
+   *   time off, off the visit grid, or already in the past).
+   * - `TAKEN`: the slot exists but a CONFIRMED booking overlaps it.
+   */
+  async slotStatus(
+    doctor: SlotDoctor,
+    startsAt: Date,
+    options: { excludeBookingId?: string } = {},
+  ): Promise<SlotStatus> {
+    const { year, month, day } = toZonedParts(startsAt, doctor.timeZone);
+    const date = { year, month, day };
+    const inputs = await this.repo.loadInputs(
+      [doctor.id],
+      loadWindow(date, 1),
+      options.excludeBookingId,
+    );
+    const [computed] = computeDays(
+      {
+        timeZone: doctor.timeZone,
+        visitMinutes: doctor.visitMinutes,
+        hours: [],
+        timeOff: [],
+        bookings: [],
+        ...inputs.get(doctor.id),
+      },
+      date,
+      1,
+      this.clock.now(),
+      0,
+    );
+    const slot = computed?.slots.find((s) => s.startsAt.getTime() === startsAt.getTime());
+    if (!slot) return 'OUTSIDE_HOURS';
+    return slot.available ? 'FREE' : 'TAKEN';
   }
 
   /**

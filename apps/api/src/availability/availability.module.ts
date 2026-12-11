@@ -11,11 +11,11 @@ import { AvailabilityService } from './availability.service';
 
 /**
  * Computed availability. Exports the cache so modules that change a doctor's slots (hours, time
- * off, visit length, and bookings in MAW-14) can invalidate it.
+ * off, visit length, bookings) can invalidate it, and the service so bookings can re-check a slot.
  */
 @Module({
   controllers: [DoctorAvailabilityController, AvailabilitySearchController],
   providers: [Clock, AvailabilityCache, AvailabilityRepository, AvailabilityService],
-  exports: [AvailabilityCache],
+  exports: [AvailabilityCache, AvailabilityService],
 })
 export class AvailabilityModule {}
