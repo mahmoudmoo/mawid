@@ -40,6 +40,9 @@ enum AppErrorCode {
   /// 409 on cancel/reschedule: the booking is no longer confirmed (already cancelled, attended).
   bookingNotActive('BOOKING_NOT_ACTIVE'),
 
+  /// 409 on doctor attendance: the visit has not started yet.
+  bookingNotStarted('BOOKING_NOT_STARTED'),
+
   /// 422 on booking: the time is not one of the doctor's slots any more (hours, time off).
   outsideWorkingHours('OUTSIDE_WORKING_HOURS'),
 

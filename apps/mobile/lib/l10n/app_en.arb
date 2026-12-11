@@ -815,5 +815,62 @@
   "remindersAllow": "Allow",
   "@remindersAllow": {
     "description": "Permission rationale: accept."
+  },
+  "todayToday": "Today",
+  "@todayToday": {
+    "description": "Doctor Today: day switcher and header suffix for the current day."
+  },
+  "todayYesterday": "Yesterday",
+  "@todayYesterday": {
+    "description": "Doctor Today: day switcher and header suffix."
+  },
+  "todayTomorrow": "Tomorrow",
+  "@todayTomorrow": {
+    "description": "Doctor Today: day switcher and header suffix."
+  },
+  "todayDoctorName": "Dr. {name}",
+  "@todayDoctorName": {
+    "description": "Doctor Today header: the signed-in doctor.",
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "todayStatToday": "Today",
+  "@todayStatToday": {
+    "description": "Doctor Today stat tile: visits on the day."
+  },
+  "todayStatSeen": "Seen",
+  "@todayStatSeen": {
+    "description": "Doctor Today stat tile: visits marked attended."
+  },
+  "todayStatLeft": "Left",
+  "@todayStatLeft": {
+    "description": "Doctor Today stat tile: visits not marked yet."
+  },
+  "todayNextPatient": "Next patient",
+  "@todayNextPatient": {
+    "description": "Doctor Today: label of the next-patient card."
+  },
+  "todayVisit": "Visit",
+  "@todayVisit": {
+    "description": "Doctor Today: placeholder for the reason of a visit."
+  },
+  "todayViaAssistant": "via assistant",
+  "@todayViaAssistant": {
+    "description": "Doctor Today: badge on visits booked by the AI assistant."
+  },
+  "todayUndo": "Undo",
+  "@todayUndo": {
+    "description": "Doctor Today: puts an attended or no-show visit back to confirmed."
+  },
+  "todayEmpty": "No patients on this day.",
+  "@todayEmpty": {
+    "description": "Doctor Today: empty list."
+  },
+  "todayNotStarted": "This visit hasn't started yet.",
+  "@todayNotStarted": {
+    "description": "Doctor Today snackbar: the server refused marking a future visit."
   }
 }

@@ -567,4 +567,45 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get remindersAllow => 'اسمح';
+
+  @override
+  String get todayToday => 'النهارده';
+
+  @override
+  String get todayYesterday => 'إمبارح';
+
+  @override
+  String get todayTomorrow => 'بكرة';
+
+  @override
+  String todayDoctorName(String name) {
+    return 'د. $name';
+  }
+
+  @override
+  String get todayStatToday => 'النهارده';
+
+  @override
+  String get todayStatSeen => 'اتكشف';
+
+  @override
+  String get todayStatLeft => 'فاضل';
+
+  @override
+  String get todayNextPatient => 'المريض الجاي';
+
+  @override
+  String get todayVisit => 'زيارة';
+
+  @override
+  String get todayViaAssistant => 'عن طريق المساعد';
+
+  @override
+  String get todayUndo => 'تراجع';
+
+  @override
+  String get todayEmpty => 'مفيش مرضى في اليوم ده.';
+
+  @override
+  String get todayNotStarted => 'الزيارة دي لسه ما بدأتش.';
 }
