@@ -1,4 +1,12 @@
-import { addDays, toZonedParts, utcOffsetMs, zonedTimeToUtc } from './zoned-time';
+import {
+  addDays,
+  formatLocalDate,
+  formatOffset,
+  toIsoWithOffset,
+  toZonedParts,
+  utcOffsetMs,
+  zonedTimeToUtc,
+} from './zoned-time';
 
 const CAIRO = 'Africa/Cairo';
 const HOUR_MS = 3_600_000;
@@ -71,5 +79,45 @@ describe('addDays', () => {
       month: 2,
       day: 28,
     });
+  });
+});
+
+describe('formatOffset', () => {
+  it('formats whole and half-hour offsets with a sign', () => {
+    expect(formatOffset(2 * HOUR_MS)).toBe('+02:00');
+    expect(formatOffset(3 * HOUR_MS)).toBe('+03:00');
+    expect(formatOffset(-5.5 * HOUR_MS)).toBe('-05:30');
+    expect(formatOffset(0)).toBe('+00:00');
+  });
+});
+
+describe('toIsoWithOffset', () => {
+  it('writes the Cairo wall clock with +02:00 in winter and +03:00 under DST', () => {
+    expect(toIsoWithOffset(new Date('2026-12-12T14:00:00Z'), CAIRO)).toBe(
+      '2026-12-12T16:00:00+02:00',
+    );
+    expect(toIsoWithOffset(new Date('2026-07-02T13:00:00Z'), CAIRO)).toBe(
+      '2026-07-02T16:00:00+03:00',
+    );
+  });
+
+  it('is correct around the spring-forward transition (Fri 24 Apr 2026, 00:00 -> 01:00)', () => {
+    expect(toIsoWithOffset(new Date('2026-04-23T21:59:00Z'), CAIRO)).toBe(
+      '2026-04-23T23:59:00+02:00',
+    );
+    expect(toIsoWithOffset(new Date('2026-04-23T22:00:00Z'), CAIRO)).toBe(
+      '2026-04-24T01:00:00+03:00',
+    );
+  });
+
+  it('round-trips with zonedTimeToUtc', () => {
+    const instant = zonedTimeToUtc({ year: 2026, month: 10, day: 30 }, 18 * 60, CAIRO);
+    expect(new Date(toIsoWithOffset(instant, CAIRO)).getTime()).toBe(instant.getTime());
+  });
+});
+
+describe('formatLocalDate', () => {
+  it('pads month and day', () => {
+    expect(formatLocalDate({ year: 2026, month: 3, day: 4 })).toBe('2026-03-04');
   });
 });

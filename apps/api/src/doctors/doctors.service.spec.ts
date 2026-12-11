@@ -21,6 +21,7 @@ const record: DoctorRecord = {
   acceptingBookings: true,
   specialty: { key: 'dent', nameEn: 'Dentistry', nameAr: 'أسنان' },
   user: { email: 'ahmed@smilecare.example', fullName: 'Ahmed Samir' },
+  workingHours: [{ weekday: 0, startMinute: 960, endMinute: 1200 }],
 };
 
 function setup() {
@@ -85,6 +86,7 @@ describe('DoctorsService', () => {
       expect(toAdminDoctor(record)).toMatchObject({
         acceptingBookings: true,
         linkedUser: { email: 'ahmed@smilecare.example' },
+        workingHours: [{ weekday: 0, start: '16:00', end: '20:00' }],
       });
     });
 

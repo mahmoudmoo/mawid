@@ -18,6 +18,10 @@ const DOCTOR_SELECT = {
   acceptingBookings: true,
   specialty: { select: { key: true, nameEn: true, nameAr: true } },
   user: { select: { email: true, fullName: true } },
+  workingHours: {
+    select: { weekday: true, startMinute: true, endMinute: true },
+    orderBy: [{ weekday: 'asc' }, { startMinute: 'asc' }],
+  },
 } satisfies Prisma.DoctorSelect;
 
 export type DoctorRecord = Prisma.DoctorGetPayload<{ select: typeof DOCTOR_SELECT }>;

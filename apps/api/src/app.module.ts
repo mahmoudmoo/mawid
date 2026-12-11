@@ -12,6 +12,7 @@ import { CronModule } from './cron/cron.module';
 import { DatabaseModule } from './database/database.module';
 import { DoctorsModule } from './doctors/doctors.module';
 import { HealthModule } from './health/health.module';
+import { ScheduleModule } from './schedule/schedule.module';
 import { UsersModule } from './users/users.module';
 
 @Module({
@@ -26,6 +27,7 @@ import { UsersModule } from './users/users.module';
     AuthModule,
     UsersModule,
     DoctorsModule,
+    ScheduleModule,
     HealthModule,
     CronModule,
   ],

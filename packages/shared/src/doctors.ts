@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import { EMAIL_MAX_LENGTH } from './auth';
+import { WorkingHoursSchema } from './schedule';
 
 /** Visit length bounds in minutes; the dashboard offers 5-minute steps. */
 export const VISIT_MINUTES_MIN = 15;
@@ -110,6 +111,8 @@ export const AdminDoctorSchema = DoctorSchema.extend({
   acceptingBookings: z.boolean(),
   /** The login account of this profile, `null` until an admin links one. */
   linkedUser: z.object({ email: z.string(), fullName: z.string() }).nullable(),
+  /** The weekly schedule (clinic-local), sorted by weekday then start; empty until set. */
+  workingHours: WorkingHoursSchema,
 });
 export type AdminDoctor = z.infer<typeof AdminDoctorSchema>;
 
