@@ -364,7 +364,7 @@ void main() {
 
         await _tap(tester, 'submit');
 
-        expect(find.widgetWithText(AppBar, l10n.tabToday), findsOneWidget);
+        expect(find.byKey(const Key('today-header')), findsOneWidget);
       });
 
       testWidgets('a clinic admin is told to use the web dashboard', (tester) async {

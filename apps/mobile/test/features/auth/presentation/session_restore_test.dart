@@ -22,7 +22,7 @@ void main() {
     gate.complete();
     await tester.pumpAndSettle();
 
-    expect(find.widgetWithText(AppBar, 'Today'), findsOneWidget);
+    expect(find.byKey(const Key('today-header')), findsOneWidget);
   });
 
   testWidgets('relaunching keeps the user signed in (token rotated and re-stored)', (tester) async {

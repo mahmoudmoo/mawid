@@ -570,4 +570,45 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get remindersAllow => 'Allow';
+
+  @override
+  String get todayToday => 'Today';
+
+  @override
+  String get todayYesterday => 'Yesterday';
+
+  @override
+  String get todayTomorrow => 'Tomorrow';
+
+  @override
+  String todayDoctorName(String name) {
+    return 'Dr. $name';
+  }
+
+  @override
+  String get todayStatToday => 'Today';
+
+  @override
+  String get todayStatSeen => 'Seen';
+
+  @override
+  String get todayStatLeft => 'Left';
+
+  @override
+  String get todayNextPatient => 'Next patient';
+
+  @override
+  String get todayVisit => 'Visit';
+
+  @override
+  String get todayViaAssistant => 'via assistant';
+
+  @override
+  String get todayUndo => 'Undo';
+
+  @override
+  String get todayEmpty => 'No patients on this day.';
+
+  @override
+  String get todayNotStarted => 'This visit hasn\'t started yet.';
 }

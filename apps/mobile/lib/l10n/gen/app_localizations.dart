@@ -1088,6 +1088,84 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Allow'**
   String get remindersAllow;
+
+  /// Doctor Today: day switcher and header suffix for the current day.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get todayToday;
+
+  /// Doctor Today: day switcher and header suffix.
+  ///
+  /// In en, this message translates to:
+  /// **'Yesterday'**
+  String get todayYesterday;
+
+  /// Doctor Today: day switcher and header suffix.
+  ///
+  /// In en, this message translates to:
+  /// **'Tomorrow'**
+  String get todayTomorrow;
+
+  /// Doctor Today header: the signed-in doctor.
+  ///
+  /// In en, this message translates to:
+  /// **'Dr. {name}'**
+  String todayDoctorName(String name);
+
+  /// Doctor Today stat tile: visits on the day.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get todayStatToday;
+
+  /// Doctor Today stat tile: visits marked attended.
+  ///
+  /// In en, this message translates to:
+  /// **'Seen'**
+  String get todayStatSeen;
+
+  /// Doctor Today stat tile: visits not marked yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Left'**
+  String get todayStatLeft;
+
+  /// Doctor Today: label of the next-patient card.
+  ///
+  /// In en, this message translates to:
+  /// **'Next patient'**
+  String get todayNextPatient;
+
+  /// Doctor Today: placeholder for the reason of a visit.
+  ///
+  /// In en, this message translates to:
+  /// **'Visit'**
+  String get todayVisit;
+
+  /// Doctor Today: badge on visits booked by the AI assistant.
+  ///
+  /// In en, this message translates to:
+  /// **'via assistant'**
+  String get todayViaAssistant;
+
+  /// Doctor Today: puts an attended or no-show visit back to confirmed.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get todayUndo;
+
+  /// Doctor Today: empty list.
+  ///
+  /// In en, this message translates to:
+  /// **'No patients on this day.'**
+  String get todayEmpty;
+
+  /// Doctor Today snackbar: the server refused marking a future visit.
+  ///
+  /// In en, this message translates to:
+  /// **'This visit hasn\'t started yet.'**
+  String get todayNotStarted;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

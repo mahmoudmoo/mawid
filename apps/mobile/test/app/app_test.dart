@@ -91,7 +91,7 @@ void main() {
     testWidgets('renders Today · Time off and switches tabs', (tester) async {
       await tester.pumpMawidApp(signInAs: UserRole.doctor);
 
-      expect(find.widgetWithText(AppBar, 'Today'), findsOneWidget);
+      expect(find.byKey(const Key('today-header')), findsOneWidget);
       expect(find.text('Time off'), findsOneWidget);
 
       await tester.tap(find.text('Time off'));
@@ -107,7 +107,7 @@ void main() {
     testWidgets('renders in Arabic, right-to-left', (tester) async {
       await tester.pumpMawidApp(deviceLocale: const Locale('ar'), signInAs: UserRole.doctor);
 
-      expect(find.widgetWithText(AppBar, 'النهارده'), findsOneWidget);
+      expect(find.byKey(const Key('today-header')), findsOneWidget);
       final today = tester.getCenter(find.text('النهارده').last);
       final timeOff = tester.getCenter(find.text('الإجازات'));
       expect(today.dx, greaterThan(timeOff.dx));

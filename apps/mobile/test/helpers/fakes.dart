@@ -13,6 +13,8 @@ import 'package:mawid/features/booking/domain/availability.dart';
 import 'package:mawid/features/booking/domain/availability_repository.dart';
 import 'package:mawid/features/booking/domain/booking.dart';
 import 'package:mawid/features/booking/domain/bookings_repository.dart';
+import 'package:mawid/features/doctor/domain/doctor_booking.dart';
+import 'package:mawid/features/doctor/domain/doctor_bookings_repository.dart';
 import 'package:mawid/features/doctor/domain/time_off.dart';
 import 'package:mawid/features/doctor/domain/time_off_repository.dart';
 import 'package:mawid/features/doctors/domain/doctor.dart';
@@ -552,5 +554,65 @@ class FakeLocalNotifications implements LocalNotifications {
   Future<void> cancel(int id) async {
     cancelCalls.add(id);
     scheduled.remove(id);
+  }
+}
+
+/// A visit on the doctor's day; [startsAt] and [endsAt] carry the clinic offset.
+DoctorBooking makeVisit({
+  String id = 'v1',
+  String patient = 'Nour Hany',
+  String startsAt = '2026-12-10T16:30:00+02:00',
+  String endsAt = '2026-12-10T17:00:00+02:00',
+  BookingStatus status = BookingStatus.confirmed,
+  BookingSource source = BookingSource.app,
+}) => DoctorBooking(
+  id: id,
+  code: 'MW-${id.toUpperCase()}',
+  status: status,
+  source: source,
+  startsAt: startsAt,
+  endsAt: endsAt,
+  patientName: patient,
+);
+
+/// A [DoctorBookingsRepository] with one list per requested day (`null` = today). Marking
+/// changes the stored visit like the server does, and can be told to fail or to wait.
+class FakeDoctorBookingsRepository implements DoctorBookingsRepository {
+  FakeDoctorBookingsRepository({List<DoctorBooking>? today}) : byDay = {null: today ?? []};
+
+  final Map<String?, List<DoctorBooking>> byDay;
+  final List<String?> dayCalls = [];
+  final List<({String id, BookingStatus status})> marks = [];
+
+  /// Thrown by [forDay] while set.
+  AppFailure? listFailure;
+
+  /// Thrown by the next [setStatus] once, then cleared.
+  AppFailure? nextMarkFailure;
+
+  /// Holds every [setStatus] until completed (to look at the optimistic state).
+  Future<void>? markGate;
+
+  @override
+  Future<List<DoctorBooking>> forDay({String? date}) async {
+    dayCalls.add(date);
+    if (listFailure != null) throw listFailure!;
+    return List.of(byDay[date] ?? const []);
+  }
+
+  @override
+  Future<DoctorBooking> setStatus(String id, BookingStatus status) async {
+    marks.add((id: id, status: status));
+    await markGate;
+    final failure = nextMarkFailure;
+    if (failure != null) {
+      nextMarkFailure = null;
+      throw failure;
+    }
+    for (final list in byDay.values) {
+      final index = list.indexWhere((b) => b.id == id);
+      if (index >= 0) return list[index] = list[index].withStatus(status);
+    }
+    throw const AppFailure(code: AppErrorCode.notFound);
   }
 }

@@ -165,5 +165,18 @@
   "remindersRationaleTitle": "تحب نفكّرك بمواعيدك؟",
   "remindersRationaleBody": "اسمح بالإشعارات عشان نفكّرك قبل كل ميعاد بـ 24 ساعة وبساعتين. التذكيرات بتتجدول على موبايلك.",
   "remindersNotNow": "مش دلوقتي",
-  "remindersAllow": "اسمح"
+  "remindersAllow": "اسمح",
+  "todayToday": "النهارده",
+  "todayYesterday": "إمبارح",
+  "todayTomorrow": "بكرة",
+  "todayDoctorName": "د. {name}",
+  "todayStatToday": "النهارده",
+  "todayStatSeen": "اتكشف",
+  "todayStatLeft": "فاضل",
+  "todayNextPatient": "المريض الجاي",
+  "todayVisit": "زيارة",
+  "todayViaAssistant": "عن طريق المساعد",
+  "todayUndo": "تراجع",
+  "todayEmpty": "مفيش مرضى في اليوم ده.",
+  "todayNotStarted": "الزيارة دي لسه ما بدأتش."
 }

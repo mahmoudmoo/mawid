@@ -13,11 +13,6 @@ class ShellRobot {
 
   AppLocalizations get _l10n => lookupAppLocalizations(locale);
 
-  Future<void> _expectScreen(String title) async {
-    await pumpUntilFound(tester, find.widgetWithText(AppBar, title));
-    await tester.pumpAndSettle();
-  }
-
   /// Patient experience: Home · Assistant · Bookings.
   Future<void> expectPatientHome() async {
     await pumpUntilFound(tester, find.text(_l10n.homeTitle));
@@ -33,7 +28,10 @@ class ShellRobot {
 
   /// Doctor experience: Today · Time off.
   Future<void> expectDoctorToday() async {
-    await _expectScreen(_l10n.tabToday);
+    await pumpUntilFound(tester, find.byKey(const Key('today-header')));
+    // Let the day's list arrive, so no request is still in flight when the journey ends.
+    await pumpUntilGone(tester, find.byKey(const Key('today-loading')));
+    await tester.pumpAndSettle();
     expect(find.text(_l10n.tabTimeOff), findsOneWidget);
   }
 
