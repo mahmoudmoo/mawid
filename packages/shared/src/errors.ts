@@ -39,6 +39,11 @@ export const ErrorCode = {
   /** 422: the slot starts in the past or inside the booking lead time. */
   BOOKING_TOO_SOON: 'BOOKING_TOO_SOON',
   RATE_LIMITED: 'RATE_LIMITED',
+  /**
+   * 503: the database is momentarily saturated (no free connection, or a lock conflict it
+   * resolved by aborting this request). Nothing was written; retry after a short pause.
+   */
+  SERVICE_BUSY: 'SERVICE_BUSY',
   BAD_REQUEST: 'BAD_REQUEST',
   INTERNAL_ERROR: 'INTERNAL_ERROR',
 } as const;

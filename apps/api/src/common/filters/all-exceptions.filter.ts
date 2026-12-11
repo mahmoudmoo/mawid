@@ -9,6 +9,7 @@ import {
 
 import { ErrorCode, type ApiError } from '@mawid/shared';
 
+import { mapTransientDatabaseError } from '../../database/prisma-errors';
 import { getRequestId } from '../middleware/request-id';
 
 import type { Request, Response } from 'express';
@@ -59,10 +60,18 @@ function isDeliberate(exception: unknown): boolean {
 export class AllExceptionsFilter implements ExceptionFilter {
   private readonly logger = new Logger(AllExceptionsFilter.name);
 
-  catch(exception: unknown, host: ArgumentsHost): void {
+  catch(thrown: unknown, host: ArgumentsHost): void {
     const http = host.switchToHttp();
     const requestId = getRequestId(http.getRequest<Request>());
     const res = http.getResponse<Response>();
+
+    // Contention (pool exhausted, deadlock victim) is not a bug: answer a retryable 503 with a
+    // stable code, and keep the driver error in the logs only.
+    const busy = mapTransientDatabaseError(thrown);
+    if (busy) {
+      this.logger.warn({ err: thrown, requestId }, 'Database busy');
+    }
+    const exception: unknown = busy ?? thrown;
 
     const status =
       exception instanceof HttpException ? exception.getStatus() : HttpStatus.INTERNAL_SERVER_ERROR;

@@ -58,6 +58,11 @@ export const EnvSchema = z
       ),
     LOG_LEVEL: z.enum(LOG_LEVELS).default('info'),
     DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
+    // Connection pool of each API instance. When every connection is busy a request waits at most
+    // DATABASE_POOL_TIMEOUT_MS, then gets a retryable 503 SERVICE_BUSY instead of hanging until
+    // the platform kills the function (pg's own default is to wait forever).
+    DATABASE_POOL_MAX: z.coerce.number().int().min(1).max(100).default(10),
+    DATABASE_POOL_TIMEOUT_MS: z.coerce.number().int().min(1).max(60_000).default(10_000),
     // Build identifier reported by GET /health. The deploy workflow sets it to the deployed
     // commit SHA; Vercel's own Git deployments (PR previews) expose VERCEL_GIT_COMMIT_SHA.
     APP_VERSION: BuildId.optional(),

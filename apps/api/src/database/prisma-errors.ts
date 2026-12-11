@@ -1,4 +1,4 @@
-import { ConflictException } from '@nestjs/common';
+import { ConflictException, ServiceUnavailableException } from '@nestjs/common';
 
 import { ErrorCode } from '@mawid/shared';
 
@@ -28,7 +28,8 @@ export function postgresErrorCode(error: Prisma.PrismaClientKnownRequestError): 
 
 /**
  * Maps database integrity errors to the API's domain errors; anything else is returned
- * unchanged so callers can rethrow it (and the exception filter turns it into a generic 500).
+ * unchanged so callers can rethrow it (the exception filter then maps contention errors with
+ * {@link mapTransientDatabaseError} and everything else to a generic 500).
  *
  * - exclusion violation (`23P01`) → 409 `SLOT_TAKEN`: the booking overlap constraint rejected a
  *   concurrent double booking. This is the last line of defence against the booking race, so it
@@ -55,6 +56,46 @@ export function mapPrismaError(error: unknown): unknown {
     });
   }
   return error;
+}
+
+/**
+ * Prisma codes for "the database is saturated, not the request wrong":
+ * - P2024: timed out fetching a connection from the pool (query-engine pool),
+ * - P2028: an interactive transaction could not start or ran past its timeout,
+ * - P2034: a write conflict or deadlock aborted the transaction (`40001` / `40P01`).
+ */
+const TRANSIENT_PRISMA_CODES = new Set(['P2024', 'P2028', 'P2034']);
+/** serialization_failure, deadlock_detected, too_many_connections. */
+const TRANSIENT_SQL_STATES = new Set(['40001', '40P01', '53300']);
+/**
+ * `pg-pool` and `pg` reject with plain `Error`s (no code) when no connection frees up within
+ * `connectionTimeoutMillis`; the driver adapter rethrows them unwrapped, so the message is the
+ * only signal.
+ */
+const POOL_TIMEOUT_MESSAGES = [
+  'timeout exceeded when trying to connect',
+  'Connection terminated due to connection timeout',
+];
+
+/**
+ * Maps errors that mean "the database is momentarily overloaded" to 503 `SERVICE_BUSY`, or
+ * `undefined` for anything else. Applied by the global exception filter, so every endpoint
+ * answers a stable, retryable code under contention instead of a generic 500.
+ *
+ * Why 503 and not 409: these errors say nothing about the resource (the slot may well be free);
+ * the transaction was rolled back, so a retry is safe.
+ */
+export function mapTransientDatabaseError(error: unknown): ServiceUnavailableException | undefined {
+  const transient =
+    error instanceof Prisma.PrismaClientKnownRequestError
+      ? TRANSIENT_PRISMA_CODES.has(error.code) ||
+        TRANSIENT_SQL_STATES.has(postgresErrorCode(error) ?? '')
+      : error instanceof Error && POOL_TIMEOUT_MESSAGES.includes(error.message);
+  if (!transient) return undefined;
+  return new ServiceUnavailableException({
+    code: ErrorCode.SERVICE_BUSY,
+    message: 'The service is busy right now. Please try again in a moment.',
+  });
 }
 
 /** True for a unique-constraint violation, however the driver adapter reports it. */

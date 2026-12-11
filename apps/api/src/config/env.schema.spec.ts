@@ -19,6 +19,8 @@ describe('validateEnv', () => {
       CORS_ORIGINS: ['http://localhost:3000', 'https://app.mawid.test'],
       LOG_LEVEL: 'warn',
       DATABASE_URL: 'postgresql://user:pass@localhost:5432/mawid',
+      DATABASE_POOL_MAX: 10,
+      DATABASE_POOL_TIMEOUT_MS: 10_000,
       APP_VERSION: undefined,
       CRON_SECRET: undefined,
       JWT_ACCESS_SECRET: TEST_SECRET,
@@ -39,6 +41,23 @@ describe('validateEnv', () => {
     });
 
     expect(env).toMatchObject({ NODE_ENV: 'development', API_PORT: 4000, LOG_LEVEL: 'info' });
+  });
+
+  describe('database pool', () => {
+    it('parses a custom pool size and wait', () => {
+      expect(
+        validateEnv({ ...validEnv, DATABASE_POOL_MAX: '3', DATABASE_POOL_TIMEOUT_MS: '250' }),
+      ).toMatchObject({ DATABASE_POOL_MAX: 3, DATABASE_POOL_TIMEOUT_MS: 250 });
+    });
+
+    it.each([
+      ['DATABASE_POOL_MAX', '0'],
+      ['DATABASE_POOL_MAX', 'many'],
+      ['DATABASE_POOL_TIMEOUT_MS', '0'],
+      ['DATABASE_POOL_TIMEOUT_MS', '120000'],
+    ])('rejects %s=%s', (key, value) => {
+      expect(() => validateEnv({ ...validEnv, [key]: value })).toThrow(key);
+    });
   });
 
   describe('APP_VERSION', () => {
