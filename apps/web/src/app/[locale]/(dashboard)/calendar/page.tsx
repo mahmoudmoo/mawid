@@ -1,5 +1,5 @@
+import { CalendarRoute } from '@/components/calendar/calendar-route';
 import {
-  PlaceholderRoute,
   placeholderMetadata,
   placeholderStaticParams,
   type PlaceholderRouteProps,
@@ -12,5 +12,5 @@ export function generateMetadata(props: PlaceholderRouteProps) {
 }
 
 export default function Page(props: PlaceholderRouteProps) {
-  return <PlaceholderRoute route="calendar" {...props} />;
+  return <CalendarRoute {...props} />;
 }

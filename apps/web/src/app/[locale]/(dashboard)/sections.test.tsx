@@ -13,7 +13,6 @@ vi.mock('next/navigation', () => ({ notFound: vi.fn() }));
 
 describe.each([
   ['overview', overview],
-  ['calendar', calendar],
   ['chats', chats],
 ] as const)('%s page', (route, page) => {
   const params = Promise.resolve({ locale: 'en' });
@@ -25,12 +24,15 @@ describe.each([
   });
 });
 
-describe('doctors page', () => {
+describe.each([
+  ['doctors', doctors],
+  ['calendar', calendar],
+])('%s page with its own route', (_name, page) => {
   const params = Promise.resolve({ locale: 'en' });
 
-  it('exports static params, metadata and renders the doctors route', async () => {
-    expect(doctors.generateStaticParams()).toHaveLength(2);
-    await expect(doctors.generateMetadata({ params })).resolves.toMatchObject({ title: 't:title' });
-    expect(doctors.default({ params }).props).toMatchObject({ params });
+  it('exports static params, metadata and renders its route', async () => {
+    expect(page.generateStaticParams()).toHaveLength(2);
+    await expect(page.generateMetadata({ params })).resolves.toMatchObject({ title: 't:title' });
+    expect(page.default({ params }).props).toMatchObject({ params });
   });
 });
