@@ -11,5 +11,6 @@ record is never rewritten when the decision changes; a new one supersedes it.
 | [0004](0004-google-sign-in-and-account-linking.md)        | Google sign-in and account linking                          | Accepted |
 | [0005](0005-availability-computed-not-stored.md)          | Availability is computed, not stored                        | Accepted |
 | [0006](0006-double-booking-exclusion-constraint.md)       | Double booking: exclusion constraint, idempotency, re-check | Accepted |
+| [0007](0007-agent-pending-actions-human-confirmation.md)  | The AI agent proposes; only the patient's tap confirms      | Accepted |
 
 Template: Status, Context, Decision, Consequences (good and bad), Alternatives considered.
