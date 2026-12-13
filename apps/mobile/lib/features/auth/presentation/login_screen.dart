@@ -180,7 +180,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         const SizedBox(height: 16),
                       ],
                       if (error != null) ...[
-                        _ErrorBanner(message: authErrorMessage(l10n, error)),
+                        _ErrorBanner(
+                          message: authErrorMessage(l10n, error),
+                          details: authErrorDetails(error),
+                        ),
                         const SizedBox(height: 16),
                       ],
                       if (isSignUp) ...[
@@ -385,13 +388,18 @@ class _OrDivider extends StatelessWidget {
 }
 
 class _ErrorBanner extends StatelessWidget {
-  const _ErrorBanner({required this.message});
+  const _ErrorBanner({required this.message, this.details});
 
   final String message;
+
+  /// Raw code/message for support, selectable so it can be copied from the phone.
+  final String? details;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final details = this.details;
+    final text = Text(message, style: TextStyle(color: scheme.onErrorContainer));
     return Semantics(
       liveRegion: true,
       child: DecoratedBox(
@@ -406,7 +414,25 @@ class _ErrorBanner extends StatelessWidget {
             children: [
               Icon(Icons.error_outline, color: scheme.onErrorContainer, size: 20),
               const SizedBox(width: 8),
-              Expanded(child: Text(message, style: TextStyle(color: scheme.onErrorContainer))),
+              Expanded(
+                child:
+                    details == null
+                        ? text
+                        : Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            text,
+                            const SizedBox(height: 4),
+                            SelectableText(
+                              context.l10n.errorDetails(details),
+                              key: const Key('error-details'),
+                              style: Theme.of(
+                                context,
+                              ).textTheme.bodySmall?.copyWith(color: scheme.onErrorContainer),
+                            ),
+                          ],
+                        ),
+              ),
             ],
           ),
         ),

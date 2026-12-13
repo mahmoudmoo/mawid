@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -90,22 +91,113 @@ void main() {
       expect(await client().signIn(), 'id-token');
     });
 
-    test('returns null when the user cancels the picker', () async {
-      when(
-        () => plugin.authenticate(),
-      ).thenThrow(const GoogleSignInException(code: GoogleSignInExceptionCode.canceled));
+    test('returns null when the user dismisses the picker', () async {
+      when(() => plugin.authenticate()).thenThrow(
+        const GoogleSignInException(
+          code: GoogleSignInExceptionCode.canceled,
+          description: 'activity is cancelled by the user.',
+        ),
+      );
 
       expect(await client().signIn(), isNull);
     });
 
-    test('maps other Google errors to googleUnavailable', () async {
-      when(() => plugin.authenticate()).thenThrow(
-        const GoogleSignInException(code: GoogleSignInExceptionCode.clientConfigurationError),
+    test(
+      'a cancel that Google raised after the account was picked is not silent (MAW-34)',
+      () async {
+        when(() => plugin.authenticate()).thenThrow(
+          const GoogleSignInException(
+            code: GoogleSignInExceptionCode.canceled,
+            description: '[16] Account reauth failed.',
+          ),
+        );
+
+        await expectLater(
+          client().signIn(),
+          throwsA(
+            isA<AppFailure>()
+                .having((f) => f.code, 'code', AppErrorCode.googleMisconfigured)
+                .having(
+                  (f) => f.message,
+                  'message',
+                  'google.canceled: [16] Account reauth failed.',
+                ),
+          ),
+        );
+      },
+    );
+
+    test('a cancel without any message is reported too', () async {
+      when(
+        () => plugin.authenticate(),
+      ).thenThrow(const GoogleSignInException(code: GoogleSignInExceptionCode.canceled));
+
+      await expectLater(
+        client().signIn(),
+        throwsA(
+          isA<AppFailure>()
+              .having((f) => f.code, 'code', AppErrorCode.googleMisconfigured)
+              .having((f) => f.message, 'message', 'google.canceled: no description'),
+        ),
+      );
+    });
+
+    for (final (pluginCode, appCode) in [
+      (GoogleSignInExceptionCode.clientConfigurationError, AppErrorCode.googleMisconfigured),
+      (GoogleSignInExceptionCode.providerConfigurationError, AppErrorCode.googleMisconfigured),
+      (GoogleSignInExceptionCode.interrupted, AppErrorCode.googleInterrupted),
+      (GoogleSignInExceptionCode.uiUnavailable, AppErrorCode.googleUnavailable),
+      (GoogleSignInExceptionCode.unknownError, AppErrorCode.googleUnavailable),
+      (GoogleSignInExceptionCode.userMismatch, AppErrorCode.googleUnavailable),
+    ]) {
+      test('maps ${pluginCode.name} to ${appCode.name}, keeping the raw text', () async {
+        when(
+          () => plugin.authenticate(),
+        ).thenThrow(GoogleSignInException(code: pluginCode, description: 'raw text'));
+
+        await expectLater(
+          client().signIn(),
+          throwsA(
+            isA<AppFailure>()
+                .having((f) => f.code, 'code', appCode)
+                .having((f) => f.message, 'message', 'google.${pluginCode.name}: raw text'),
+          ),
+        );
+      });
+    }
+
+    test('a platform error outside the plugin contract becomes a visible failure', () async {
+      when(
+        () => plugin.authenticate(),
+      ).thenThrow(PlatformException(code: 'channel-error', message: 'x' * 400));
+
+      await expectLater(
+        client().signIn(),
+        throwsA(
+          isA<AppFailure>()
+              .having((f) => f.code, 'code', AppErrorCode.googleUnavailable)
+              .having((f) => f.message, 'message', startsWith('PlatformException(channel-error'))
+              .having((f) => f.message!.length, 'clipped length', 301),
+        ),
+      );
+    });
+
+    test('a failed initialise is reported as well', () async {
+      when(
+        () => plugin.initialize(
+          clientId: any(named: 'clientId'),
+          serverClientId: any(named: 'serverClientId'),
+        ),
+      ).thenThrow(
+        const GoogleSignInException(
+          code: GoogleSignInExceptionCode.providerConfigurationError,
+          description: 'no provider dependencies found',
+        ),
       );
 
       await expectLater(
         client().signIn(),
-        throwsA(isA<AppFailure>().having((f) => f.code, 'code', AppErrorCode.googleUnavailable)),
+        throwsA(isA<AppFailure>().having((f) => f.code, 'code', AppErrorCode.googleMisconfigured)),
       );
     });
 
@@ -170,6 +262,16 @@ void main() {
     await tester.pumpAndSettle();
     // On the VM the web-only button compiles to an empty stub.
     expect(tester.takeException(), isNull);
+  });
+
+  test('isUserCancelMessage recognises only a user dismissal', () {
+    expect(isUserCancelMessage('activity is cancelled by the user.'), isTrue);
+    expect(isUserCancelMessage('Canceled by user'), isTrue);
+    // What a dismissed picker actually reports on an Android 16 emulator (Play Services status 16).
+    expect(isUserCancelMessage('[16] Cancelled by user.'), isTrue);
+    expect(isUserCancelMessage('[16] Account reauth failed.'), isFalse);
+    expect(isUserCancelMessage(''), isFalse);
+    expect(isUserCancelMessage(null), isFalse);
   });
 
   test('a failed sign-out is swallowed', () async {

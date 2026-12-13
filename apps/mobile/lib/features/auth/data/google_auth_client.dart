@@ -24,7 +24,8 @@ abstract interface class GoogleAuthClient {
   bool get supportsButtonTap;
 
   /// Runs Google's account picker. Returns the ID token, or `null` when the user cancelled.
-  /// Throws an [AppFailure] (`googleUnavailable`) when Google could not be reached or refused.
+  /// Throws an [AppFailure] (`googleMisconfigured`, `googleInterrupted` or `googleUnavailable`)
+  /// for every other outcome, with Google's raw code and text as its message.
   Future<String?> signIn();
 
   /// ID tokens from the web button. Errors are [AppFailure]s; cancellations are not reported.
@@ -74,8 +75,14 @@ class PluginGoogleAuthClient implements GoogleAuthClient {
       final account = await _google.authenticate();
       return _idTokenOf(account);
     } on GoogleSignInException catch (error) {
-      if (_isCancellation(error)) return null;
-      throw _failure(error);
+      if (_isUserCancellation(error)) return null;
+      throw googleFailureOf(error);
+    } on AppFailure {
+      rethrow;
+    } on Object catch (error) {
+      // Outside the plugin's contract (missing plugin, a class stripped from a release build):
+      // still the user's failed sign-in, so it must be visible, with the raw cause attached.
+      throw AppFailure(code: AppErrorCode.googleUnavailable, message: _clip('$error'));
     }
   }
 
@@ -84,7 +91,9 @@ class PluginGoogleAuthClient implements GoogleAuthClient {
     await _ensureInitialized();
     yield* _google.authenticationEvents
         .handleError((Object error) {
-          if (error is GoogleSignInException && !_isCancellation(error)) throw _failure(error);
+          if (error is GoogleSignInException && !_isUserCancellation(error)) {
+            throw googleFailureOf(error);
+          }
         }, test: (error) => error is GoogleSignInException)
         .where((event) => event is GoogleSignInAuthenticationEventSignIn)
         .map((event) => _idTokenOf((event as GoogleSignInAuthenticationEventSignIn).user));
@@ -122,15 +131,42 @@ class PluginGoogleAuthClient implements GoogleAuthClient {
     return token;
   }
 
-  // Only a deliberate cancel is silent; an interrupted flow is reported so the user can retry.
-  bool _isCancellation(GoogleSignInException error) =>
-      error.code == GoogleSignInExceptionCode.canceled;
-
-  AppFailure _failure(GoogleSignInException error) => AppFailure(
-    code: AppErrorCode.googleUnavailable,
-    message: 'Google sign-in failed: ${error.code.name}',
-  );
+  /// Only a deliberate cancel is silent. On the web every `canceled` is the user closing
+  /// Google's popup. On Android the plugin reports *any* Credential Manager cancellation as
+  /// `canceled`, including Google refusing the app after an account was picked (Play Services
+  /// status 16, e.g. "[16] Account reauth failed." for a package/SHA-1/client mismatch) — that
+  /// was MAW-34's silent failure. A real dismissal carries Credential Manager's own text.
+  bool _isUserCancellation(GoogleSignInException error) =>
+      error.code == GoogleSignInExceptionCode.canceled &&
+      (_isWeb || isUserCancelMessage(error.description));
 }
+
+/// Whether a Credential Manager cancellation message means the user dismissed the UI
+/// (`androidx.credentials` reports "activity is cancelled by the user.", Play Services
+/// "[16] Cancelled by user."). Anything else, including no message at all, is treated as a
+/// failure so it can never vanish silently.
+@visibleForTesting
+bool isUserCancelMessage(String? description) =>
+    description != null &&
+    RegExp('cancell?ed by (the )?user', caseSensitive: false).hasMatch(description);
+
+/// Maps a plugin error to a typed failure, keeping Google's raw code and text as the message so
+/// the "details" line on screen names the exact cause.
+@visibleForTesting
+AppFailure googleFailureOf(GoogleSignInException error) => AppFailure(
+  code: switch (error.code) {
+    // A cancel that reaches here was not the user's (see _isUserCancellation): Google refused.
+    GoogleSignInExceptionCode.canceled ||
+    GoogleSignInExceptionCode.clientConfigurationError ||
+    GoogleSignInExceptionCode.providerConfigurationError => AppErrorCode.googleMisconfigured,
+    GoogleSignInExceptionCode.interrupted => AppErrorCode.googleInterrupted,
+    _ => AppErrorCode.googleUnavailable,
+  },
+  message: _clip('google.${error.code.name}: ${error.description ?? 'no description'}'),
+);
+
+/// Platform messages can carry whole stack traces; a details line needs the first part only.
+String _clip(String text) => text.length <= 300 ? text : '${text.substring(0, 300)}…';
 
 final googleAuthClientProvider = Provider<GoogleAuthClient>(
   (ref) => PluginGoogleAuthClient(webClientId: Env.googleWebClientId),

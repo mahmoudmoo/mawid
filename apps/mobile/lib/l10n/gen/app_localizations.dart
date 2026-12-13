@@ -369,6 +369,24 @@ abstract class AppLocalizations {
   /// **'Google sign-in isn\'t available right now. Use your email and password.'**
   String get errorGoogleDisabled;
 
+  /// Google refused the app itself (OAuth client, signing key or consent screen mismatch); retrying won't help.
+  ///
+  /// In en, this message translates to:
+  /// **'Google didn\'t accept sign-in from this version of the app. Use your email and password for now.'**
+  String get errorGoogleMisconfigured;
+
+  /// Google's sign-in flow was interrupted before it finished.
+  ///
+  /// In en, this message translates to:
+  /// **'Google sign-in was interrupted. Please try again.'**
+  String get errorGoogleInterrupted;
+
+  /// Technical line under an error, for support: the raw error code and message.
+  ///
+  /// In en, this message translates to:
+  /// **'Details: {details}'**
+  String errorDetails(String details);
+
   /// Screen-reader label of the avatar menu.
   ///
   /// In en, this message translates to:

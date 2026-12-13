@@ -155,6 +155,18 @@ class AppLocalizationsEn extends AppLocalizations {
       'Google sign-in isn\'t available right now. Use your email and password.';
 
   @override
+  String get errorGoogleMisconfigured =>
+      'Google didn\'t accept sign-in from this version of the app. Use your email and password for now.';
+
+  @override
+  String get errorGoogleInterrupted => 'Google sign-in was interrupted. Please try again.';
+
+  @override
+  String errorDetails(String details) {
+    return 'Details: $details';
+  }
+
+  @override
   String get accountMenuLabel => 'Account menu';
 
   @override

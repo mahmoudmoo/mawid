@@ -107,22 +107,79 @@ void main() {
         });
 
         for (final (code, message) in [
-          (AppErrorCode.googleTokenInvalid, l10n.errorGoogleFailed),
-          (AppErrorCode.googleEmailUnverified, l10n.errorGoogleEmailUnverified),
-          (AppErrorCode.googleSignInDisabled, l10n.errorGoogleDisabled),
+          (AppErrorCode.googleMisconfigured, l10n.errorGoogleMisconfigured),
+          (AppErrorCode.googleInterrupted, l10n.errorGoogleInterrupted),
+          (AppErrorCode.googleUnavailable, l10n.errorGoogleFailed),
         ]) {
-          testWidgets('an API ${code.wireValue} answer shows its localized message', (
+          testWidgets('a device-side ${code.name} shows its message and the raw cause', (
             tester,
           ) async {
-            repository.googleFailure = AppFailure(code: code);
+            google.signInFailure = AppFailure(
+              code: code,
+              message: 'google.canceled: [16] Account reauth failed.',
+            );
             await launchWithGoogle(tester);
 
             await _tap(tester, 'google-button');
 
             expect(find.text(message), findsOneWidget);
-            expect(find.text(l10n.signInAction), findsOneWidget);
+            expect(
+              find.text(
+                l10n.errorDetails('${code.name} · google.canceled: [16] Account reauth failed.'),
+              ),
+              findsOneWidget,
+            );
+            expect(repository.calls, isEmpty);
           });
         }
+
+        for (final (code, status, message) in [
+          (AppErrorCode.googleTokenInvalid, 401, l10n.errorGoogleFailed),
+          (AppErrorCode.googleEmailUnverified, 403, l10n.errorGoogleEmailUnverified),
+          (AppErrorCode.conflict, 409, l10n.errorGeneric),
+          (AppErrorCode.googleSignInDisabled, 503, l10n.errorGoogleDisabled),
+          (AppErrorCode.network, null, l10n.errorNetwork),
+        ]) {
+          testWidgets(
+            'an API ${code.wireValue ?? code.name} answer shows its message and details',
+            (tester) async {
+              repository.googleFailure = AppFailure(
+                code: code,
+                statusCode: status,
+                message: 'server text',
+                requestId: 'req-1',
+              );
+              await launchWithGoogle(tester);
+
+              await _tap(tester, 'google-button');
+
+              expect(find.text(message), findsOneWidget);
+              final details = [
+                if (status != null) 'HTTP $status',
+                code.wireValue ?? code.name,
+                'server text',
+                'request req-1',
+              ].join(' · ');
+              expect(find.text(l10n.errorDetails(details)), findsOneWidget);
+              expect(find.text(l10n.signInAction), findsOneWidget);
+            },
+          );
+        }
+
+        testWidgets('an unexpected exception is shown with its type, never swallowed', (
+          tester,
+        ) async {
+          google.signInFailure = const FormatException('boom');
+          await launchWithGoogle(tester);
+
+          await _tap(tester, 'google-button');
+
+          expect(find.text(l10n.errorGeneric), findsOneWidget);
+          expect(
+            find.text(l10n.errorDetails('FormatException: FormatException: boom')),
+            findsOneWidget,
+          );
+        });
 
         testWidgets('the form is locked while Google sign-in runs', (tester) async {
           final gate = Completer<void>();
@@ -293,6 +350,8 @@ void main() {
 
         expect(find.byKey(const Key('error-banner')), findsOneWidget);
         expect(find.text(l10n.errorInvalidCredentials), findsOneWidget);
+        // The user's own mistake: the friendly text is the whole story, no technical details.
+        expect(find.byKey(const Key('error-details')), findsNothing);
         expect(
           tester.widget<TextFormField>(find.byKey(const Key('email-field'))).controller?.text,
           'youssef@example.com',

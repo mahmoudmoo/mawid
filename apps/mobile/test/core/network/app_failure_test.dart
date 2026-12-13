@@ -14,6 +14,26 @@ void main() {
     expect(AppErrorCode.unknown.wireValue, isNull);
   });
 
+  test('diagnostics lists status, code, raw message and request id, skipping what is absent', () {
+    expect(
+      const AppFailure(
+        code: AppErrorCode.googleTokenInvalid,
+        statusCode: 401,
+        message: 'wrong audience',
+        requestId: 'r-9',
+      ).diagnostics,
+      'HTTP 401 · GOOGLE_TOKEN_INVALID · wrong audience · request r-9',
+    );
+    expect(
+      const AppFailure(
+        code: AppErrorCode.googleMisconfigured,
+        message: 'google.canceled: [16] Account reauth failed.',
+      ).diagnostics,
+      'googleMisconfigured · google.canceled: [16] Account reauth failed.',
+    );
+    expect(const AppFailure(code: AppErrorCode.network, message: '').diagnostics, 'network');
+  });
+
   test('toString carries the diagnostic fields', () {
     const failure = AppFailure(
       code: AppErrorCode.conflict,
