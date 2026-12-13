@@ -66,7 +66,8 @@ Production therefore only comes from `deploy.yml`, which runs **after** the `CI`
    `flutter_bootstrap.js` answer 200.
 
 **`apk`** (after `deploy` succeeded; the only job with `contents: write`): builds the release APK
-(`pnpm mobile:build:apk:release`, debug-signed until MAW-26), moves the tag `latest` to the deployed commit
+(`pnpm mobile:build:apk:release`, signed with the keystore from `ANDROID_DEBUG_KEYSTORE_BASE64` until MAW-26, see
+[Android signing](#android-signing)), moves the tag `latest` to the deployed commit
 (or creates the release the first time) and uploads `mawid.apk` with `gh release upload --clobber`. The
 download URL never changes.
 
@@ -134,6 +135,9 @@ None. The API URL is compiled into the Flutter build by `deploy.yml` (`API_URL` 
 | `DIRECT_URL`                    | `deploy.yml`, migration step only      | Neon → Connection details → **un**-pooled connection string                                                                                                                                                |
 | `GOOGLE_WEB_CLIENT_ID`          | `deploy.yml`, Flutter web + APK builds | The Google OAuth **web** client id (same value as `NEXT_PUBLIC_GOOGLE_CLIENT_ID`). Unset: the app hides Google sign-in.                                                                                    |
 | `ANDROID_DEBUG_KEYSTORE_BASE64` | `deploy.yml`, APK build (until MAW-26) | Base64 of one fixed debug keystore, so every APK has the SHA-1 registered in Google Cloud. See [Google sign-in setup](#google-sign-in-setup). Unset: the APK still builds, but Google sign-in fails on it. |
+| `MAWID_KEYSTORE_PASSWORD`       | `deploy.yml`, APK build (optional)     | Store password of that keystore. Unset: `android` (debug keystore). For MAW-26's release keystore.                                                                                                         |
+| `MAWID_KEY_ALIAS`               | `deploy.yml`, APK build (optional)     | Key alias. Unset: `androiddebugkey`.                                                                                                                                                                       |
+| `MAWID_KEY_PASSWORD`            | `deploy.yml`, APK build (optional)     | Key password. Unset: `android`.                                                                                                                                                                            |
 
 The `apk` job uses the workflow's own `GITHUB_TOKEN`. CI on pull requests uses none of these.
 
@@ -153,8 +157,9 @@ disables Google sign-in on its own, so nothing breaks.
    - `http://localhost:5000` (Flutter web, `pnpm mobile:run:web`)
    - `http://localhost` (Google requires the bare origin next to localhost ports for FedCM/One Tap)
 3. **Android client** (type _Android_): package `com.mawid.app` and the SHA-1 of the signing key.
-   Until MAW-26 the release APK is **debug-signed**, and a fresh CI runner creates a new debug
-   keystore on every build, so its SHA-1 would never match. Pin one keystore instead:
+   Until MAW-26 the release APK is signed with a **debug keystore**, and a fresh CI runner creates a
+   new one on every build, so its SHA-1 would never match. Pin one keystore instead (see
+   [Android signing](#android-signing) for how the build picks it up):
    - Use your local `~/.android/debug.keystore` (created by any local `flutter build apk`), or create
      one: `keytool -genkeypair -v -keystore debug.keystore -alias androiddebugkey -storepass android -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"`.
    - Read its SHA-1: `keytool -list -v -keystore ~/.android/debug.keystore -alias androiddebugkey -storepass android` and register it on the Android client.
@@ -170,6 +175,32 @@ disables Google sign-in on its own, so nothing breaks.
 
 The Android app sends the **web** client id as `serverClientId`, so its ID tokens carry the web id as
 audience; the Android client id is what lets Google accept the app (package + SHA-1).
+
+### Android signing
+
+`apps/mobile/android/app/build.gradle.kts` signs the **release** build with an explicit keystore
+when these environment variables are set, and with the normal local debug key otherwise (local
+builds and CI's `mobile` job need no secrets):
+
+| Variable                  | Default           | Meaning                                                      |
+| ------------------------- | ----------------- | ------------------------------------------------------------ |
+| `MAWID_KEYSTORE_PATH`     | _(unset)_         | Keystore file. Unset: debug signing. Set but missing: fails. |
+| `MAWID_KEYSTORE_PASSWORD` | `android`         | Store password.                                              |
+| `MAWID_KEY_ALIAS`         | `androiddebugkey` | Key alias.                                                   |
+| `MAWID_KEY_PASSWORD`      | `android`         | Key password.                                                |
+
+The `apk` job decodes `ANDROID_DEBUG_KEYSTORE_BASE64` to `$RUNNER_TEMP/mawid-signing.keystore`,
+exports `MAWID_KEYSTORE_PATH`, builds, and then fails unless the APK's signing-certificate SHA-1
+equals that keystore's. Relying on Gradle's implicit debug key was the MAW-34 bug: Gradle signed
+with a different debug key than the one restored to `~/.android/debug.keystore`.
+
+MAW-26 (release keystore): put the release keystore's base64 in place of the debug one and set the
+`MAWID_KEYSTORE_PASSWORD` / `MAWID_KEY_ALIAS` / `MAWID_KEY_PASSWORD` secrets; nothing else changes.
+Register the new SHA-1 on the Android OAuth client.
+
+To check a local build: `MAWID_KEYSTORE_PATH=/path/to/test.keystore pnpm mobile:build:apk:release`,
+then `apksigner verify --print-certs apps/mobile/build/app/outputs/flutter-apk/app-release.apk`
+must show the same SHA-1 as `keytool -list -v -keystore /path/to/test.keystore`.
 
 ### When Google sign-in fails on the phone
 
