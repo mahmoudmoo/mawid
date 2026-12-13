@@ -139,6 +139,7 @@ describe('StaffBookingSchema', () => {
       },
       cancelledAt: null,
       rescheduledFromId: null,
+      rescheduledTo: null,
       needsReschedule: false,
       patient: { id: 'p1', fullName: 'Mona Adel', phone: '+201001234567' },
     };

@@ -14,17 +14,26 @@ import 'package:mawid/features/patient/presentation/doctor_avatar.dart';
 
 const _slotBorder = Color(0xFF99E6DB);
 const _takenFill = Color(0xFFF1F5F9);
+const _currentFill = Color(0xFFE6FAF6);
 
 /// A doctor's profile and slot picker (`m-doctor`): pick one of the next 14 days, then a free
 /// time, then continue to the confirmation (MAW-16).
 class DoctorProfileScreen extends ConsumerWidget {
-  const DoctorProfileScreen({required this.doctorId, this.rescheduleBookingId, super.key});
+  const DoctorProfileScreen({
+    required this.doctorId,
+    this.rescheduleBookingId,
+    this.currentStartsAt,
+    super.key,
+  });
 
   final String doctorId;
 
   /// Set when the patient is moving an existing booking: the slot then goes to the reschedule
   /// endpoint instead of the confirm screen.
   final String? rescheduleBookingId;
+
+  /// The booking being moved: the picker opens on its day and marks its time as the current one.
+  final String? currentStartsAt;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -33,9 +42,11 @@ class DoctorProfileScreen extends ConsumerWidget {
     final availability = ref.watch(availabilityProvider(doctorId));
     final selection = ref.watch(slotSelectionProvider(doctorId));
 
-    // The picked day, or the first day with something free until the patient picks one.
+    // The picked day; until then the booking's own day when rescheduling (if it can still be
+    // picked), else the first day with something free.
     final data = availability.valueOrNull;
-    final dayDate = selection.date ?? data?.firstBookableDay?.date;
+    final currentDay = _currentDay(data);
+    final dayDate = selection.date ?? currentDay?.date ?? data?.firstBookableDay?.date;
     final pickedSlot =
         selection.slot == null || data == null || dayDate == null
             ? null
@@ -92,6 +103,7 @@ class DoctorProfileScreen extends ConsumerWidget {
                           _TimeGrid(
                             day: dayDate == null ? null : all.dayOf(dayDate),
                             selectedSlot: selection.slot,
+                            currentSlot: rescheduleBookingId == null ? null : currentStartsAt,
                             onPick:
                                 (slot) => ref
                                     .read(slotSelectionProvider(doctorId).notifier)
@@ -112,6 +124,18 @@ class DoctorProfileScreen extends ConsumerWidget {
         ),
       ),
     );
+  }
+}
+
+/// The reschedule's own day when it is still open for booking; `null` otherwise.
+extension on DoctorProfileScreen {
+  AvailabilityDay? _currentDay(DoctorAvailability? data) {
+    final startsAt = currentStartsAt;
+    if (rescheduleBookingId == null || startsAt == null || startsAt.length < 10 || data == null) {
+      return null;
+    }
+    final day = data.dayOf(startsAt.substring(0, 10));
+    return day == null || day.closed ? null : day;
   }
 }
 
@@ -403,10 +427,18 @@ class _DayChips extends StatelessWidget {
 }
 
 class _TimeGrid extends StatelessWidget {
-  const _TimeGrid({required this.day, required this.selectedSlot, required this.onPick});
+  const _TimeGrid({
+    required this.day,
+    required this.selectedSlot,
+    required this.currentSlot,
+    required this.onPick,
+  });
 
   final AvailabilityDay? day;
   final String? selectedSlot;
+
+  /// `startsAt` of the booking being moved, shown outlined and not pickable.
+  final String? currentSlot;
   final ValueChanged<Slot> onPick;
 
   @override
@@ -440,6 +472,7 @@ class _TimeGrid extends StatelessWidget {
               (context, i) => _SlotCell(
                 slot: slots[i],
                 selected: slots[i].startsAt == selectedSlot,
+                current: slots[i].startsAt == currentSlot,
                 onTap: () => onPick(slots[i]),
               ),
         ),
@@ -456,10 +489,18 @@ class _TimeGrid extends StatelessWidget {
 }
 
 class _SlotCell extends StatelessWidget {
-  const _SlotCell({required this.slot, required this.selected, required this.onTap});
+  const _SlotCell({
+    required this.slot,
+    required this.selected,
+    required this.current,
+    required this.onTap,
+  });
 
   final Slot slot;
   final bool selected;
+
+  /// The time the booking being moved holds now.
+  final bool current;
   final VoidCallback onTap;
 
   @override
@@ -467,16 +508,23 @@ class _SlotCell extends StatelessWidget {
     final l10n = context.l10n;
     final scheme = Theme.of(context).colorScheme;
     final label = l10n.clock(slot.time.minutes);
-    final taken = !slot.available;
+    final taken = !slot.available && !current;
     return Semantics(
       button: true,
       selected: selected,
-      enabled: !taken,
-      label: taken ? l10n.slotTaken(label) : label,
+      enabled: !taken && !current,
+      label:
+          current
+              ? l10n.slotCurrent(label)
+              : taken
+              ? l10n.slotTaken(label)
+              : label,
       excludeSemantics: true,
       child: Material(
         color:
-            taken
+            current
+                ? _currentFill
+                : taken
                 ? _takenFill
                 : selected
                 ? brandTeal
@@ -485,12 +533,20 @@ class _SlotCell extends StatelessWidget {
         child: InkWell(
           key: Key('slot-${slot.startsAt}'),
           borderRadius: BorderRadius.circular(12),
-          onTap: taken ? null : onTap,
+          onTap: taken || current ? null : onTap,
           child: Container(
             alignment: Alignment.center,
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: taken ? _takenFill : (selected ? brandTeal : _slotBorder)),
+              border: Border.all(
+                color:
+                    current
+                        ? brandTeal
+                        : taken
+                        ? _takenFill
+                        : (selected ? brandTeal : _slotBorder),
+                width: current ? 2 : 1,
+              ),
             ),
             child: FittedBox(
               fit: BoxFit.scaleDown,
@@ -500,7 +556,9 @@ class _SlotCell extends StatelessWidget {
                   fontWeight: FontWeight.w700,
                   fontSize: 14,
                   color:
-                      taken
+                      current
+                          ? brandTeal
+                          : taken
                           ? scheme.onSurfaceVariant.withValues(alpha: 0.7)
                           : selected
                           ? Colors.white

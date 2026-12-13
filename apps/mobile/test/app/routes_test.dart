@@ -26,6 +26,13 @@ void main() {
     expect(go(doctor, AppRoutes.patientDoctor('d1')), AppRoutes.doctorToday);
   });
 
+  test('the reschedule path carries the booking start so the picker opens on its day', () {
+    expect(
+      AppRoutes.patientReschedule('b1', 'd1', '2026-12-14T18:00:00+02:00'),
+      '/patient/bookings/reschedule/b1/d1?startsAt=2026-12-14T18%3A00%3A00%2B02%3A00',
+    );
+  });
+
   group('redirectFor', () {
     test('restoring the session: only the splash shows', () {
       expect(go(restoring, AppRoutes.login), AppRoutes.splash);

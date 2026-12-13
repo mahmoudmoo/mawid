@@ -19,6 +19,7 @@ const BOOKING_SELECT = {
   source: true,
   cancelledAt: true,
   rescheduledFromId: true,
+  rescheduledTo: { select: { id: true, startsAt: true } },
   needsReschedule: true,
   createdAt: true,
   doctor: {

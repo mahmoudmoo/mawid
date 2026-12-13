@@ -45,10 +45,14 @@ void main() {
       await bookings.expectSlotAvailable(booked.doctorId, firstSlot, free: false);
 
       await bookings.reschedule(booked);
-      final secondSlot = await booking.pickFreeSlotOnOpenDay(3);
+      // The picker opens on the booked day, so a pick without touching the chips stays on it.
+      booking.expectOpenedOnDayOf(booked.startsAt);
+      final secondSlot = await booking.pickFreeSlotOnShownDay();
+      expect(secondSlot.substring(0, 10), booked.startsAt.substring(0, 10));
       await bookings.submitReschedule();
       final moved = await bookings.upcomingStartingAt(secondSlot);
       expect(moved.id, isNot(booked.id));
+      await bookings.expectMovedTo(booked, secondSlot);
       expect(moved.status, BookingStatus.confirmed);
       await bookings.expectUpcoming(moved);
       await bookings.expectSlotAvailable(moved.doctorId, firstSlot, free: true);

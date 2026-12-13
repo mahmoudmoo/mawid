@@ -409,6 +409,7 @@ Booking makeBooking({
   String nameEn = 'Dr. Ahmed Samir',
   String nameAr = 'د. أحمد سمير',
   bool needsReschedule = false,
+  String? rescheduledToStartsAt,
 }) => Booking(
   id: id,
   code: code,
@@ -421,6 +422,7 @@ Booking makeBooking({
   specialty: dentistry,
   feeEgp: 300,
   needsReschedule: needsReschedule,
+  rescheduledToStartsAt: rescheduledToStartsAt,
 );
 
 /// A [BookingsRepository] that keeps bookings in memory like the server: it remembers the
@@ -499,6 +501,7 @@ class FakeBookingsRepository implements BookingsRepository {
   Future<Booking> reschedule(String id, {required String startsAt}) async {
     _failIfScripted();
     rescheduled.add((id: id, startsAt: startsAt));
+    // Like the API: the old booking is cancelled and points at its replacement.
     _replace(
       id,
       (b) => makeBooking(
@@ -506,6 +509,7 @@ class FakeBookingsRepository implements BookingsRepository {
         code: b.code,
         startsAt: b.startsAt,
         status: BookingStatus.cancelled,
+        rescheduledToStartsAt: startsAt,
       ),
     );
     final moved = makeBooking(id: '$id-moved', code: 'MW-${_seq++}', startsAt: startsAt);

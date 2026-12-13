@@ -100,6 +100,8 @@ export const BookingSchema = z.object({
   cancelledAt: z.string().nullable(),
   /** The booking this one replaced, when it came from a reschedule. */
   rescheduledFromId: z.string().nullable(),
+  /** The booking that replaced this one when it was moved (it is then CANCELLED, not withdrawn). */
+  rescheduledTo: z.object({ id: z.string().min(1), startsAt: z.string() }).nullable(),
   /** Set when the doctor's time off now overlaps this visit (MAW-12). */
   needsReschedule: z.boolean(),
 });

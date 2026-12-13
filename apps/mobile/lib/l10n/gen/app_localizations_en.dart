@@ -496,6 +496,19 @@ class AppLocalizationsEn extends AppLocalizations {
   String get statusConfirmed => 'Confirmed';
 
   @override
+  String get statusRescheduled => 'Rescheduled';
+
+  @override
+  String bookingMovedTo(String when) {
+    return 'Moved to $when';
+  }
+
+  @override
+  String slotCurrent(String time) {
+    return '$time, current booking';
+  }
+
+  @override
   String get statusCancelled => 'Cancelled';
 
   @override

@@ -99,6 +99,16 @@ class BookingsRobot {
 
   /// The API now lists the booking as cancelled (Past) and the card has no actions any more. The
   /// list is scrolled, so the Past heading and pills may not be built; the provider is the truth.
+  /// The old booking is listed in Past as cancelled *because it was moved* to [toStartsAt], so
+  /// the app labels it Rescheduled, not Cancelled.
+  Future<void> expectMovedTo(Booking old, String toStartsAt) async {
+    final past = await container.read(pastBookingsProvider.future);
+    final moved = past.firstWhere((b) => b.id == old.id);
+    expect(moved.status, BookingStatus.cancelled);
+    expect(moved.wasRescheduled, isTrue);
+    expect(moved.rescheduledToStartsAt, toStartsAt);
+  }
+
   Future<void> expectCancelled(Booking booking) async {
     final past = await container.read(pastBookingsProvider.future);
     expect(

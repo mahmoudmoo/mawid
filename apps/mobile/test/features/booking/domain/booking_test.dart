@@ -21,6 +21,7 @@ Map<String, Object?> bookingJson({String status = 'CONFIRMED', String source = '
   },
   'cancelledAt': null,
   'rescheduledFromId': null,
+  'rescheduledTo': null,
   'needsReschedule': true,
 };
 
@@ -37,6 +38,22 @@ void main() {
       expect(booking.feeEgp, 300);
       expect(booking.needsReschedule, isTrue);
       expect(booking.time.minutes, 16 * 60 + 30);
+    });
+
+    test('reads the booking that replaced a moved one', () {
+      final json = bookingJson(status: 'CANCELLED')
+        ..['rescheduledTo'] = {'id': 'b2', 'startsAt': '2026-12-14T18:30:00+02:00'};
+      final booking = Booking.fromJson(json);
+      expect(booking.wasRescheduled, isTrue);
+      expect(booking.rescheduledToTime!.minutes, 18 * 60 + 30);
+      expect(booking.rescheduledToTime!.date, '2026-12-14');
+    });
+
+    test('a plain cancelled booking was not rescheduled', () {
+      final booking = Booking.fromJson(bookingJson(status: 'CANCELLED'));
+      expect(booking.rescheduledToStartsAt, isNull);
+      expect(booking.wasRescheduled, isFalse);
+      expect(booking.rescheduledToTime, isNull);
     });
 
     test('rejects a payload it cannot interpret', () {

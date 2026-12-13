@@ -22,9 +22,11 @@ abstract final class AppRoutes {
   static String patientBooked(String bookingId) =>
       '$patientHome/booked/${Uri.encodeComponent(bookingId)}';
 
-  /// A doctor's slot picker in reschedule mode for [bookingId]; lives in the Bookings tab.
-  static String patientReschedule(String bookingId, String doctorId) =>
-      '$patientBookings/reschedule/${Uri.encodeComponent(bookingId)}/${Uri.encodeComponent(doctorId)}';
+  /// A doctor's slot picker in reschedule mode for [bookingId]; lives in the Bookings tab. The
+  /// booking's current [startsAt] is in the URL so the picker opens on its day.
+  static String patientReschedule(String bookingId, String doctorId, String startsAt) =>
+      '$patientBookings/reschedule/${Uri.encodeComponent(bookingId)}/${Uri.encodeComponent(doctorId)}'
+      '?startsAt=${Uri.encodeQueryComponent(startsAt)}';
 
   static const doctorToday = '/doctor/today';
   static const doctorTimeOff = '/doctor/time-off';

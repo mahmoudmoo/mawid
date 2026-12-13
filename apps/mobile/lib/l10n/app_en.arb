@@ -700,6 +700,28 @@
   "@statusConfirmed": {
     "description": "Booking status pill."
   },
+  "statusRescheduled": "Rescheduled",
+  "@statusRescheduled": {
+    "description": "Pill of a booking the patient moved to another time (instead of Cancelled)."
+  },
+  "bookingMovedTo": "Moved to {when}",
+  "@bookingMovedTo": {
+    "description": "Past booking card line naming the time a rescheduled booking was moved to.",
+    "placeholders": {
+      "when": {
+        "type": "String"
+      }
+    }
+  },
+  "slotCurrent": "{time}, current booking",
+  "@slotCurrent": {
+    "description": "Screen-reader label of the slot that holds the booking being rescheduled.",
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
   "statusCancelled": "Cancelled",
   "@statusCancelled": {
     "description": "Booking status pill."

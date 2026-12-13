@@ -36,6 +36,7 @@ function booking(overrides: Partial<StaffBooking> = {}): StaffBooking {
     },
     cancelledAt: null,
     rescheduledFromId: null,
+    rescheduledTo: null,
     needsReschedule: false,
     patient: { id: 'p1', fullName: 'Mariam Tarek', phone: '+201001234567' },
     ...overrides,

@@ -494,6 +494,19 @@ class AppLocalizationsAr extends AppLocalizations {
   String get statusConfirmed => 'مؤكّد';
 
   @override
+  String get statusRescheduled => 'اتنقل';
+
+  @override
+  String bookingMovedTo(String when) {
+    return 'اتنقل لـ $when';
+  }
+
+  @override
+  String slotCurrent(String time) {
+    return '$time، حجزك الحالي';
+  }
+
+  @override
   String get statusCancelled => 'ملغي';
 
   @override

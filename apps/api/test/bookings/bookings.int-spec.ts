@@ -472,6 +472,14 @@ describe('Bookings (integration)', () => {
       expect(moved.code).not.toBe(booking.code);
       const old = await db.prisma.booking.findUniqueOrThrow({ where: { id: booking.id } });
       expect(old.status).toBe('CANCELLED');
+      // The cancelled original points at its replacement so the app can label it "moved".
+      const past = BookingListSchema.parse(
+        (await as(w.patientA).get('/bookings/me?status=past').expect(200)).body,
+      );
+      expect(past.bookings.find((b) => b.id === booking.id)?.rescheduledTo).toEqual({
+        id: moved.id,
+        startsAt: SUN_17,
+      });
     });
 
     it('may move into a slot overlapping its own old time', async () => {
