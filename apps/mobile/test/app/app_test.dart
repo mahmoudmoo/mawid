@@ -63,7 +63,7 @@ void main() {
 
       await tester.tap(find.text('Assistant').last);
       await tester.pumpAndSettle();
-      expect(find.widgetWithText(AppBar, 'Assistant'), findsOneWidget);
+      expect(find.text('Mawid assistant'), findsOneWidget);
     });
 
     testWidgets('Arabic mirrors the tab order (first tab on the right)', (tester) async {
