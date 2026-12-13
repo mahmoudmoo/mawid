@@ -39,9 +39,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get signOut => 'Sign out';
 
   @override
-  String get comingSoon => 'This screen is coming soon.';
-
-  @override
   String get apiStatusTitle => 'API status';
 
   @override
@@ -636,4 +633,96 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get todayNotStarted => 'This visit hasn\'t started yet.';
+
+  @override
+  String get assistantTitle => 'Mawid assistant';
+
+  @override
+  String get assistantSubtitle => 'Books only after you confirm';
+
+  @override
+  String get assistantHello =>
+      'Hi! Tell me what you need — a specialty, a doctor or a day — and I\'ll find a free time.';
+
+  @override
+  String get assistantThinking => 'Checking…';
+
+  @override
+  String get assistantInputHint => 'Type your message…';
+
+  @override
+  String get assistantInputLabel => 'Message';
+
+  @override
+  String get assistantSend => 'Send';
+
+  @override
+  String get assistantSuggestion1 => 'I need a dentist on Thursday after 4';
+
+  @override
+  String get assistantSuggestion2 => 'When is my next booking?';
+
+  @override
+  String get assistantSuggestion3 => 'Cancel my booking';
+
+  @override
+  String get assistantToolTrace => 'Tools the assistant used';
+
+  @override
+  String get assistantCardBook => 'Confirm this booking?';
+
+  @override
+  String get assistantCardCancel => 'Cancel this booking?';
+
+  @override
+  String get assistantCardReschedule => 'Move this booking?';
+
+  @override
+  String get assistantConfirm => 'Confirm';
+
+  @override
+  String get assistantNotNow => 'Not now';
+
+  @override
+  String get assistantYesCancel => 'Yes, cancel';
+
+  @override
+  String get assistantKeep => 'Keep it';
+
+  @override
+  String get assistantBooked => 'Booked';
+
+  @override
+  String get assistantNotBooked => 'Not booked';
+
+  @override
+  String get assistantCancelled => 'Cancelled';
+
+  @override
+  String get assistantKept => 'Kept';
+
+  @override
+  String get assistantMoved => 'Moved';
+
+  @override
+  String get assistantNotMoved => 'Not moved';
+
+  @override
+  String get assistantExpired => 'This offer expired. Ask the assistant again.';
+
+  @override
+  String get assistantClosed => 'This request was already handled.';
+
+  @override
+  String get assistantFailed => 'This couldn\'t be done. Ask the assistant for another time.';
+
+  @override
+  String get assistantUnavailable =>
+      'The assistant isn\'t available right now. You can still book from Home.';
+
+  @override
+  String get assistantTimeout => 'The assistant took too long to answer. Try again.';
+
+  @override
+  String get assistantResumeFailed => 'Couldn\'t load your previous chat.';
 }

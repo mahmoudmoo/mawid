@@ -75,7 +75,7 @@ final routerProvider = Provider<GoRouter>((ref) {
               ),
             ],
           ),
-          _branch(AppRoutes.patientAssistant, const PatientAssistantScreen()),
+          _branch(AppRoutes.patientAssistant, const AssistantScreen()),
           _branch(
             AppRoutes.patientBookings,
             const MyBookingsScreen(),

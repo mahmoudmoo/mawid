@@ -39,9 +39,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get signOut => 'خروج';
 
   @override
-  String get comingSoon => 'الشاشة دي جاية قريب.';
-
-  @override
   String get apiStatusTitle => 'حالة السيرفر';
 
   @override
@@ -633,4 +630,95 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get todayNotStarted => 'الزيارة دي لسه ما بدأتش.';
+
+  @override
+  String get assistantTitle => 'مساعد موعد';
+
+  @override
+  String get assistantSubtitle => 'مابيحجزش غير بعد تأكيدك';
+
+  @override
+  String get assistantHello =>
+      'أهلًا! قولّي محتاج إيه: تخصص أو دكتور أو يوم، وأنا أدوّرلك على ميعاد فاضي.';
+
+  @override
+  String get assistantThinking => 'بدوّر…';
+
+  @override
+  String get assistantInputHint => 'اكتب رسالتك…';
+
+  @override
+  String get assistantInputLabel => 'الرسالة';
+
+  @override
+  String get assistantSend => 'إرسال';
+
+  @override
+  String get assistantSuggestion1 => 'عايز دكتور أسنان الخميس بعد العصر';
+
+  @override
+  String get assistantSuggestion2 => 'حجزي الجاي إمتى؟';
+
+  @override
+  String get assistantSuggestion3 => 'الغي حجزي';
+
+  @override
+  String get assistantToolTrace => 'الأدوات اللي استخدمها المساعد';
+
+  @override
+  String get assistantCardBook => 'تأكّد الحجز ده؟';
+
+  @override
+  String get assistantCardCancel => 'تلغي الحجز ده؟';
+
+  @override
+  String get assistantCardReschedule => 'تغيّر ميعاد الحجز ده؟';
+
+  @override
+  String get assistantConfirm => 'تأكيد';
+
+  @override
+  String get assistantNotNow => 'مش دلوقتي';
+
+  @override
+  String get assistantYesCancel => 'أيوه، الغي';
+
+  @override
+  String get assistantKeep => 'سيبه';
+
+  @override
+  String get assistantBooked => 'اتحجز';
+
+  @override
+  String get assistantNotBooked => 'ماتحجزش';
+
+  @override
+  String get assistantCancelled => 'اتلغى';
+
+  @override
+  String get assistantKept => 'لسه موجود';
+
+  @override
+  String get assistantMoved => 'اتغيّر';
+
+  @override
+  String get assistantNotMoved => 'ماتغيّرش';
+
+  @override
+  String get assistantExpired => 'العرض ده خلص وقته. اطلب من المساعد تاني.';
+
+  @override
+  String get assistantClosed => 'الطلب ده اتنفّذ قبل كده.';
+
+  @override
+  String get assistantFailed => 'ده منفعش. اطلب من المساعد ميعاد تاني.';
+
+  @override
+  String get assistantUnavailable => 'المساعد مش متاح دلوقتي. تقدر تحجز من الرئيسية.';
+
+  @override
+  String get assistantTimeout => 'المساعد اتأخر في الرد. جرّب تاني.';
+
+  @override
+  String get assistantResumeFailed => 'مقدرناش نحمّل المحادثة اللي فاتت.';
 }
