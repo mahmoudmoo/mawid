@@ -91,6 +91,37 @@
     "comingSoon": "Coming soon",
     "comingSoonBody": "This page is being built."
   },
+  "chats": {
+    "subtitle": "Every conversation with the booking assistant, with the tools it used.",
+    "filterLabel": "Filter by outcome",
+    "filterAll": "All",
+    "outcome": {
+      "booked": "Booked",
+      "cancelled": "Cancelled",
+      "rescheduled": "Rescheduled",
+      "answered": "Answered",
+      "no_slot": "No slot found"
+    },
+    "listLabel": "Conversations",
+    "loadMore": "Load more",
+    "loadError": "We could not load the conversations.",
+    "empty": {
+      "title": "No conversations yet",
+      "body": "Chats patients have with the assistant will appear here."
+    },
+    "emptyFiltered": {
+      "title": "No conversations with this outcome",
+      "body": "Try another filter."
+    },
+    "selectTitle": "Select a conversation",
+    "selectBody": "Pick a conversation to read the transcript.",
+    "transcriptLabel": "Conversation with {name}",
+    "transcriptError": "We could not load this conversation.",
+    "roleUser": "Patient",
+    "roleAssistant": "Assistant",
+    "toolFailed": "failed: {summary}",
+    "auditNote": "Tool calls are logged for every action, so you can audit what the assistant did."
+  },
   "doctors": {
     "add": "Add doctor",
     "addTitle": "New doctor",

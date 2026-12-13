@@ -11,10 +11,7 @@ vi.mock('next-intl/server', () => ({
 }));
 vi.mock('next/navigation', () => ({ notFound: vi.fn() }));
 
-describe.each([
-  ['overview', overview],
-  ['chats', chats],
-] as const)('%s page', (route, page) => {
+describe.each([['overview', overview]] as const)('%s page', (route, page) => {
   const params = Promise.resolve({ locale: 'en' });
 
   it('exports static params, metadata and a page of its own section', async () => {
@@ -27,6 +24,7 @@ describe.each([
 describe.each([
   ['doctors', doctors],
   ['calendar', calendar],
+  ['chats', chats],
 ])('%s page with its own route', (_name, page) => {
   const params = Promise.resolve({ locale: 'en' });
 
