@@ -17,9 +17,9 @@ describe('CronController', () => {
       ],
     }).compile();
     const report = { status: 'ok' as const, ranAt: '2026-12-10T03:00:00.000Z', tasks: [] };
-    runDaily.mockReturnValue(report);
+    runDaily.mockResolvedValue(report);
 
-    expect(moduleRef.get(CronController).daily()).toBe(report);
+    await expect(moduleRef.get(CronController).daily()).resolves.toBe(report);
     expect(runDaily).toHaveBeenCalledTimes(1);
   });
 });

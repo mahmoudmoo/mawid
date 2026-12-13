@@ -91,6 +91,24 @@ export function toStaffBooking(record: BookingRecord): StaffBooking {
   };
 }
 
+/** The slot a booking would take, in the clinic's offset; what the agent's confirm card shows. */
+export interface BookingPreview {
+  doctorId: string;
+  startsAt: string;
+  endsAt: string;
+  timeZone: string;
+}
+
+function previewOf(doctor: BookingDoctor, startsAt: Date): BookingPreview {
+  const endsAt = new Date(startsAt.getTime() + doctor.visitMinutes * MINUTE_MS);
+  return {
+    doctorId: doctor.id,
+    startsAt: toIsoWithOffset(startsAt, doctor.timeZone),
+    endsAt: toIsoWithOffset(endsAt, doctor.timeZone),
+    timeZone: doctor.timeZone,
+  };
+}
+
 /** `2026-12-13` → local date (the query schema has already checked it is a real date). */
 function parseLocalDate(value: string): LocalDate {
   const [year, month, day] = value.split('-').map(Number);
@@ -195,20 +213,56 @@ export class BookingsService {
    * @throws ConflictException `BOOKING_NOT_ACTIVE` / `TOO_LATE_TO_CANCEL`.
    */
   async cancel(principal: AuthPrincipal, id: string): Promise<BookingResponse> {
-    const isAdmin = principal.role === 'CLINIC_ADMIN';
-    const scope: BookingScope = isAdmin
-      ? { clinicId: requireClinicId(principal) }
-      : { patientId: principal.userId };
-    const record = await this.repo.findOne(id, scope);
-    if (!record) throw notFound();
-    if (record.status !== 'CONFIRMED') throw notActive();
-    const now = this.clock.now();
-    if (!isAdmin) this.assertCancelWindow(record, now);
-
-    const cancelled = await this.repo.cancel(record.id, now);
+    const record = await this.findCancellable(principal, id);
+    const cancelled = await this.repo.cancel(record.id, this.clock.now());
     if (!cancelled) throw notActive();
     this.cache.invalidateDoctor(record.doctorId);
     return { booking: toBooking(cancelled) };
+  }
+
+  /**
+   * Dry run of {@link create} for the AI agent's `propose_booking` tool: the same lead-time and
+   * slot re-check, but nothing is written. The agent only ever proposes; the booking is created
+   * later by {@link create} when the patient confirms (Standards §10), which checks everything
+   * again — this answer can be stale by then.
+   *
+   * @throws NotFoundException unknown or non-bookable doctor.
+   * @throws UnprocessableEntityException `BOOKING_TOO_SOON` / `OUTSIDE_WORKING_HOURS`.
+   * @throws ConflictException `SLOT_TAKEN`.
+   */
+  async previewCreate(input: CreateBookingInput): Promise<BookingPreview> {
+    const doctor = await this.repo.findBookableDoctor(input.doctorId);
+    if (!doctor) throw notFound('Doctor');
+    const startsAt = new Date(input.startsAt);
+    await this.assertBookable(doctor, startsAt, BOOKING_LEAD_MINUTES);
+    return previewOf(doctor, startsAt);
+  }
+
+  /**
+   * Dry run of {@link cancel} for the agent's `propose_cancel` tool: the booking must be the
+   * caller's own, still CONFIRMED and outside the cancellation window. Nothing is written.
+   *
+   * @throws NotFoundException not the caller's booking.
+   * @throws ConflictException `BOOKING_NOT_ACTIVE` / `TOO_LATE_TO_CANCEL`.
+   */
+  async previewCancel(principal: AuthPrincipal, id: string): Promise<Booking> {
+    return toBooking(await this.findCancellable(principal, id));
+  }
+
+  /**
+   * Dry run of {@link reschedule} for the agent's `propose_reschedule` tool. Nothing is written.
+   *
+   * @throws NotFoundException not the patient's booking, or the doctor stopped taking bookings.
+   * @throws ConflictException `BOOKING_NOT_ACTIVE` / `TOO_LATE_TO_CANCEL` / `SLOT_TAKEN`.
+   * @throws UnprocessableEntityException `BOOKING_TOO_SOON` / `OUTSIDE_WORKING_HOURS`.
+   */
+  async previewReschedule(
+    principal: AuthPrincipal,
+    id: string,
+    input: RescheduleBookingInput,
+  ): Promise<{ booking: Booking; to: BookingPreview }> {
+    const { record, doctor, startsAt } = await this.checkReschedule(principal, id, input);
+    return { booking: toBooking(record), to: previewOf(doctor, startsAt) };
   }
 
   /**
@@ -225,18 +279,8 @@ export class BookingsService {
     input: RescheduleBookingInput,
     source: 'APP' | 'AGENT' = 'APP',
   ): Promise<BookingResponse> {
-    const record = await this.repo.findOne(id, { patientId: principal.userId });
-    if (!record) throw notFound();
-    if (record.status !== 'CONFIRMED') throw notActive();
+    const { record, doctor, startsAt } = await this.checkReschedule(principal, id, input);
     const now = this.clock.now();
-    // Rescheduling cancels the original visit, so the cancellation window applies to it.
-    this.assertCancelWindow(record, now);
-
-    const doctor = await this.repo.findBookableDoctor(record.doctorId);
-    if (!doctor) throw notFound('Doctor');
-    const startsAt = new Date(input.startsAt);
-    await this.assertBookable(doctor, startsAt, BOOKING_LEAD_MINUTES, record.id);
-
     const moved = await this.repo.reschedule(
       record.id,
       {
@@ -371,6 +415,41 @@ export class BookingsService {
       );
     }
     return existing;
+  }
+
+  /**
+   * A CONFIRMED booking the caller may cancel: a patient their own (until the cancellation
+   * window), a clinic admin any of the clinic's. Others' bookings are 404, so ids cannot be probed.
+   */
+  private async findCancellable(principal: AuthPrincipal, id: string): Promise<BookingRecord> {
+    const isAdmin = principal.role === 'CLINIC_ADMIN';
+    const scope: BookingScope = isAdmin
+      ? { clinicId: requireClinicId(principal) }
+      : { patientId: principal.userId };
+    const record = await this.repo.findOne(id, scope);
+    if (!record) throw notFound();
+    if (record.status !== 'CONFIRMED') throw notActive();
+    if (!isAdmin) this.assertCancelWindow(record, this.clock.now());
+    return record;
+  }
+
+  /** Every rule of a reschedule, checked without writing anything. */
+  private async checkReschedule(
+    principal: AuthPrincipal,
+    id: string,
+    input: RescheduleBookingInput,
+  ): Promise<{ record: BookingRecord; doctor: BookingDoctor; startsAt: Date }> {
+    const record = await this.repo.findOne(id, { patientId: principal.userId });
+    if (!record) throw notFound();
+    if (record.status !== 'CONFIRMED') throw notActive();
+    // Rescheduling cancels the original visit, so the cancellation window applies to it.
+    this.assertCancelWindow(record, this.clock.now());
+
+    const doctor = await this.repo.findBookableDoctor(record.doctorId);
+    if (!doctor) throw notFound('Doctor');
+    const startsAt = new Date(input.startsAt);
+    await this.assertBookable(doctor, startsAt, BOOKING_LEAD_MINUTES, record.id);
+    return { record, doctor, startsAt };
   }
 
   private assertCancelWindow(record: BookingRecord, now: Date): void {

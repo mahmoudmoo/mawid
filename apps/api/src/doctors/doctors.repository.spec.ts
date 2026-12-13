@@ -49,6 +49,22 @@ describe('DoctorsRepository (unit)', () => {
     );
   });
 
+  it('matches a name fragment in English or Arabic, case-insensitively', async () => {
+    const { doctor, repo } = setup();
+    await repo.listAccepting({ name: 'sara' });
+    expect(doctor.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          acceptingBookings: true,
+          OR: [
+            { nameEn: { contains: 'sara', mode: 'insensitive' } },
+            { nameAr: { contains: 'sara', mode: 'insensitive' } },
+          ],
+        },
+      }),
+    );
+  });
+
   it('finds an accepting doctor, optionally within a clinic', async () => {
     const { doctor, repo } = setup();
     await repo.findAcceptingById('d1');

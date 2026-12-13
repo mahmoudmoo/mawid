@@ -38,6 +38,10 @@ export const ErrorCode = {
   OUTSIDE_WORKING_HOURS: 'OUTSIDE_WORKING_HOURS',
   /** 422: the slot starts in the past or inside the booking lead time. */
   BOOKING_TOO_SOON: 'BOOKING_TOO_SOON',
+  /** 410: the agent's proposal was not confirmed within 10 minutes; ask the agent again. */
+  ACTION_EXPIRED: 'ACTION_EXPIRED',
+  /** 409: the agent's proposal was already confirmed, dismissed or failed. */
+  ACTION_ALREADY_RESOLVED: 'ACTION_ALREADY_RESOLVED',
   RATE_LIMITED: 'RATE_LIMITED',
   /**
    * 503: the database is momentarily saturated (no free connection, or a lock conflict it

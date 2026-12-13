@@ -1,0 +1,36 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`AgentToolRegistry declares exactly the six allow-listed tools (names and descriptions pinned) 1`] = `
+[
+  {
+    "description": "Find bookable doctors by specialty key and/or part of their name (English or Arabic).",
+    "kind": "read",
+    "name": "search_doctors",
+  },
+  {
+    "description": "Free appointment slots on one day (default today) for a doctorId or a specialty, optionally between "after" and "before" (HH:MM). Returns at most 6, earliest first.",
+    "kind": "read",
+    "name": "get_availability",
+  },
+  {
+    "description": "List the patient's own upcoming (default) or past bookings.",
+    "kind": "read",
+    "name": "list_my_bookings",
+  },
+  {
+    "description": "Propose booking a free slot. Does NOT book: the patient must tap Confirm on the card.",
+    "kind": "propose",
+    "name": "propose_booking",
+  },
+  {
+    "description": "Propose cancelling one of the patient's bookings. Does NOT cancel: the patient must confirm.",
+    "kind": "propose",
+    "name": "propose_cancel",
+  },
+  {
+    "description": "Propose moving one of the patient's bookings to a new free slot of the same doctor. Does NOT move it: the patient must confirm.",
+    "kind": "propose",
+    "name": "propose_reschedule",
+  },
+]
+`;

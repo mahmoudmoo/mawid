@@ -81,17 +81,27 @@ export class DoctorsRepository {
 
   /**
    * Doctors patients may book. `clinicId` is only given for staff accounts (patients belong to no
-   * clinic), so a doctor of another clinic never leaks to that clinic's staff.
+   * clinic), so a doctor of another clinic never leaks to that clinic's staff. `name` is a
+   * case-insensitive fragment of the English or Arabic name (the agent's `search_doctors`).
    */
   listAccepting(filter: {
     clinicId?: string | undefined;
     specialtyKey?: string | undefined;
+    name?: string | undefined;
   }): Promise<DoctorRecord[]> {
     return this.prisma.doctor.findMany({
       where: {
         acceptingBookings: true,
         ...(filter.clinicId === undefined ? {} : { clinicId: filter.clinicId }),
         ...(filter.specialtyKey === undefined ? {} : { specialty: { key: filter.specialtyKey } }),
+        ...(filter.name === undefined
+          ? {}
+          : {
+              OR: [
+                { nameEn: { contains: filter.name, mode: 'insensitive' as const } },
+                { nameAr: { contains: filter.name, mode: 'insensitive' as const } },
+              ],
+            }),
       },
       select: DOCTOR_SELECT,
       orderBy: [{ nameEn: 'asc' }, { id: 'asc' }],

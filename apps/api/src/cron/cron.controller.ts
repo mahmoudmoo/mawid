@@ -23,7 +23,7 @@ export class CronController {
   /** Daily housekeeping run. */
   @Get('daily')
   @HttpCode(200)
-  daily(): CronRunResponse {
+  daily(): Promise<CronRunResponse> {
     return this.cron.runDaily();
   }
 }

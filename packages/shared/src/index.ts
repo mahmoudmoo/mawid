@@ -162,3 +162,18 @@ export {
   type CalendarSlot,
   type CalendarSlotState,
 } from './calendar';
+export {
+  AgentActionParamsSchema,
+  AgentActionResponseSchema,
+  AgentActionSchema,
+  ConfirmAgentActionResponseSchema,
+  PENDING_ACTION_TTL_MINUTES,
+  PendingActionKindSchema,
+  PendingActionStatusSchema,
+  type AgentAction,
+  type AgentActionParams,
+  type AgentActionResponse,
+  type ConfirmAgentActionResponse,
+  type PendingActionKind,
+  type PendingActionStatus,
+} from './agent';
