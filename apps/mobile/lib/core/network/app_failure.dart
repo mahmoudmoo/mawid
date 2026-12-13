@@ -52,6 +52,18 @@ enum AppErrorCode {
   /// 422 on booking: the slot starts in the past or inside the booking lead time.
   bookingTooSoon('BOOKING_TOO_SOON'),
 
+  /// 410 on an assistant confirm: the proposal was not confirmed within 10 minutes.
+  actionExpired('ACTION_EXPIRED'),
+
+  /// 409 on an assistant confirm/dismiss: the proposal was already confirmed, dismissed or failed.
+  actionAlreadyResolved('ACTION_ALREADY_RESOLVED'),
+
+  /// 503 (or a stream `error` event): the assistant is not available on this deployment.
+  aiUnavailable('AI_UNAVAILABLE'),
+
+  /// Stream `error` event: the assistant did not finish in time.
+  aiTimeout('AI_TIMEOUT'),
+
   /// Google's own sign-in step failed on the device for a reason we can't name more precisely.
   googleUnavailable(null),
 

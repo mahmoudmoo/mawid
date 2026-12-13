@@ -171,4 +171,21 @@ void main() {
     await expectLater(dio.get<void>('/me'), throwsA(isA<DioException>()));
     expect(repository.refreshCount, 0);
   });
+
+  test('the streaming client bears the token and refreshes on 401 like the shared one', () async {
+    final streaming = container.read(streamingDioProvider)..httpClientAdapter = adapter;
+    expect(streaming, isNot(same(dio)));
+    expect(streaming.options.baseUrl, Env.apiUrl);
+    expect(streaming.options.headers[clientHeader], mobileClient);
+    await signIn();
+    validTokens = {'access-2'};
+
+    await streaming.get<void>('/me');
+
+    expect(repository.refreshCount, 1);
+    expect(adapter.requests.map((r) => r.headers['authorization']), [
+      'Bearer access-1',
+      'Bearer access-2',
+    ]);
+  });
 }

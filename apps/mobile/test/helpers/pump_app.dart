@@ -8,6 +8,7 @@ import 'package:mawid/core/l10n/l10n.dart';
 import 'package:mawid/core/l10n/locale_controller.dart';
 import 'package:mawid/core/reminders/reminder_providers.dart';
 import 'package:mawid/core/storage/secure_store.dart';
+import 'package:mawid/features/assistant/data/dio_agent_repository.dart';
 import 'package:mawid/features/auth/data/dio_auth_repository.dart';
 import 'package:mawid/features/auth/data/google_auth_client.dart';
 import 'package:mawid/features/auth/domain/session.dart';
@@ -19,6 +20,7 @@ import 'package:mawid/features/doctor/data/dio_time_off_repository.dart';
 import 'package:mawid/features/doctors/data/dio_doctors_repository.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'fake_agent_repository.dart';
 import 'fakes.dart';
 
 /// Builds the provider overrides every widget test needs: in-memory preferences and a fake
@@ -42,6 +44,7 @@ Future<List<Override>> baseOverrides({
     doctorsRepositoryProvider.overrideWithValue(FakeDoctorsRepository()),
     availabilityRepositoryProvider.overrideWithValue(FakeAvailabilityRepository()),
     bookingsRepositoryProvider.overrideWithValue(FakeBookingsRepository()),
+    agentRepositoryProvider.overrideWithValue(FakeAgentRepository()),
     // Never the real plugin: reminders are exercised through a recording fake.
     localNotificationsProvider.overrideWithValue(FakeLocalNotifications(isSupported: false)),
     clockProvider.overrideWithValue(() => testNow),

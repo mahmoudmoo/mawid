@@ -27,6 +27,9 @@ dependencies:
   shared_preferences: ^2.5.3
   timezone: ^0.10.1
   url_launcher: ^6.3.2
+  # fetch + ReadableStream for the assistant's streamed answer on the web build (dio's XHR
+  # adapter buffers the whole response).
+  web: ^1.1.1
 
 dev_dependencies:
   build_runner: ^2.5.4
@@ -70,3 +73,7 @@ flutter:
           weight: 600
         - asset: assets/fonts/IBMPlexSansArabic-Bold.ttf
           weight: 700
+    # Apache-2.0 (assets/fonts/LICENSE-RobotoMono.txt). Only the assistant's tool trace uses it.
+    - family: RobotoMono
+      fonts:
+        - asset: assets/fonts/RobotoMono-Regular.ttf

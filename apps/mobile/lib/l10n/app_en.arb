@@ -40,10 +40,6 @@
   "@signOut": {
     "description": "Sign-out button."
   },
-  "comingSoon": "This screen is coming soon.",
-  "@comingSoon": {
-    "description": "Body of placeholder screens."
-  },
   "apiStatusTitle": "API status",
   "@apiStatusTitle": {
     "description": "Debug-only screen that calls GET /health."
@@ -911,5 +907,125 @@
   "todayNotStarted": "This visit hasn't started yet.",
   "@todayNotStarted": {
     "description": "Doctor Today snackbar: the server refused marking a future visit."
+  },
+  "assistantTitle": "Mawid assistant",
+  "@assistantTitle": {
+    "description": "Assistant tab header title."
+  },
+  "assistantSubtitle": "Books only after you confirm",
+  "@assistantSubtitle": {
+    "description": "Assistant header subtitle: it never books on its own."
+  },
+  "assistantHello": "Hi! Tell me what you need — a specialty, a doctor or a day — and I'll find a free time.",
+  "@assistantHello": {
+    "description": "Welcome bubble at the top of the chat."
+  },
+  "assistantThinking": "Checking…",
+  "@assistantThinking": {
+    "description": "Shown while the assistant is preparing its answer."
+  },
+  "assistantInputHint": "Type your message…",
+  "@assistantInputHint": {
+    "description": "Placeholder of the chat input."
+  },
+  "assistantInputLabel": "Message",
+  "@assistantInputLabel": {
+    "description": "Accessible label of the chat input."
+  },
+  "assistantSend": "Send",
+  "@assistantSend": {
+    "description": "Accessible label of the send button."
+  },
+  "assistantSuggestion1": "I need a dentist on Thursday after 4",
+  "@assistantSuggestion1": {
+    "description": "Suggested prompt: book a visit."
+  },
+  "assistantSuggestion2": "When is my next booking?",
+  "@assistantSuggestion2": {
+    "description": "Suggested prompt: ask about bookings."
+  },
+  "assistantSuggestion3": "Cancel my booking",
+  "@assistantSuggestion3": {
+    "description": "Suggested prompt: cancel a visit."
+  },
+  "assistantToolTrace": "Tools the assistant used",
+  "@assistantToolTrace": {
+    "description": "Accessible label of the tool-call trace box."
+  },
+  "assistantCardBook": "Confirm this booking?",
+  "@assistantCardBook": {
+    "description": "Confirm card title for a new booking."
+  },
+  "assistantCardCancel": "Cancel this booking?",
+  "@assistantCardCancel": {
+    "description": "Confirm card title for cancelling a visit."
+  },
+  "assistantCardReschedule": "Move this booking?",
+  "@assistantCardReschedule": {
+    "description": "Confirm card title for moving a visit to a new time."
+  },
+  "assistantConfirm": "Confirm",
+  "@assistantConfirm": {
+    "description": "Confirm card: carry out the booking or move."
+  },
+  "assistantNotNow": "Not now",
+  "@assistantNotNow": {
+    "description": "Confirm card: decline the booking or move."
+  },
+  "assistantYesCancel": "Yes, cancel",
+  "@assistantYesCancel": {
+    "description": "Cancel card: cancel the visit."
+  },
+  "assistantKeep": "Keep it",
+  "@assistantKeep": {
+    "description": "Cancel card: keep the visit."
+  },
+  "assistantBooked": "Booked",
+  "@assistantBooked": {
+    "description": "Pill on a confirmed booking card."
+  },
+  "assistantNotBooked": "Not booked",
+  "@assistantNotBooked": {
+    "description": "Pill on a declined booking card."
+  },
+  "assistantCancelled": "Cancelled",
+  "@assistantCancelled": {
+    "description": "Pill on a confirmed cancel card."
+  },
+  "assistantKept": "Kept",
+  "@assistantKept": {
+    "description": "Pill on a declined cancel card."
+  },
+  "assistantMoved": "Moved",
+  "@assistantMoved": {
+    "description": "Pill on a confirmed reschedule card."
+  },
+  "assistantNotMoved": "Not moved",
+  "@assistantNotMoved": {
+    "description": "Pill on a declined reschedule card."
+  },
+  "assistantExpired": "This offer expired. Ask the assistant again.",
+  "@assistantExpired": {
+    "description": "Confirm card: not confirmed within 10 minutes."
+  },
+  "assistantClosed": "This request was already handled.",
+  "@assistantClosed": {
+    "description": "Confirm card: already confirmed or declined elsewhere."
+  },
+  "assistantFailed": "This couldn't be done. Ask the assistant for another time.",
+  "@assistantFailed": {
+    "description": "Confirm card: the API refused it for good."
+  },
+  "assistantUnavailable": "The assistant isn't available right now. You can still book from Home.",
+  "@assistantUnavailable": {
+    "description": "The AI assistant is not configured or failed."
+  },
+  "assistantTimeout": "The assistant took too long to answer. Try again.",
+  "@assistantTimeout": {
+    "description": "The AI assistant timed out."
+  },
+  "assistantResumeFailed": "Couldn't load your previous chat.",
+  "@assistantResumeFailed": {
+    "description": "Loading the last conversation failed."
   }
 }

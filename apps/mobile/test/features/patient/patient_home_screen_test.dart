@@ -187,7 +187,7 @@ void main() {
         await tester.tap(find.byKey(const Key('chat-banner')));
         await tester.pumpAndSettle();
 
-        expect(find.widgetWithText(AppBar, l10n.tabAssistant), findsOneWidget);
+        expect(find.text(l10n.assistantTitle), findsOneWidget);
       });
 
       testWidgets('the avatar menu switches the language', (tester) async {

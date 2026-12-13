@@ -153,12 +153,6 @@ abstract class AppLocalizations {
   /// **'Sign out'**
   String get signOut;
 
-  /// Body of placeholder screens.
-  ///
-  /// In en, this message translates to:
-  /// **'This screen is coming soon.'**
-  String get comingSoon;
-
   /// Debug-only screen that calls GET /health.
   ///
   /// In en, this message translates to:
@@ -1202,6 +1196,186 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This visit hasn\'t started yet.'**
   String get todayNotStarted;
+
+  /// Assistant tab header title.
+  ///
+  /// In en, this message translates to:
+  /// **'Mawid assistant'**
+  String get assistantTitle;
+
+  /// Assistant header subtitle: it never books on its own.
+  ///
+  /// In en, this message translates to:
+  /// **'Books only after you confirm'**
+  String get assistantSubtitle;
+
+  /// Welcome bubble at the top of the chat.
+  ///
+  /// In en, this message translates to:
+  /// **'Hi! Tell me what you need — a specialty, a doctor or a day — and I\'ll find a free time.'**
+  String get assistantHello;
+
+  /// Shown while the assistant is preparing its answer.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking…'**
+  String get assistantThinking;
+
+  /// Placeholder of the chat input.
+  ///
+  /// In en, this message translates to:
+  /// **'Type your message…'**
+  String get assistantInputHint;
+
+  /// Accessible label of the chat input.
+  ///
+  /// In en, this message translates to:
+  /// **'Message'**
+  String get assistantInputLabel;
+
+  /// Accessible label of the send button.
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get assistantSend;
+
+  /// Suggested prompt: book a visit.
+  ///
+  /// In en, this message translates to:
+  /// **'I need a dentist on Thursday after 4'**
+  String get assistantSuggestion1;
+
+  /// Suggested prompt: ask about bookings.
+  ///
+  /// In en, this message translates to:
+  /// **'When is my next booking?'**
+  String get assistantSuggestion2;
+
+  /// Suggested prompt: cancel a visit.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel my booking'**
+  String get assistantSuggestion3;
+
+  /// Accessible label of the tool-call trace box.
+  ///
+  /// In en, this message translates to:
+  /// **'Tools the assistant used'**
+  String get assistantToolTrace;
+
+  /// Confirm card title for a new booking.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm this booking?'**
+  String get assistantCardBook;
+
+  /// Confirm card title for cancelling a visit.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel this booking?'**
+  String get assistantCardCancel;
+
+  /// Confirm card title for moving a visit to a new time.
+  ///
+  /// In en, this message translates to:
+  /// **'Move this booking?'**
+  String get assistantCardReschedule;
+
+  /// Confirm card: carry out the booking or move.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm'**
+  String get assistantConfirm;
+
+  /// Confirm card: decline the booking or move.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get assistantNotNow;
+
+  /// Cancel card: cancel the visit.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes, cancel'**
+  String get assistantYesCancel;
+
+  /// Cancel card: keep the visit.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep it'**
+  String get assistantKeep;
+
+  /// Pill on a confirmed booking card.
+  ///
+  /// In en, this message translates to:
+  /// **'Booked'**
+  String get assistantBooked;
+
+  /// Pill on a declined booking card.
+  ///
+  /// In en, this message translates to:
+  /// **'Not booked'**
+  String get assistantNotBooked;
+
+  /// Pill on a confirmed cancel card.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled'**
+  String get assistantCancelled;
+
+  /// Pill on a declined cancel card.
+  ///
+  /// In en, this message translates to:
+  /// **'Kept'**
+  String get assistantKept;
+
+  /// Pill on a confirmed reschedule card.
+  ///
+  /// In en, this message translates to:
+  /// **'Moved'**
+  String get assistantMoved;
+
+  /// Pill on a declined reschedule card.
+  ///
+  /// In en, this message translates to:
+  /// **'Not moved'**
+  String get assistantNotMoved;
+
+  /// Confirm card: not confirmed within 10 minutes.
+  ///
+  /// In en, this message translates to:
+  /// **'This offer expired. Ask the assistant again.'**
+  String get assistantExpired;
+
+  /// Confirm card: already confirmed or declined elsewhere.
+  ///
+  /// In en, this message translates to:
+  /// **'This request was already handled.'**
+  String get assistantClosed;
+
+  /// Confirm card: the API refused it for good.
+  ///
+  /// In en, this message translates to:
+  /// **'This couldn\'t be done. Ask the assistant for another time.'**
+  String get assistantFailed;
+
+  /// The AI assistant is not configured or failed.
+  ///
+  /// In en, this message translates to:
+  /// **'The assistant isn\'t available right now. You can still book from Home.'**
+  String get assistantUnavailable;
+
+  /// The AI assistant timed out.
+  ///
+  /// In en, this message translates to:
+  /// **'The assistant took too long to answer. Try again.'**
+  String get assistantTimeout;
+
+  /// Loading the last conversation failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load your previous chat.'**
+  String get assistantResumeFailed;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {
