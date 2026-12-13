@@ -21,7 +21,7 @@
     "clsx": "^2.1.1",
     "lucide-react": "^1.88.0",
     "next": "^16.5.1",
-    "next-intl": "^4.16.3",
+    "next-intl": "^4.17.2",
     "react": "^19",
     "react-dom": "^19",
     "tailwind-merge": "^3.7.3"
@@ -32,7 +32,7 @@
     "@testing-library/dom": "^10.4.2",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
-    "@testing-library/user-event": "^14.6.14",
+    "@testing-library/user-event": "^14.6.15",
     "@types/node": "^22",
     "@types/react": "^19",
     "@types/react-dom": "^19",
