@@ -37,8 +37,27 @@ class BookingsRobot {
     return list.firstWhere((b) => b.startsAt == startsAt);
   }
 
-  void expectUpcoming(Booking booking) {
-    expect(find.byKey(Key('cancel-${booking.id}')), findsOneWidget);
+  /// The slot at [startsAt] of the doctor's availability as the app now holds it: what the
+  /// profile's picker and Home's "next free" would show. A change to a booking must be visible
+  /// there without signing out (MAW-29).
+  Future<void> expectSlotAvailable(String doctorId, String startsAt, {required bool free}) async {
+    final availability = await container.read(availabilityProvider(doctorId).future);
+    final slot = availability.days.expand((d) => d.slots).firstWhere((s) => s.startsAt == startsAt);
+    expect(slot.available, free, reason: 'slot $startsAt should be ${free ? 'free' : 'taken'}');
+  }
+
+  /// Scrolls the list to the booking's card (a long list builds only what is near the screen,
+  /// and the seeded patient has other visits) and checks that it offers both actions.
+  Future<void> expectUpcoming(Booking booking) async {
+    final cancel = find.byKey(Key('cancel-${booking.id}'));
+    final scrollable = find.descendant(
+      of: find.byKey(const Key('bookings-list')),
+      matching: find.byType(Scrollable),
+    );
+    await tester.drag(scrollable.first, const Offset(0, 10000));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(cancel, 300, scrollable: scrollable.first, maxScrolls: 100);
+    expect(cancel, findsOneWidget);
     expect(find.byKey(Key('reschedule-${booking.id}')), findsOneWidget);
   }
 

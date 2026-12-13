@@ -111,6 +111,13 @@ void refreshBookings(void Function(ProviderOrFamily provider) invalidate) {
   invalidate(pastBookingsProvider);
 }
 
+/// Every doctor's slots are stale after a booking is created, moved or cancelled: the slot taken
+/// (or freed) shows in the profile's picker and in Home's "next free". The family is invalidated
+/// as a whole, so cached doctors that are not on screen reload on their next read.
+void refreshAvailability(void Function(ProviderOrFamily provider) invalidate) {
+  invalidate(availabilityProvider);
+}
+
 /// Cancel and reschedule. Each refreshes both lists, which also re-syncs the reminders.
 class BookingActions {
   BookingActions(this._ref);
@@ -122,6 +129,7 @@ class BookingActions {
   Future<void> cancel(String id) async {
     await _ref.read(bookingsRepositoryProvider).cancel(id);
     refreshBookings(_ref.invalidate);
+    refreshAvailability(_ref.invalidate);
   }
 
   /// Moves [id] to [startsAt]; returns the new booking. Throws `SLOT_TAKEN` when someone else
@@ -129,6 +137,7 @@ class BookingActions {
   Future<Booking> reschedule(String id, {required String startsAt}) async {
     final moved = await _ref.read(bookingsRepositoryProvider).reschedule(id, startsAt: startsAt);
     refreshBookings(_ref.invalidate);
+    refreshAvailability(_ref.invalidate);
     return moved;
   }
 }
@@ -176,6 +185,7 @@ class ConfirmNotifier extends AutoDisposeFamilyNotifier<ConfirmState, ConfirmArg
           .read(bookingsRepositoryProvider)
           .create(doctorId: arg.doctorId, startsAt: arg.startsAt, idempotencyKey: _idempotencyKey);
       refreshBookings(ref.invalidate);
+      refreshAvailability(ref.invalidate);
       state = ConfirmState(booked: booking);
     } on AppFailure catch (failure) {
       if (failure.code == AppErrorCode.slotTaken ||
