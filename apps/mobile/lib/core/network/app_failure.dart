@@ -52,8 +52,15 @@ enum AppErrorCode {
   /// 422 on booking: the slot starts in the past or inside the booking lead time.
   bookingTooSoon('BOOKING_TOO_SOON'),
 
-  /// Google's own sign-in step failed on the device (not reachable, misconfigured, interrupted).
+  /// Google's own sign-in step failed on the device for a reason we can't name more precisely.
   googleUnavailable(null),
+
+  /// Google refused this build of the app: the Android OAuth client (package + signing SHA-1),
+  /// the `serverClientId` or the consent screen don't match. Retrying won't help.
+  googleMisconfigured(null),
+
+  /// Google's sign-in flow was interrupted (process killed, flow replaced); retrying may work.
+  googleInterrupted(null),
 
   /// No response at all: offline, DNS, refused connection, timeout, CORS rejection.
   network(null),
@@ -101,6 +108,16 @@ class AppFailure implements Exception {
 
   /// Field-level validation problems (`VALIDATION_ERROR` only).
   final List<FieldIssue> details;
+
+  /// One line for the "details" text under an error: what a developer needs to find the cause
+  /// (HTTP status, API or client code, raw message, request id). Nothing secret: the message is
+  /// the server's or Google's own text, never a token.
+  String get diagnostics => [
+    if (statusCode != null) 'HTTP $statusCode',
+    code.wireValue ?? code.name,
+    if (message case final text? when text.isNotEmpty) text,
+    if (requestId != null) 'request $requestId',
+  ].join(' · ');
 
   @override
   String toString() =>

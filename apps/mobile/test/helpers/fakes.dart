@@ -190,7 +190,7 @@ class FakeGoogleAuthClient implements GoogleAuthClient {
   final bool supportsButtonTap;
 
   String? nextToken = 'google-id-token';
-  AppFailure? signInFailure;
+  Exception? signInFailure;
   int signInCount = 0;
   int signOutCount = 0;
   final _tokens = StreamController<String>.broadcast();

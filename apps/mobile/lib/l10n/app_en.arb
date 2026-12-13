@@ -199,6 +199,23 @@
   "@errorGoogleDisabled": {
     "description": "The API has Google sign-in turned off."
   },
+  "errorGoogleMisconfigured": "Google didn't accept sign-in from this version of the app. Use your email and password for now.",
+  "@errorGoogleMisconfigured": {
+    "description": "Google refused the app itself (OAuth client, signing key or consent screen mismatch); retrying won't help."
+  },
+  "errorGoogleInterrupted": "Google sign-in was interrupted. Please try again.",
+  "@errorGoogleInterrupted": {
+    "description": "Google's sign-in flow was interrupted before it finished."
+  },
+  "errorDetails": "Details: {details}",
+  "@errorDetails": {
+    "description": "Technical line under an error, for support: the raw error code and message.",
+    "placeholders": {
+      "details": {
+        "type": "String"
+      }
+    }
+  },
   "accountMenuLabel": "Account menu",
   "@accountMenuLabel": {
     "description": "Screen-reader label of the avatar menu."

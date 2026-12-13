@@ -154,6 +154,18 @@ class AppLocalizationsAr extends AppLocalizations {
   String get errorGoogleDisabled => 'الدخول بجوجل مش متاح دلوقتي. ادخل بالإيميل وكلمة السر.';
 
   @override
+  String get errorGoogleMisconfigured =>
+      'جوجل مقبلش الدخول من النسخة دي من التطبيق. ادخل بالإيميل وكلمة السر دلوقتي.';
+
+  @override
+  String get errorGoogleInterrupted => 'الدخول بجوجل اتقطع. حاول تاني.';
+
+  @override
+  String errorDetails(String details) {
+    return 'التفاصيل: $details';
+  }
+
+  @override
   String get accountMenuLabel => 'قائمة الحساب';
 
   @override
