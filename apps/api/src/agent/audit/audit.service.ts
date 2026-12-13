@@ -10,6 +10,7 @@ import {
   type AgentOutcome,
 } from '@mawid/shared';
 
+import { stripDataBlocks } from '../../ai/prompt-format';
 import { requireClinicId } from '../../auth/clinic-scope';
 import { maskEmail } from '../../common/logging/mask-email';
 import { NO_SLOTS_SUMMARY } from '../tools/get-availability.tool';
@@ -36,6 +37,15 @@ function decodeCursor(cursor: string): { updatedAt: Date; id: string } | null {
   if (!id || !Number.isInteger(ms) || !/^[a-z0-9]{1,64}$/.test(id)) return null;
   const updatedAt = new Date(ms);
   return Number.isNaN(updatedAt.getTime()) ? null : { updatedAt, id };
+}
+
+/**
+ * What a stored message showed the patient. Answers stored before MAW-35 may hold an echoed
+ * `<data>` block (ids, raw JSON); the patient's own words are shown exactly as typed.
+ */
+function visibleText(message: { role: 'USER' | 'ASSISTANT'; content: string } | undefined): string {
+  if (!message) return '';
+  return message.role === 'USER' ? message.content : stripDataBlocks(message.content);
 }
 
 function preview(text: string): string {
@@ -87,7 +97,7 @@ export class AgentAuditService {
         id: row.id,
         patientName: row.patient.fullName,
         outcome: listOutcome(row),
-        lastMessage: preview(row.messages[0]?.content ?? ''),
+        lastMessage: preview(visibleText(row.messages[0])),
         lastMessageAt: (row.messages[0]?.createdAt ?? row.updatedAt).toISOString(),
       })),
       nextCursor: rows.length > page.length && last ? encodeCursor(last) : null,
@@ -140,7 +150,7 @@ function interleave(row: ConversationDetailRow): AdminTranscriptItem[] {
       type: 'message',
       id: message.id,
       role: message.role === 'USER' ? 'user' : 'assistant',
-      content: message.content,
+      content: visibleText(message),
       createdAt: message.createdAt.toISOString(),
     });
   }

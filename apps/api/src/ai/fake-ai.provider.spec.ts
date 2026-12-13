@@ -94,17 +94,19 @@ describe('demoScript', () => {
       startsAt: '2026-12-13T16:00:00+02:00',
       label: 'Dr. Sara · Sun 4:00 PM',
     };
-    const offered: LlmTurn = {
-      role: 'model',
-      text: `Pick one\n\n${dataBlock(OFFERED_OPTIONS, JSON.stringify([option]))}`,
-      toolCalls: [],
-    };
+    // The offered options travel in the system prompt, never in the model's own turns (MAW-35).
+    const system = `${SYSTEM}\n${dataBlock(OFFERED_OPTIONS, JSON.stringify([option]))}`;
+    const offered: LlmTurn = { role: 'model', text: 'Pick one', toolCalls: [] };
     const pick = user('Dr. Sara · Sun 4:00 PM');
-    expect(demoScript(request([user('book'), offered, pick]))).toEqual({
+    expect(demoScript(request([user('book'), offered, pick], system))).toEqual({
       toolCalls: [{ name: 'propose_booking', args: { doctorId: 'd1', startsAt: option.startsAt } }],
     });
     const proposed = tool('propose_booking', { ok: true, data: {} });
-    expect(demoScript(request([user('book'), offered, pick, proposed])).text).toMatch(/Confirm/);
+    expect(demoScript(request([user('book'), offered, pick, proposed], system)).text).toMatch(
+      /Confirm/,
+    );
+    // Without the block, the same words are not a pick.
+    expect(demoScript(request([user('book'), offered, pick])).toolCalls).toBeUndefined();
   });
 
   it('cancels: list → propose the first, or says there is nothing to cancel', () => {

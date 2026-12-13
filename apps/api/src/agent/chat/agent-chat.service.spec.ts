@@ -2,6 +2,7 @@ import { Logger, NotFoundException, ServiceUnavailableException } from '@nestjs/
 
 import { type AgentAction, type AgentStreamEvent, AgentStreamEventSchema } from '@mawid/shared';
 
+import { OFFERED_OPTIONS, readDataBlocks } from '../../ai/prompt-format';
 import { Clock } from '../../common/time/clock';
 import { AgentChatService } from './agent-chat.service';
 
@@ -36,6 +37,8 @@ const action: AgentAction = {
   booking: null,
 };
 const options = [{ doctorId: 'd1', startsAt: SUN_16, label: 'Dr. Sara · Sun 4:00 PM' }];
+/** An answer stored before MAW-35, with the data block the model echoed. */
+const LEAKED = `Pick one\n\n<data kind="offered_options">\n[{"doctorId":"d1","startsAt":"${SUN_16}"}]\n</data>`;
 
 function message(overrides: Partial<MessageRecord>): MessageRecord {
   return {
@@ -238,6 +241,24 @@ describe('AgentChatService', () => {
     ]);
   });
 
+  it('gives offered options to the system prompt, never inside a model turn', async () => {
+    const { repo, loop, service } = setup();
+    repo.recentMessages.mockResolvedValueOnce([
+      message({ role: 'USER', content: 'Book me a dentist' }),
+      message({ id: 'm1', role: 'ASSISTANT', content: LEAKED, options }),
+    ]);
+    const chat = await service.send(
+      patient,
+      { conversationId: 'cv1', text: 'Dr. Sara · Sun 4:00 PM' },
+      new AbortController().signal,
+    );
+    await collect(chat.events);
+    const [[input]] = loop.run.mock.calls as [[LoopInput]];
+    expect(JSON.parse(readDataBlocks(input.system, OFFERED_OPTIONS)[0] ?? '')).toEqual(options);
+    expect(input.turns[1]).toEqual({ role: 'model', text: 'Pick one', toolCalls: [] });
+    expect(JSON.stringify(input.turns)).not.toContain('<data');
+  });
+
   it("keeps the previous message's language for a message without letters", async () => {
     const { repo, service } = setup();
     repo.recentMessages.mockResolvedValueOnce([message({ locale: 'ar' })]);
@@ -321,7 +342,7 @@ describe('AgentChatService', () => {
       const { repo, service } = setup();
       repo.recentMessages.mockResolvedValueOnce([
         message({ id: 'm1', role: 'USER', content: 'Book' }),
-        message({ id: 'm2', role: 'ASSISTANT', content: 'Pick one', options }),
+        message({ id: 'm2', role: 'ASSISTANT', content: LEAKED, options }),
         message({
           id: 'm3',
           role: 'ASSISTANT',
@@ -351,7 +372,14 @@ describe('AgentChatService', () => {
       expect(repo.recentMessages).toHaveBeenCalledWith('cv1', 50);
       expect(found?.messages).toEqual([
         expect.objectContaining({ id: 'm1', role: 'user', options: [], action: null }),
-        expect.objectContaining({ id: 'm2', role: 'assistant', options, action: null }),
+        // A stored echo of a data block is cleaned on the way out (MAW-35).
+        expect.objectContaining({
+          id: 'm2',
+          role: 'assistant',
+          content: 'Pick one',
+          options,
+          action: null,
+        }),
         expect.objectContaining({
           id: 'm3',
           options: [],

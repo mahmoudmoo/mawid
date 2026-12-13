@@ -60,7 +60,7 @@ const LIST_SELECT = {
     where: { content: { not: '' } },
     orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
     take: 1,
-    select: { content: true, createdAt: true },
+    select: { role: true, content: true, createdAt: true },
   },
   ...OUTCOME_SELECT,
 } satisfies Prisma.AgentConversationSelect;

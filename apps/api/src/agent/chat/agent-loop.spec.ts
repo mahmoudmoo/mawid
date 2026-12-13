@@ -1,7 +1,6 @@
-import { AGENT_MAX_TOOL_CALLS, type Locale } from '@mawid/shared';
+import { AGENT_MAX_TOOL_CALLS, type AgentOption, type Locale } from '@mawid/shared';
 
 import { FakeAiProvider } from '../../ai/fake-ai.provider';
-import { OFFERED_OPTIONS, dataBlock } from '../../ai/prompt-format';
 import { Clock } from '../../common/time/clock';
 import { AgentActionsService } from '../agent-actions.service';
 import { AgentToolRegistry } from '../tools/agent-tool.registry';
@@ -140,12 +139,13 @@ function setup(llm: LlmProvider = new FakeAiProvider(), locale: Locale = 'en') {
     text: string,
     history: LlmTurn[] = [],
     signal = new AbortController().signal,
+    offered: AgentOption[] = [],
   ) {
     const events: LoopEvent[] = [];
     const run = loop.run({
       ctx,
       timeZone: clinic.timeZone,
-      system: buildSystemPrompt(clinic, NOW, locale),
+      system: buildSystemPrompt(clinic, NOW, locale, offered),
       turns: [...history, { role: 'user', text }],
       signal,
     });
@@ -186,13 +186,14 @@ describe('AgentLoop (fake provider)', () => {
     const offered = [{ doctorId: 'd1', startsAt: SUN_16, label: 'Dr. Sara Nabil · Sun 4:00 PM' }];
     const history: LlmTurn[] = [
       { role: 'user', text: 'Book me a dentist' },
-      {
-        role: 'model',
-        text: `Here are the free times.\n\n${dataBlock(OFFERED_OPTIONS, JSON.stringify(offered))}`,
-        toolCalls: [],
-      },
+      { role: 'model', text: 'Here are the free times.', toolCalls: [] },
     ];
-    const { tools, result, text } = await send('Dr. Sara Nabil · Sun 4:00 PM', history);
+    const { tools, result, text } = await send(
+      'Dr. Sara Nabil · Sun 4:00 PM',
+      history,
+      new AbortController().signal,
+      offered,
+    );
     expect(tools).toEqual([
       expect.objectContaining({
         name: 'propose_booking',
@@ -313,6 +314,33 @@ describe('AgentLoop (fake provider)', () => {
     });
     await expect(send('My bookings', [], abort.signal)).rejects.toThrow('timeout');
     expect(repo.recordToolCall).toHaveBeenCalledTimes(1);
+  });
+
+  it('strips a data block the model echoes: the patient, the history and the result get clean text', async () => {
+    const leak = `<data kind="offered_options">\n[{"doctorId":"d1","startsAt":"${SUN_16}"}]\n</data>`;
+    const llm = FakeAiProvider.sequence([
+      { text: `Let me check. ${leak}`, toolCalls: [{ name: 'list_my_bookings', args: {} }] },
+      { text: `Here are the free times.\n\n${leak}\n\nTap one.` },
+    ]);
+    const { send } = setup(llm);
+    const { events, result, text } = await send('Show my bookings');
+    const tokens = events.flatMap((event) => (event.event === 'token' ? [event.data] : []));
+    expect(tokens.join('')).not.toMatch(/<\/?data|doctorId/);
+    expect(text).not.toContain('<');
+    expect(result.text).toBe('Let me check. Here are the free times.\n\nTap one.');
+    // What the model is shown of its own first step is clean too, so it has nothing to imitate.
+    expect(llm.requests[1]?.turns).toContainEqual(
+      expect.objectContaining({ role: 'model', text: 'Let me check. ' }),
+    );
+  });
+
+  it('drops an unterminated data block at the end of the answer', async () => {
+    const { send } = setup(
+      FakeAiProvider.sequence([{ text: 'Pick a time. <data kind="x"> [1,2' }]),
+    );
+    const { result, text } = await send('hello');
+    expect(result.text).toBe('Pick a time.');
+    expect(text).toBe('Pick a time. ');
   });
 
   it('declares the allow-listed tools to the model', async () => {
