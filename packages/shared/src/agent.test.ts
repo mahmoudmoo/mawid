@@ -4,6 +4,10 @@ import {
   AGENT_MAX_TOOL_CALLS,
   AGENT_MESSAGE_MAX_LENGTH,
   AGENT_RATE_LIMIT_PER_MINUTE,
+  AdminConversationDetailSchema,
+  AdminConversationParamsSchema,
+  AdminConversationsQuerySchema,
+  AgentOutcomeSchema,
   AgentActionParamsSchema,
   AgentConversationResponseSchema,
   AgentMessageRequestSchema,
@@ -120,5 +124,55 @@ describe('agent chat schemas', () => {
       AgentConversationResponseSchema.safeParse({ conversation: { id: 'c1', messages: [message] } })
         .success,
     ).toBe(true);
+  });
+});
+
+describe('assistant chats audit schemas', () => {
+  it('knows the five derived outcomes', () => {
+    expect(AgentOutcomeSchema.options).toEqual([
+      'booked',
+      'cancelled',
+      'rescheduled',
+      'answered',
+      'no_slot',
+    ]);
+  });
+
+  it('rejects an unknown outcome filter and an oversized cursor', () => {
+    expect(AdminConversationsQuerySchema.safeParse({ outcome: 'nope' }).success).toBe(false);
+    expect(AdminConversationsQuerySchema.safeParse({ cursor: 'x'.repeat(201) }).success).toBe(
+      false,
+    );
+    expect(AdminConversationsQuerySchema.parse({ outcome: 'booked' })).toEqual({
+      outcome: 'booked',
+    });
+  });
+
+  it('rejects a path id that is not a cuid', () => {
+    expect(AdminConversationParamsSchema.safeParse({ id: '../x' }).success).toBe(false);
+    expect(AdminConversationParamsSchema.safeParse({ id: 'abc123' }).success).toBe(true);
+  });
+
+  it('parses a transcript with messages and tool lines', () => {
+    const detail = AdminConversationDetailSchema.parse({
+      id: 'c1',
+      patientName: 'Mariam',
+      patientEmailMasked: 'm***@x.example',
+      outcome: 'booked',
+      items: [
+        { type: 'message', id: 'm1', role: 'user', content: 'hi', createdAt: 't' },
+        {
+          type: 'tool',
+          id: 't1',
+          name: 'search_doctors',
+          args: { specialty: 'dent' },
+          ok: true,
+          summary: '2 doctors',
+          latencyMs: 4,
+          createdAt: 't',
+        },
+      ],
+    });
+    expect(detail.items).toHaveLength(2);
   });
 });

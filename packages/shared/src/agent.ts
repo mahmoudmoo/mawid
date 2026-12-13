@@ -163,3 +163,86 @@ export const AgentConversationResponseSchema = z.object({
   conversation: z.object({ id: z.string(), messages: z.array(AgentChatMessageSchema) }).nullable(),
 });
 export type AgentConversationResponse = z.infer<typeof AgentConversationResponseSchema>;
+
+// ---- Assistant chats audit log (MAW-22) -----------------------------------------------------
+
+/** Conversations per page of `GET /admin/agent/conversations`. */
+export const ADMIN_CONVERSATIONS_PAGE_SIZE = 20;
+
+/**
+ * What a conversation came to, derived from its confirmed actions and tool calls (never stored):
+ * `rescheduled` > `cancelled` > `booked` when the patient confirmed a change; otherwise `no_slot`
+ * when the agent looked for a free time and found none; otherwise `answered`.
+ */
+export const AgentOutcomeSchema = z.enum([
+  'booked',
+  'cancelled',
+  'rescheduled',
+  'answered',
+  'no_slot',
+]);
+export type AgentOutcome = z.infer<typeof AgentOutcomeSchema>;
+
+/** Query of `GET /admin/agent/conversations`. `cursor` is opaque: pass back `nextCursor`. */
+export const AdminConversationsQuerySchema = z.object({
+  outcome: AgentOutcomeSchema.optional(),
+  cursor: z.string().min(1).max(200).optional(),
+});
+export type AdminConversationsQuery = z.infer<typeof AdminConversationsQuerySchema>;
+
+/** Path params of `GET /admin/agent/conversations/:id`. */
+export const AdminConversationParamsSchema = z.object({
+  id: z.string().regex(/^[a-z0-9]{1,64}$/, { error: 'conversationInvalid' }),
+});
+export type AdminConversationParams = z.infer<typeof AdminConversationParamsSchema>;
+
+export const AdminConversationSummarySchema = z.object({
+  id: z.string(),
+  patientName: z.string(),
+  outcome: AgentOutcomeSchema,
+  /** The latest message's text, cut to a one-line preview. */
+  lastMessage: z.string(),
+  /** UTC ISO-8601 time of the latest message. */
+  lastMessageAt: z.string(),
+});
+export type AdminConversationSummary = z.infer<typeof AdminConversationSummarySchema>;
+
+export const AdminConversationListSchema = z.object({
+  conversations: z.array(AdminConversationSummarySchema),
+  /** Pass as `cursor` for the next page; `null` on the last page. */
+  nextCursor: z.string().nullable(),
+});
+export type AdminConversationList = z.infer<typeof AdminConversationListSchema>;
+
+/** One line of a transcript: a chat message, or a tool the assistant ran before answering. */
+export const AdminTranscriptItemSchema = z.discriminatedUnion('type', [
+  z.object({
+    type: z.literal('message'),
+    id: z.string(),
+    role: z.enum(['user', 'assistant']),
+    content: z.string(),
+    createdAt: z.string(),
+  }),
+  z.object({
+    type: z.literal('tool'),
+    id: z.string(),
+    name: z.string(),
+    /** The validated arguments the tool ran with. */
+    args: z.record(z.string(), z.unknown()),
+    ok: z.boolean(),
+    summary: z.string(),
+    latencyMs: z.number().int(),
+    createdAt: z.string(),
+  }),
+]);
+export type AdminTranscriptItem = z.infer<typeof AdminTranscriptItemSchema>;
+
+export const AdminConversationDetailSchema = z.object({
+  id: z.string(),
+  patientName: z.string(),
+  /** `y***@mawid.example`: enough to tell patients apart, never the full address. */
+  patientEmailMasked: z.string(),
+  outcome: AgentOutcomeSchema,
+  items: z.array(AdminTranscriptItemSchema),
+});
+export type AdminConversationDetail = z.infer<typeof AdminConversationDetailSchema>;

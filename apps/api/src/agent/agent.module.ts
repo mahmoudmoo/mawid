@@ -8,6 +8,9 @@ import { DoctorsModule } from '../doctors/doctors.module';
 import { AgentActionsController } from './agent-actions.controller';
 import { AgentActionsService } from './agent-actions.service';
 import { AgentRepository } from './agent.repository';
+import { AgentAuditController } from './audit/audit.controller';
+import { AgentAuditRepository } from './audit/audit.repository';
+import { AgentAuditService } from './audit/audit.service';
 import { AgentChatController } from './chat/agent-chat.controller';
 import { AgentChatRepository } from './chat/agent-chat.repository';
 import { AgentChatService } from './chat/agent-chat.service';
@@ -27,7 +30,7 @@ import { SearchDoctorsTool } from './tools/search-doctors.tool';
  */
 @Module({
   imports: [AvailabilityModule, BookingsModule, DoctorsModule],
-  controllers: [AgentActionsController, AgentChatController],
+  controllers: [AgentActionsController, AgentChatController, AgentAuditController],
   providers: [
     Clock,
     AgentRepository,
@@ -43,6 +46,8 @@ import { SearchDoctorsTool } from './tools/search-doctors.tool';
     AgentChatRepository,
     AgentLoop,
     AgentChatService,
+    AgentAuditRepository,
+    AgentAuditService,
   ],
   exports: [AgentToolRegistry, AgentActionsService],
 })

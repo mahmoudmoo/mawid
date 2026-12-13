@@ -11,6 +11,9 @@ import { clinicScoped } from './tool-scope';
 /** Free slots returned per call (issue MAW-19): enough to offer a choice in one chat bubble. */
 export const AVAILABILITY_TOOL_LIMIT = 6;
 
+/** Summary of a search that found nothing; the audit log reads it to mark a chat `no_slot`. */
+export const NO_SLOTS_SUMMARY = '0 free slot(s)';
+
 const Hm = z.string().refine((value) => hmToMinutes(value) !== null, { error: 'Use HH:MM' });
 
 const ArgsSchema = z
@@ -68,7 +71,10 @@ export class GetAvailabilityTool implements AgentTool<typeof ArgsSchema> {
       args.doctorId === undefined
         ? await this.bySpecialty(ctx, args)
         : await this.byDoctor(ctx, args.doctorId, args);
-    return { data: { slots }, summary: `${slots.length} free slot(s)` };
+    return {
+      data: { slots },
+      summary: slots.length === 0 ? NO_SLOTS_SUMMARY : `${slots.length} free slot(s)`,
+    };
   }
 
   private async bySpecialty(ctx: ToolContext, args: Args) {
