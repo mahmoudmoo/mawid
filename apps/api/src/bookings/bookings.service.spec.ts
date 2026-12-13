@@ -570,4 +570,79 @@ describe('BookingsService', () => {
       phone: '01001234567',
     });
   });
+
+  /** The agent's propose tools: same rules as the real writes, and nothing is ever written. */
+  describe('previews (agent dry runs)', () => {
+    function expectNoWrites(repo: ReturnType<typeof setup>['repo']) {
+      expect(repo.create).not.toHaveBeenCalled();
+      expect(repo.cancel).not.toHaveBeenCalled();
+      expect(repo.reschedule).not.toHaveBeenCalled();
+    }
+
+    it('previewCreate re-checks the slot and returns it in clinic time without booking', async () => {
+      const { repo, availability, service } = setup();
+      const preview = await service.previewCreate({ doctorId: 'd1', startsAt: SUN_16 });
+      expect(availability.slotStatus).toHaveBeenCalledWith(bookableDoctor, new Date(SUN_16), {});
+      expect(preview).toEqual({
+        doctorId: 'd1',
+        startsAt: '2026-12-13T16:00:00+02:00',
+        endsAt: '2026-12-13T16:30:00+02:00',
+        timeZone: 'Africa/Cairo',
+      });
+      expectNoWrites(repo);
+    });
+
+    it('previewCreate rejects an unknown doctor and a taken slot', async () => {
+      const { repo, availability, service } = setup();
+      repo.findBookableDoctor.mockResolvedValueOnce(null);
+      await expect(
+        service.previewCreate({ doctorId: 'x', startsAt: SUN_16 }),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      availability.slotStatus.mockResolvedValueOnce('TAKEN');
+      expect(
+        await codeOf(
+          service.previewCreate({ doctorId: 'd1', startsAt: SUN_16 }),
+          ConflictException,
+        ),
+      ).toBe(ErrorCode.SLOT_TAKEN);
+      expectNoWrites(repo);
+    });
+
+    it("previewCancel returns the patient's own cancellable booking", async () => {
+      const { repo, service } = setup();
+      const booking = await service.previewCancel(patient, 'b1');
+      expect(repo.findOne).toHaveBeenCalledWith('b1', { patientId: 'p1' });
+      expect(booking).toMatchObject({ id: 'b1', status: 'CONFIRMED' });
+      expectNoWrites(repo);
+    });
+
+    it("previewCancel: someone else's booking is 404, a late one is TOO_LATE_TO_CANCEL", async () => {
+      const { repo, service } = setup();
+      repo.findOne.mockResolvedValueOnce(null);
+      await expect(service.previewCancel(patient, 'b9')).rejects.toBeInstanceOf(NotFoundException);
+      repo.findOne.mockResolvedValueOnce(record({ startsAt: new Date(NOW.getTime() + HOUR_MS) }));
+      expect(await codeOf(service.previewCancel(patient, 'b1'), ConflictException)).toBe(
+        ErrorCode.TOO_LATE_TO_CANCEL,
+      );
+    });
+
+    it('previewReschedule checks the new slot (ignoring the booking itself) without moving it', async () => {
+      const { repo, availability, service } = setup();
+      const input = { startsAt: '2026-12-13T17:00:00+02:00' };
+      const result = await service.previewReschedule(patient, 'b1', input);
+      expect(availability.slotStatus).toHaveBeenCalledWith(
+        bookableDoctor,
+        new Date(input.startsAt),
+        { excludeBookingId: 'b1' },
+      );
+      expect(result.booking.id).toBe('b1');
+      expect(result.to).toEqual({
+        doctorId: 'd1',
+        startsAt: '2026-12-13T17:00:00+02:00',
+        endsAt: '2026-12-13T17:30:00+02:00',
+        timeZone: 'Africa/Cairo',
+      });
+      expectNoWrites(repo);
+    });
+  });
 });
