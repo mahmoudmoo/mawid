@@ -219,6 +219,24 @@ jobs:
           pnpm mobile:build:apk:release
           cp apps/mobile/build/app/outputs/flutter-apk/app-release.apk mawid.apk
 
+      # Google matches the app by the SHA-1 of the certificate the APK is *actually* signed with,
+      # so print that one (not just the keystore's) and fail when it differs from the restored
+      # keystore: a mismatch makes Google sign-in fail on the phone after the account is picked
+      # (MAW-34). Public fingerprints, safe to log.
+      - name: Check the APK signing certificate
+        env:
+          HAS_KEYSTORE: ${{ secrets.ANDROID_DEBUG_KEYSTORE_BASE64 != '' }}
+        run: |
+          apksigner="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -n 1)apksigner"
+          apk_sha1="$("$apksigner" verify --print-certs mawid.apk | sed -n 's/^Signer #1 certificate SHA-1 digest: //p' | tr -d ':' | tr 'a-f' 'A-F')"
+          echo "APK signing certificate SHA-1: $(echo "$apk_sha1" | sed 's/../&:/g; s/:$//')"
+          if [ "$HAS_KEYSTORE" != 'true' ]; then exit 0; fi
+          key_sha1="$(keytool -list -v -keystore ~/.android/debug.keystore -alias androiddebugkey -storepass android | sed -n 's/^[[:space:]]*SHA1: //p' | tr -d ':')"
+          if [ -z "$apk_sha1" ] || [ "$apk_sha1" != "$key_sha1" ]; then
+            echo "::error::The APK is not signed with the restored debug keystore; Google sign-in would fail on it."
+            exit 1
+          fi
+
       # One rolling release: the tag `latest` always points at the newest deployed commit and the
       # asset is replaced in place, so the download link never changes.
       - name: Publish to the `latest` release
