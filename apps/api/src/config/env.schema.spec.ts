@@ -29,6 +29,9 @@ describe('validateEnv', () => {
       AUTH_COOKIE_PATH_PREFIX: '/api',
       GOOGLE_CLIENT_IDS: [],
       GOOGLE_TOKEN_VERIFIER: 'google',
+      AI_PROVIDER: 'gemini',
+      GEMINI_API_KEY: undefined,
+      GEMINI_CHAT_MODEL: 'gemini-3.5-flash-lite',
       TRUST_PROXY: false,
     });
   });
@@ -226,6 +229,38 @@ describe('validateEnv', () => {
     it.each(['api', '/api/', '/A PI'])('rejects the cookie path prefix %j', (prefix) => {
       expect(() => validateEnv({ ...validEnv, AUTH_COOKIE_PATH_PREFIX: prefix })).toThrow(
         /AUTH_COOKIE_PATH_PREFIX/,
+      );
+    });
+  });
+
+  describe('AI provider', () => {
+    it('boots without GEMINI_API_KEY (the agent then answers 503 AI_UNAVAILABLE)', () => {
+      const env = validateEnv(validEnv);
+      expect(env.AI_PROVIDER).toBe('gemini');
+      expect(env.GEMINI_API_KEY).toBeUndefined();
+    });
+
+    it('reads the key and a custom model id', () => {
+      const env = validateEnv({
+        ...validEnv,
+        GEMINI_API_KEY: ' k-123 ',
+        GEMINI_CHAT_MODEL: 'gemini-x.y-flash',
+      });
+      expect(env).toMatchObject({ GEMINI_API_KEY: 'k-123', GEMINI_CHAT_MODEL: 'gemini-x.y-flash' });
+    });
+
+    it('rejects a model id that is not a plain id (it goes into the request path)', () => {
+      expect(() => validateEnv({ ...validEnv, GEMINI_CHAT_MODEL: '../files' })).toThrow(
+        /GEMINI_CHAT_MODEL/,
+      );
+    });
+
+    it('refuses the scripted fake provider in production only', () => {
+      expect(() => validateEnv({ ...validEnv, AI_PROVIDER: 'fake' })).toThrow(
+        /AI_PROVIDER: cannot be "fake" when NODE_ENV=production/,
+      );
+      expect(validateEnv({ ...validEnv, NODE_ENV: 'test', AI_PROVIDER: 'fake' }).AI_PROVIDER).toBe(
+        'fake',
       );
     });
   });

@@ -15,6 +15,8 @@ export interface ToolContext {
   clinicId: string;
   conversationId: string;
   locale: Locale;
+  /** The assistant message being written, so audited tool calls link to it (chat loop only). */
+  messageId?: string;
 }
 
 /**

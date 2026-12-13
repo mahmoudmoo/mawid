@@ -19,5 +19,7 @@ process.env.JWT_ACCESS_SECRET = randomBytes(32).toString('hex');
 process.env.AUTH_RATE_LIMIT = '5';
 process.env.AUTH_COOKIE_PATH_PREFIX = '/api';
 process.env.DATABASE_URL = testDatabaseUrl();
+// The scripted model (Standards §7: tests never call a real AI API).
+process.env.AI_PROVIDER = 'fake';
 
 export {};

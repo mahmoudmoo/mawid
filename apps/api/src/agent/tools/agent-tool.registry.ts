@@ -28,6 +28,14 @@ export type ToolOutcome =
       error: { code: string; message: string; details?: { path: string; message: string }[] };
     };
 
+/** A finished tool call: what the model gets, plus the validated args and audit summary. */
+export interface ToolRun {
+  outcome: ToolOutcome;
+  /** The arguments after Zod validation; `{}` when they were rejected (raw output is never kept). */
+  args: unknown;
+  summary: string;
+}
+
 /** A tool as declared to the model (function-calling schema). */
 export interface ToolDefinition {
   name: string;
@@ -85,6 +93,11 @@ export class AgentToolRegistry {
 
   /** Runs one tool call for the patient in `ctx` and audits it. Never throws on tool failure. */
   async execute(ctx: ToolContext, name: string, rawArgs: unknown): Promise<ToolOutcome> {
+    return (await this.run(ctx, name, rawArgs)).outcome;
+  }
+
+  /** {@link execute}, also returning the validated arguments and summary for the chat trace. */
+  async run(ctx: ToolContext, name: string, rawArgs: unknown): Promise<ToolRun> {
     const started = performance.now();
     const tool = this.tools.get(name);
     let args: unknown = {};
@@ -120,7 +133,7 @@ export class AgentToolRegistry {
     }
 
     await this.audit(ctx, name, args, outcome, summary, performance.now() - started);
-    return outcome;
+    return { outcome, args, summary };
   }
 
   private toFailure(name: string, error: unknown): ToolOutcome {
@@ -151,6 +164,7 @@ export class AgentToolRegistry {
     try {
       await this.repo.recordToolCall({
         conversationId: ctx.conversationId,
+        messageId: ctx.messageId ?? null,
         name: name.slice(0, 64),
         args: args ?? {},
         ok: outcome.ok,

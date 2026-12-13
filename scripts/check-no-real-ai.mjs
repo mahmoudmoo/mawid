@@ -33,9 +33,13 @@ const REAL_AI_HOSTS = [
   'api.anthropic.com',
 ];
 
-// Files allowed to name a real provider without using it (e.g. a spec proving production rejects
-// the fake provider). None yet: the AI provider arrives with the agent issues.
-const ALLOWED = new Set();
+// Files allowed to name a real provider without using it: specs proving the env defaults to it and
+// that the right provider is selected. Neither makes a network call (the provider spec injects a
+// fake fetch).
+const ALLOWED = new Set([
+  'apps/api/src/config/env.schema.spec.ts',
+  'apps/api/src/ai/ai.providers.spec.ts',
+]);
 
 const files = execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard'], {
   encoding: 'utf8',
