@@ -46,7 +46,10 @@ class BookingsRobot {
     expect(slot.available, free, reason: 'slot $startsAt should be ${free ? 'free' : 'taken'}');
   }
 
-  void expectUpcoming(Booking booking) {
+  /// Waits for the booking's card to be built (the list refetches after a change) and checks
+  /// that it offers both actions.
+  Future<void> expectUpcoming(Booking booking) async {
+    await pumpUntilFound(tester, find.byKey(Key('cancel-${booking.id}')));
     expect(find.byKey(Key('cancel-${booking.id}')), findsOneWidget);
     expect(find.byKey(Key('reschedule-${booking.id}')), findsOneWidget);
   }
