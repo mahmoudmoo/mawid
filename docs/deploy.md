@@ -106,8 +106,15 @@ default.
 Never set `GOOGLE_TOKEN_VERIFIER` in Vercel: it exists for the E2E harness only and the API refuses
 `fake` unless `NODE_ENV=test`.
 
-Later issues add their variables (the AI provider key); each one
-documents its variable here when it lands. `VERCEL=1` is set by Vercel and makes the API trust
+AI agent (MAW-20):
+
+| Variable            | Value / notes                                                                                                                                                                                                               |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `AI_PROVIDER`       | Not set: defaults to `gemini`. `fake` (the scripted test model) is refused when `NODE_ENV=production`.                                                                                                                      |
+| `GEMINI_API_KEY`    | **Secret.** Google AI Studio API key for the agent chat. Unset: the API still boots and `POST /agent/messages` answers 503 `AI_UNAVAILABLE`; everything else works. Sent only in the `x-goog-api-key` header, never logged. |
+| `GEMINI_CHAT_MODEL` | Not set: `gemini-3.5-flash-lite`. Any Gemini model id with function calling.                                                                                                                                                |
+
+Later issues add their variables here when they land. `VERCEL=1` is set by Vercel and makes the API trust
 `X-Forwarded-For` (Vercel's edge overwrites it). `API_PORT` is ignored on Vercel (the runtime owns the
 socket).
 
@@ -248,6 +255,27 @@ runs. Why: [ADR 0002](adr/0002-bundle-api-function-for-vercel.md).
   Vercel only runs crons on production deployments. The route is a stub for now (reports `tasks: []`);
   expiring stale pending agent actions and completing past bookings join it with those features.
 - **Cold starts:** the first request after idle boots Nest (~1–2 s).
+- **Streaming (agent chat, MAW-20):** `POST /agent/messages` answers Server-Sent Events. Node.js Vercel
+  Functions stream `res.write()` chunks as they are written (no special runtime or config needed); the
+  route sets `Cache-Control: no-cache, no-transform` and `X-Accel-Buffering: no` so nothing buffers or
+  compresses it, and writes a `: ping` comment every 15 s. A turn is capped at 25 s by the API itself, well
+  inside the default function duration (300 s on Hobby with Fluid compute), so `maxDuration` is not set.
+  A client that disconnects aborts the model call.
+
+### Checking the real model (`pnpm agent:smoke`)
+
+Tests never call Gemini. After setting `GEMINI_API_KEY` (Vercel `mawid-api`, or `.env` with
+`AI_PROVIDER=gemini` locally), run the three demo prompts against a running API:
+
+```sh
+SMOKE_API_URL=https://<mawid-api host> SMOKE_PASSWORD=<demo password> pnpm agent:smoke
+```
+
+It signs in as the seeded patient (`SMOKE_EMAIL`, default `rana.samy@mawid.example`), sends a booking
+request in English, the same in Arabic, then picks the first offered time, and a cancel request — printing
+every event. Expect `tool` events for `search_doctors`/`get_availability`, an `options` event, an `action`
+card for the pick and the cancel, answers in the language asked, and **no booking** until Confirm is
+tapped in the app. Not run in CI.
 
 ## Sessions across Vercel projects
 
