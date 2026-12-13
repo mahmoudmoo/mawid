@@ -2,6 +2,10 @@ import { z } from 'zod';
 
 import { isValidCorsOrigin } from '../common/http/cors-origins';
 
+/** Model providers of the AI agent. `fake` is the scripted test double (Standards §7). */
+export const AI_PROVIDERS = ['gemini', 'fake'] as const;
+export type AiProviderName = (typeof AI_PROVIDERS)[number];
+
 const LOG_LEVELS = ['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'] as const;
 
 /** A commit SHA or release tag; the character set keeps arbitrary text out of /health. */
@@ -31,7 +35,6 @@ function isPathPrefix(value: string): boolean {
 /**
  * Every environment variable the API reads. Validated once at boot so a
  * misconfigured deploy crashes immediately instead of failing on first use.
- * Later issues add their own variables here (AI provider).
  */
 export const EnvSchema = z
   .object({
@@ -109,6 +112,17 @@ export const EnvSchema = z
     // `fake` swaps Google's verifier for a deterministic test double (E2E, local integration).
     // Refused outside NODE_ENV=test below: in production it would accept forged tokens.
     GOOGLE_TOKEN_VERIFIER: z.enum(['google', 'fake']).default('google'),
+    // Model behind the AI agent (MAW-20). `fake` is the deterministic scripted provider for tests,
+    // CI and local demos; production refuses it below.
+    AI_PROVIDER: z.enum(AI_PROVIDERS).default('gemini'),
+    // Gemini API key (runtime secret; never logged or echoed). Optional on purpose: without it the
+    // API still boots and only POST /agent/messages answers 503 AI_UNAVAILABLE.
+    GEMINI_API_KEY: z.string().trim().min(1).optional(),
+    GEMINI_CHAT_MODEL: z
+      .string()
+      .trim()
+      .regex(/^[a-z0-9][a-z0-9.-]{0,63}$/, 'must be a model id like gemini-3.5-flash-lite')
+      .default('gemini-3.5-flash-lite'),
   })
   .superRefine((env, ctx) => {
     if (env.NODE_ENV === 'production' && env.JWT_ACCESS_SECRET === EXAMPLE_JWT_SECRET) {
@@ -124,6 +138,14 @@ export const EnvSchema = z
         code: 'custom',
         path: ['AUTH_RATE_LIMIT'],
         message: 'must be at most 5 when NODE_ENV=production',
+      });
+    }
+    // The fake provider answers from a script: a production patient would get canned replies.
+    if (env.AI_PROVIDER === 'fake' && env.NODE_ENV === 'production') {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['AI_PROVIDER'],
+        message: 'cannot be "fake" when NODE_ENV=production',
       });
     }
     // Security: the fake verifier trusts any well-formed token, i.e. anyone could sign in as

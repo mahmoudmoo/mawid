@@ -163,6 +163,23 @@ export {
   type CalendarSlotState,
 } from './calendar';
 export {
+  AGENT_MAX_TOOL_CALLS,
+  AGENT_MESSAGE_MAX_LENGTH,
+  AGENT_RATE_LIMIT_PER_MINUTE,
+  AgentActionCardSchema,
+  AgentChatMessageSchema,
+  AgentConversationResponseSchema,
+  AgentMessageRequestSchema,
+  AgentOptionSchema,
+  AgentStreamErrorCodeSchema,
+  AgentStreamEventSchema,
+  type AgentActionCard,
+  type AgentChatMessage,
+  type AgentConversationResponse,
+  type AgentMessageRequest,
+  type AgentOption,
+  type AgentStreamErrorCode,
+  type AgentStreamEvent,
   AgentActionParamsSchema,
   AgentActionResponseSchema,
   AgentActionSchema,
@@ -177,3 +194,4 @@ export {
   type PendingActionKind,
   type PendingActionStatus,
 } from './agent';
+export { ARABIC_LETTER_SHARE, detectLocale } from './language';

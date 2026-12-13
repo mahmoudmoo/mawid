@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  AGENT_MAX_TOOL_CALLS,
+  AGENT_MESSAGE_MAX_LENGTH,
+  AGENT_RATE_LIMIT_PER_MINUTE,
   AgentActionParamsSchema,
+  AgentConversationResponseSchema,
+  AgentMessageRequestSchema,
+  AgentStreamEventSchema,
   AgentActionSchema,
   PENDING_ACTION_TTL_MINUTES,
   PendingActionKindSchema,
@@ -46,5 +52,73 @@ describe('agent schemas', () => {
       expect(result.success).toBe(false);
       expect(result.error?.issues[0]?.message).toBe('actionInvalid');
     }
+  });
+});
+
+describe('agent chat schemas', () => {
+  it('pins the guardrail numbers of Standards §10', () => {
+    expect(AGENT_MESSAGE_MAX_LENGTH).toBe(1000);
+    expect(AGENT_RATE_LIMIT_PER_MINUTE).toBe(20);
+    expect(AGENT_MAX_TOOL_CALLS).toBe(6);
+  });
+
+  it('accepts 1–1000 characters (trimmed) and an optional cuid conversation id', () => {
+    expect(AgentMessageRequestSchema.parse({ text: '  hi  ' })).toEqual({ text: 'hi' });
+    expect(
+      AgentMessageRequestSchema.safeParse({ conversationId: 'clx1', text: 'x'.repeat(1000) })
+        .success,
+    ).toBe(true);
+    const tooLong = AgentMessageRequestSchema.safeParse({ text: 'x'.repeat(1001) });
+    expect(tooLong.error?.issues[0]?.message).toBe('messageTooLong');
+    const empty = AgentMessageRequestSchema.safeParse({ text: '   ' });
+    expect(empty.error?.issues[0]?.message).toBe('messageEmpty');
+    const badId = AgentMessageRequestSchema.safeParse({ conversationId: 'A/B', text: 'hi' });
+    expect(badId.error?.issues[0]?.message).toBe('conversationInvalid');
+  });
+
+  it('describes every stream event and rejects an unknown one', () => {
+    const events = [
+      { event: 'meta', data: { conversationId: 'c1', messageId: 'm1', locale: 'ar' } },
+      { event: 'tool', data: { name: 'search_doctors', args: {}, ok: true, summary: '1 doctor' } },
+      { event: 'token', data: 'Hello' },
+      { event: 'options', data: [{ doctorId: 'd1', startsAt: card.startsAt, label: '4:00 PM' }] },
+      {
+        event: 'action',
+        data: {
+          actionId: 'act1',
+          kind: 'BOOK',
+          doctor: card.doctor,
+          startsAt: card.startsAt,
+          endsAt: card.endsAt,
+          timeZone: card.timeZone,
+          fee: 400,
+          expiresAt: card.expiresAt,
+          booking: null,
+        },
+      },
+      { event: 'done', data: { messageId: 'm1' } },
+      { event: 'error', data: { code: 'AI_TIMEOUT', message: 'Too slow' } },
+    ];
+    for (const event of events) expect(AgentStreamEventSchema.safeParse(event).success).toBe(true);
+    expect(AgentStreamEventSchema.safeParse({ event: 'booked', data: {} }).success).toBe(false);
+  });
+
+  it('describes the resumable conversation, or none', () => {
+    expect(AgentConversationResponseSchema.parse({ conversation: null })).toEqual({
+      conversation: null,
+    });
+    const message = {
+      id: 'm1',
+      role: 'assistant',
+      content: 'Here you go',
+      locale: 'en',
+      createdAt: '2026-12-09T08:00:00.000Z',
+      options: [],
+      action: card,
+    };
+    expect(
+      AgentConversationResponseSchema.safeParse({ conversation: { id: 'c1', messages: [message] } })
+        .success,
+    ).toBe(true);
   });
 });
