@@ -17,6 +17,7 @@ import {
 } from '@mawid/shared';
 
 import { LLM_PROVIDER, type LlmProvider } from '../../ai/llm-provider';
+import { stripDataBlocks } from '../../ai/prompt-format';
 import { Clock } from '../../common/time/clock';
 import { toAgentAction } from '../agent-actions.service';
 import {
@@ -26,7 +27,13 @@ import {
 } from './agent-chat.repository';
 import { AgentLoop } from './agent-loop';
 import { actionCard } from './agent-options';
-import { buildSystemPrompt, historyTurns, HISTORY_LIMIT, storedOptions } from './agent-prompt';
+import {
+  buildSystemPrompt,
+  historyTurns,
+  HISTORY_LIMIT,
+  offeredOptions,
+  storedOptions,
+} from './agent-prompt';
 
 import type { AuthPrincipal } from '../../auth/principal';
 import type { ToolContext } from '../tools/agent-tool';
@@ -167,7 +174,12 @@ export class AgentChatService {
       const run = this.loop.run({
         ctx,
         timeZone: conversation.clinic.timeZone,
-        system: buildSystemPrompt(conversation.clinic, this.clock.now(), ctx.locale),
+        system: buildSystemPrompt(
+          conversation.clinic,
+          this.clock.now(),
+          ctx.locale,
+          offeredOptions(history),
+        ),
         turns: [...historyTurns(history), { role: 'user', text }],
         signal,
       });
@@ -203,7 +215,8 @@ function toChatMessage(message: MessageRecord): AgentChatMessage {
   return {
     id: message.id,
     role: message.role === 'USER' ? 'user' : 'assistant',
-    content: message.content,
+    // Answers stored before MAW-35 may hold an echoed data block: the patient never sees it.
+    content: message.role === 'USER' ? message.content : stripDataBlocks(message.content),
     locale: message.locale,
     createdAt: message.createdAt.toISOString(),
     options: storedOptions(message.options),

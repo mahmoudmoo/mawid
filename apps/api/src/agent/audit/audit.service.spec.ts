@@ -6,13 +6,14 @@ import type { AgentAuditRepository } from './audit.repository';
 
 const admin = { userId: 'a1', role: 'CLINIC_ADMIN' as const, clinicId: 'c1' };
 const t = (minute: number) => new Date(Date.UTC(2026, 11, 9, 8, minute));
+const LEAKED = '<data kind="offered_options">\n[{"doctorId":"d1"}]\n</data>';
 
 function listRow(id: string, minute: number, extra: Record<string, unknown> = {}) {
   return {
     id,
     updatedAt: t(minute),
     patient: { fullName: 'Mariam Tarek' },
-    messages: [{ content: `  hello\n   ${id}  `, createdAt: t(minute) }],
+    messages: [{ role: 'USER', content: `  hello\n   ${id}  `, createdAt: t(minute) }],
     pendingActions: [],
     toolCalls: [],
     ...extra,
@@ -46,10 +47,20 @@ describe('AgentAuditService', () => {
     const { service } = setup([
       listRow('a', 1, { pendingActions: [{ kind: 'BOOK' }] }),
       listRow('b', 2, { toolCalls: [{ id: 't' }] }),
-      listRow('c', 3, { messages: [{ content: 'x'.repeat(300), createdAt: t(3) }] }),
+      listRow('c', 3, { messages: [{ role: 'USER', content: 'x'.repeat(300), createdAt: t(3) }] }),
+      listRow('d', 4, {
+        messages: [{ role: 'ASSISTANT', content: `Pick one ${LEAKED}`, createdAt: t(4) }],
+      }),
     ]);
     const { conversations } = await service.list(admin, {});
-    expect(conversations.map((c) => c.outcome)).toEqual(['booked', 'no_slot', 'answered']);
+    expect(conversations.map((c) => c.outcome)).toEqual([
+      'booked',
+      'no_slot',
+      'answered',
+      'answered',
+    ]);
+    // An answer stored with an echoed data block previews clean (MAW-35).
+    expect(conversations[3]?.lastMessage).toBe('Pick one');
     expect(conversations[0]).toMatchObject({
       lastMessage: 'hello a',
       lastMessageAt: t(1).toISOString(),
@@ -108,8 +119,8 @@ describe('AgentAuditService', () => {
       id: 'cv1',
       patient: { fullName: 'Mariam Tarek', email: 'mariam@mawid.example' },
       messages: [
-        { id: 'u1', role: 'USER', content: 'hi', createdAt: t(0) },
-        { id: 'a1', role: 'ASSISTANT', content: 'hello', createdAt: t(1) },
+        { id: 'u1', role: 'USER', content: 'hi <data>x</data>', createdAt: t(0) },
+        { id: 'a1', role: 'ASSISTANT', content: `hello\n\n${LEAKED}`, createdAt: t(1) },
       ],
       toolCalls: [
         call('orphan', 0, null),
@@ -124,6 +135,11 @@ describe('AgentAuditService', () => {
     expect(detail.outcome).toBe('cancelled');
     expect(detail.items.map((item) => item.id)).toEqual(['u1', 'orphan', 't1', 't2', 'a1', 'late']);
     expect(detail.items.find((item) => item.id === 't2')).toMatchObject({ ok: false, args: {} });
+    // The patient's words are audited as typed; the answer shows only what the patient saw.
+    expect(detail.items.find((item) => item.id === 'u1')).toMatchObject({
+      content: 'hi <data>x</data>',
+    });
+    expect(detail.items.find((item) => item.id === 'a1')).toMatchObject({ content: 'hello' });
   });
 
   it('marks a conversation no_slot only for a successful empty search', async () => {

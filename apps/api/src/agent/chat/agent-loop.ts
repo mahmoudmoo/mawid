@@ -16,6 +16,7 @@ import {
   type LlmToolResult,
   type LlmTurn,
 } from '../../ai/llm-provider';
+import { DataBlockStripper, tidy } from '../../ai/prompt-format';
 import { AgentToolRegistry } from '../tools/agent-tool.registry';
 import { optionsFromSlots, type ToolSlot } from './agent-options';
 
@@ -83,17 +84,23 @@ export class AgentLoop {
     for (;;) {
       let stepText = '';
       const calls: LlmToolCall[] = [];
+      // Echoed `<data>` blocks are cut before anything is streamed, stored or fed back (MAW-35).
+      const stripper = new DataBlockStripper();
       for await (const event of this.llm.generateWithTools(
         { system: input.system, turns, tools },
         { signal },
       )) {
         if (event.type === 'text') {
-          stepText += event.text;
-          yield { event: 'token', data: event.text };
+          const clean = stripper.push(event.text);
+          stepText += clean;
+          if (clean !== '') yield { event: 'token', data: clean };
         } else if (event.type === 'tool_call') {
           calls.push(event.call);
         }
       }
+      const rest = stripper.flush();
+      stepText += rest;
+      if (rest !== '') yield { event: 'token', data: rest };
       text += stepText;
       if (calls.length === 0) break;
 
@@ -126,7 +133,8 @@ export class AgentLoop {
       turns.push({ role: 'tool', results });
     }
 
-    if (text.trim() === '') {
+    text = tidy(text);
+    if (text === '') {
       text = EMPTY_REPLY[ctx.locale];
       yield { event: 'token', data: text };
     }

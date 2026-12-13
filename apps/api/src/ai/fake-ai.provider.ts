@@ -147,7 +147,7 @@ export function demoScript(request: LlmToolRequest): FakeStep {
     return { text: t('failed', new Map([['reason', lastOutcome.error?.message ?? '']])) };
   }
 
-  const picked = pickedOption(turns.slice(0, Math.max(lastUser, 0)), userText);
+  const picked = pickedOption(request.system, userText);
   if (picked) {
     if (!last) return { toolCalls: [{ name: 'propose_booking', args: picked }] };
     return { text: t('confirm') };
@@ -201,17 +201,17 @@ export function demoScript(request: LlmToolRequest): FakeStep {
   return { text: t('help') };
 }
 
-/** The option of the latest answer that offered any, if the patient's message names it. */
+/**
+ * The offered option (from the system prompt's offered-options block) that the patient's message
+ * names, if any.
+ */
 function pickedOption(
-  history: LlmToolRequest['turns'],
+  system: string,
   userText: string,
 ): { doctorId: string; startsAt: string } | undefined {
-  const offered = history.findLast(
-    (turn) => turn.role === 'model' && readDataBlocks(turn.text, OFFERED_OPTIONS).length > 0,
-  );
-  if (offered?.role !== 'model') return undefined;
-  const [block] = readDataBlocks(offered.text, OFFERED_OPTIONS);
-  const options = JSON.parse(block ?? '[]') as {
+  const [block] = readDataBlocks(system, OFFERED_OPTIONS);
+  if (block === undefined) return undefined;
+  const options = JSON.parse(block) as {
     doctorId: string;
     startsAt: string;
     label: string;
