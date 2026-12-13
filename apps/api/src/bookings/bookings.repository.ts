@@ -17,6 +17,7 @@ const BOOKING_SELECT = {
   endsAt: true,
   status: true,
   source: true,
+  patientName: true,
   cancelledAt: true,
   rescheduledFromId: true,
   rescheduledTo: { select: { id: true, startsAt: true } },
@@ -61,6 +62,8 @@ export interface NewBooking {
   startsAt: Date;
   endsAt: Date;
   source: BookingSource;
+  /** Name given at booking time (PHONE bookings only). */
+  patientName?: string | null;
   idempotencyKey?: string | null;
 }
 

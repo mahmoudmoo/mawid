@@ -675,6 +675,40 @@ describe('Bookings (integration)', () => {
       expect(errorCode(taken.body)).toBe('SLOT_TAKEN');
     });
 
+    it('keeps each phone booking under the name it was made with when the number is reused', async () => {
+      const w = await world();
+      const admin = as(w.adminA);
+      const phone = '+20 100 123 4567';
+      const first = await admin
+        .post('/admin/bookings')
+        .send({
+          doctorId: w.dentist.id,
+          startsAt: SUN_16,
+          patientName: 'Ahmed',
+          patientPhone: phone,
+        })
+        .expect(201);
+      const second = await admin
+        .post('/admin/bookings')
+        .send({
+          doctorId: w.dentist.id,
+          startsAt: SUN_17,
+          patientName: 'Mona',
+          patientPhone: phone,
+        })
+        .expect(201);
+      const firstId = StaffBookingResponseSchema.parse(first.body).booking.id;
+      const secondId = StaffBookingResponseSchema.parse(second.body).booking.id;
+      const day = StaffBookingListSchema.parse(
+        (await admin.get(`/admin/bookings?date=2026-12-13&doctorId=${w.dentist.id}`).expect(200))
+          .body,
+      );
+      const nameOf = (id: string) => day.bookings.find((b) => b.id === id)?.patient.fullName;
+      expect(nameOf(firstId)).toBe('Ahmed');
+      expect(nameOf(secondId)).toBe('Mona');
+      expect(await db.prisma.user.count({ where: { phone: '+201001234567' } })).toBe(1);
+    });
+
     it('400 / 401 / 403 / 404 (other clinic)', async () => {
       const w = await world();
       const body = {

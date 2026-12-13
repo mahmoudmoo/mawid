@@ -83,7 +83,12 @@ export function toBooking(record: BookingRecord): Booking {
 }
 
 export function toStaffBooking(record: BookingRecord): StaffBooking {
-  return { ...toBooking(record), patient: record.patient };
+  // A phone booking keeps the name it was made with; the shared phone patient may have been
+  // booked under other names since (MAW-31).
+  return {
+    ...toBooking(record),
+    patient: { ...record.patient, fullName: record.patientName ?? record.patient.fullName },
+  };
 }
 
 /** `2026-12-13` → local date (the query schema has already checked it is a real date). */
@@ -332,6 +337,7 @@ export class BookingsService {
       startsAt,
       endsAt: new Date(startsAt.getTime() + doctor.visitMinutes * MINUTE_MS),
       source: 'PHONE',
+      patientName: input.patientName,
     });
     this.cache.invalidateDoctor(doctor.id);
     return { booking: toStaffBooking(record) };

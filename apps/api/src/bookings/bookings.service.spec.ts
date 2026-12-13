@@ -39,6 +39,7 @@ function record(overrides: Partial<BookingRecord> = {}): BookingRecord {
     endsAt: new Date('2026-12-13T16:30:00+02:00'),
     status: 'CONFIRMED',
     source: 'APP',
+    patientName: null,
     cancelledAt: null,
     rescheduledFromId: null,
     rescheduledTo: null,
@@ -522,7 +523,11 @@ describe('BookingsService', () => {
         expect(availability.slotStatus).toHaveBeenCalled();
         expect(repo.upsertPhonePatient).toHaveBeenCalledWith('Mona Adel', '+20 100 123 4567');
         expect(repo.create).toHaveBeenCalledWith(
-          expect.objectContaining({ patientId: 'p9', source: 'PHONE' }),
+          expect.objectContaining({
+            patientId: 'p9',
+            source: 'PHONE',
+            patientName: 'Mona Adel',
+          }),
         );
         expect(repo.create).not.toHaveBeenCalledWith(
           expect.objectContaining({ idempotencyKey: expect.anything() as unknown }),
@@ -550,6 +555,19 @@ describe('BookingsService', () => {
     expect(toStaffBooking(record({ status: 'CANCELLED', cancelledAt: NOW }))).toMatchObject({
       cancelledAt: '2026-12-09T10:00:00+02:00',
       patient: { fullName: 'Mona Adel' },
+    });
+  });
+
+  it('shows a phone booking under the name it was made with, not the shared patient name', () => {
+    const phone = record({
+      source: 'PHONE',
+      patientName: 'Ahmed',
+      patient: { id: 'p9', fullName: 'Mona Adel', phone: '01001234567' },
+    });
+    expect(toStaffBooking(phone).patient).toEqual({
+      id: 'p9',
+      fullName: 'Ahmed',
+      phone: '01001234567',
     });
   });
 });
