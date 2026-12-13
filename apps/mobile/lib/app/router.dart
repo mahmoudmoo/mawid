@@ -86,6 +86,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                     (context, state) => DoctorProfileScreen(
                       doctorId: state.pathParameters['doctorId']!,
                       rescheduleBookingId: state.pathParameters['bookingId'],
+                      currentStartsAt: state.uri.queryParameters['startsAt'],
                     ),
               ),
             ],

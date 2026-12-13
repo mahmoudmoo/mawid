@@ -72,6 +72,12 @@ export function toBooking(record: BookingRecord): Booking {
     doctor: record.doctor,
     cancelledAt: record.cancelledAt ? toIsoWithOffset(record.cancelledAt, timeZone) : null,
     rescheduledFromId: record.rescheduledFromId,
+    rescheduledTo: record.rescheduledTo
+      ? {
+          id: record.rescheduledTo.id,
+          startsAt: toIsoWithOffset(record.rescheduledTo.startsAt, timeZone),
+        }
+      : null,
     needsReschedule: record.needsReschedule,
   };
 }

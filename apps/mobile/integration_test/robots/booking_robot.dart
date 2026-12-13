@@ -84,6 +84,26 @@ class BookingRobot {
     return startsAt;
   }
 
+  /// In reschedule mode the picker opens on the booking's own day: its current time is on screen,
+  /// marked and not pickable (it would not be there if the picker had opened on another day).
+  void expectOpenedOnDayOf(String startsAt) {
+    final current = find.byKey(ValueKey<String>('slot-$startsAt'));
+    expect(current, findsOneWidget);
+    expect(tester.widget<InkWell>(current).onTap, isNull);
+  }
+
+  /// Picks the first free slot of the day the picker is showing, without touching the day chips,
+  /// and returns its `startsAt`.
+  Future<String> pickFreeSlotOnShownDay() async {
+    final slot = _freeSlots.first;
+    final startsAt = (tester.widget<InkWell>(slot).key! as ValueKey<String>).value.substring(
+      'slot-'.length,
+    );
+    await tester.tap(slot);
+    await tester.pumpAndSettle();
+    return startsAt;
+  }
+
   /// The confirm screen is showing for the slot at [startsAt].
   void expectConfirm(String startsAt) {
     expect(find.text(_l10n.confirmTitle), findsOneWidget);

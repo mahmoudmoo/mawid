@@ -11,7 +11,7 @@ import { ErrorCode } from '@mawid/shared';
 
 import { AvailabilityCache } from '../availability/availability.cache';
 import { Clock } from '../common/time/clock';
-import { BookingsService, toStaffBooking } from './bookings.service';
+import { BookingsService, toBooking, toStaffBooking } from './bookings.service';
 
 import type { AvailabilityService } from '../availability/availability.service';
 import type { BookingRecord, BookingsRepository } from './bookings.repository';
@@ -41,6 +41,7 @@ function record(overrides: Partial<BookingRecord> = {}): BookingRecord {
     source: 'APP',
     cancelledAt: null,
     rescheduledFromId: null,
+    rescheduledTo: null,
     needsReschedule: false,
     createdAt: NOW,
     doctor: {
@@ -299,6 +300,19 @@ describe('BookingsService', () => {
       await expect(service.cancel(admin, 'b1')).resolves.toBeDefined();
       repo.findOne.mockResolvedValue(record({ startsAt: new Date(NOW.getTime() + 2 * HOUR_MS) }));
       await expect(service.cancel(patient, 'b1')).resolves.toBeDefined();
+    });
+  });
+
+  describe('toBooking', () => {
+    it('exposes the replacement of a moved booking in the clinic offset', () => {
+      const moved = toBooking(
+        record({
+          status: 'CANCELLED',
+          rescheduledTo: { id: 'b2', startsAt: new Date('2026-12-14T16:30:00Z') },
+        }),
+      );
+      expect(moved.rescheduledTo).toEqual({ id: 'b2', startsAt: '2026-12-14T18:30:00+02:00' });
+      expect(toBooking(record()).rescheduledTo).toBeNull();
     });
   });
 

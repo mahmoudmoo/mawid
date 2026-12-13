@@ -42,6 +42,14 @@ enum BookingSource {
 /// Which list of `GET /bookings/me` to read.
 enum BookingList { upcoming, past }
 
+String? _movedToStartsAt(Object? json) {
+  if (json is Map<String, dynamic>) {
+    final startsAt = json['startsAt'];
+    if (startsAt is String) return startsAt;
+  }
+  return null;
+}
+
 /// A booking as its patient sees it (`BookingSchema` in `packages/shared`).
 @immutable
 class Booking {
@@ -57,6 +65,7 @@ class Booking {
     required this.specialty,
     required this.feeEgp,
     this.needsReschedule = false,
+    this.rescheduledToStartsAt,
   });
 
   factory Booking.fromJson(Object? json) {
@@ -83,6 +92,7 @@ class Booking {
             specialty: Specialty.fromJson(doctor['specialty']),
             feeEgp: fee,
             needsReschedule: json['needsReschedule'] == true,
+            rescheduledToStartsAt: _movedToStartsAt(json['rescheduledTo']),
           );
         }
       }
@@ -107,6 +117,19 @@ class Booking {
 
   /// The doctor's time off now overlaps this visit.
   final bool needsReschedule;
+
+  /// Start of the booking that replaced this one when the patient moved it (this one is then
+  /// cancelled by the API, but it was moved, not withdrawn); `null` otherwise.
+  final String? rescheduledToStartsAt;
+
+  /// Cancelled only because it was moved to another time.
+  bool get wasRescheduled => status == BookingStatus.cancelled && rescheduledToStartsAt != null;
+
+  /// Clinic wall time of the replacement visit, when [wasRescheduled].
+  WallTime? get rescheduledToTime {
+    final startsAt = rescheduledToStartsAt;
+    return startsAt == null ? null : WallTime.parse(startsAt);
+  }
 
   String doctorName(String languageCode) => languageCode == 'ar' ? doctorNameAr : doctorNameEn;
 
