@@ -241,7 +241,7 @@ jobs:
             apps/mobile/android/*.gradle*
             apps/mobile/android/app/*.gradle*
             apps/mobile/android/gradle/wrapper/gradle-wrapper.properties
-      # Debug APK until the release keystore arrives from CI secrets (MAW-26).
+      # Debug APK, no secrets needed (release signing via MAWID_KEYSTORE_PATH is deploy-only, docs/deploy.md).
       - name: Android debug APK
         run: pnpm mobile:build:apk
       - name: Upload APK

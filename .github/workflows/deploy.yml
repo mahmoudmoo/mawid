@@ -196,25 +196,37 @@ jobs:
 
       # Google sign-in on Android matches the APK by its signing-key SHA-1, but every fresh runner
       # generates a new debug keystore. Until the release keystore lands (MAW-26), restore one
-      # stable debug keystore from a secret so the SHA-1 registered in Google Cloud stays valid.
+      # stable debug keystore from a secret to an explicit path and hand it to Gradle through
+      # MAWID_KEYSTORE_PATH (apps/mobile/android/app/build.gradle.kts), so the release is signed with
+      # exactly that key and not whatever debug key Gradle finds on the runner (MAW-34).
       # Without the secret the build still works; only Google sign-in on that APK fails.
-      - name: Restore the stable debug keystore
+      # MAW-26: put the release keystore in the same place and set the optional
+      # MAWID_KEYSTORE_PASSWORD / MAWID_KEY_ALIAS / MAWID_KEY_PASSWORD secrets (empty = debug defaults).
+      - name: Restore the signing keystore
         env:
           ANDROID_DEBUG_KEYSTORE_BASE64: ${{ secrets.ANDROID_DEBUG_KEYSTORE_BASE64 }}
+          MAWID_KEYSTORE_PASSWORD: ${{ secrets.MAWID_KEYSTORE_PASSWORD }}
+          MAWID_KEY_ALIAS: ${{ secrets.MAWID_KEY_ALIAS }}
         run: |
           if [ -z "$ANDROID_DEBUG_KEYSTORE_BASE64" ]; then
             echo "::warning::ANDROID_DEBUG_KEYSTORE_BASE64 is not set: this APK gets a throwaway signing key, so Google sign-in will fail on it (docs/deploy.md)."
             exit 0
           fi
-          mkdir -p ~/.android
-          printf '%s' "$ANDROID_DEBUG_KEYSTORE_BASE64" | base64 --decode > ~/.android/debug.keystore
+          keystore="$RUNNER_TEMP/mawid-signing.keystore"
+          printf '%s' "$ANDROID_DEBUG_KEYSTORE_BASE64" | base64 --decode > "$keystore"
+          echo "MAWID_KEYSTORE_PATH=$keystore" >> "$GITHUB_ENV"
+          export KS_PASS="${MAWID_KEYSTORE_PASSWORD:-android}"
           # The SHA-1 to register on the Android OAuth client (public, safe to log).
-          keytool -list -v -keystore ~/.android/debug.keystore -alias androiddebugkey -storepass android | grep 'SHA1:'
+          keytool -list -v -keystore "$keystore" -alias "${MAWID_KEY_ALIAS:-androiddebugkey}" -storepass:env KS_PASS | grep 'SHA1:'
 
-      # Release build, debug-signed until the release keystore arrives from secrets (MAW-26).
+      # Release build, signed with the restored keystore when MAWID_KEYSTORE_PATH is set (else the
+      # runner's debug key).
       - name: Build release APK
         env:
           GOOGLE_WEB_CLIENT_ID: ${{ secrets.GOOGLE_WEB_CLIENT_ID }}
+          MAWID_KEYSTORE_PASSWORD: ${{ secrets.MAWID_KEYSTORE_PASSWORD }}
+          MAWID_KEY_ALIAS: ${{ secrets.MAWID_KEY_ALIAS }}
+          MAWID_KEY_PASSWORD: ${{ secrets.MAWID_KEY_PASSWORD }}
         run: |
           pnpm mobile:build:apk:release
           cp apps/mobile/build/app/outputs/flutter-apk/app-release.apk mawid.apk
@@ -225,7 +237,8 @@ jobs:
       # (MAW-34). Public fingerprints, safe to log.
       - name: Check the APK signing certificate
         env:
-          HAS_KEYSTORE: ${{ secrets.ANDROID_DEBUG_KEYSTORE_BASE64 != '' }}
+          MAWID_KEYSTORE_PASSWORD: ${{ secrets.MAWID_KEYSTORE_PASSWORD }}
+          MAWID_KEY_ALIAS: ${{ secrets.MAWID_KEY_ALIAS }}
         run: |
           apksigner="$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner 2>/dev/null | sort -V | tail -n 1)"
           if [ -z "$apksigner" ] || [ ! -x "$apksigner" ]; then
@@ -246,12 +259,14 @@ jobs:
             exit 1
           fi
           echo "APK signing certificate SHA-1: $(echo "$apk_sha1" | sed 's/../&:/g; s/:$//')"
-          if [ "$HAS_KEYSTORE" != 'true' ]; then exit 0; fi
-          key_sha1="$(keytool -list -v -keystore ~/.android/debug.keystore -alias androiddebugkey -storepass android | sed -n 's/^[[:space:]]*SHA1: //p' | tr -d ': \r' | tr 'a-f' 'A-F')"
+          if [ -z "${MAWID_KEYSTORE_PATH:-}" ]; then exit 0; fi
+          export KS_PASS="${MAWID_KEYSTORE_PASSWORD:-android}"
+          key_sha1="$(keytool -list -v -keystore "$MAWID_KEYSTORE_PATH" -alias "${MAWID_KEY_ALIAS:-androiddebugkey}" -storepass:env KS_PASS | sed -n 's/^[[:space:]]*SHA1: //p' | tr -d ': \r' | tr 'a-f' 'A-F')"
           if [ -z "$key_sha1" ] || [ "$apk_sha1" != "$key_sha1" ]; then
-            echo "::error::The APK is not signed with the restored debug keystore; Google sign-in would fail on it."
+            echo "::error::The APK is not signed with the restored keystore; Google sign-in would fail on it."
             exit 1
           fi
+          echo "The APK is signed with the restored keystore."
 
       # One rolling release: the tag `latest` always points at the newest deployed commit and the
       # asset is replaced in place, so the download link never changes.
@@ -260,7 +275,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          notes="Android APK built from ${DEPLOY_SHA} (debug-signed until MAW-26). API: ${API_URL}"
+          notes="Android APK built from ${DEPLOY_SHA} (signed with the pinned keystore until MAW-26). API: ${API_URL}"
           if gh release view latest >/dev/null 2>&1; then
             gh api --method PATCH "repos/$GH_REPO/git/refs/tags/latest" -f sha="$DEPLOY_SHA" -F force=true >/dev/null
           else

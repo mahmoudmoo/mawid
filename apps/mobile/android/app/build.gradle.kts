@@ -5,6 +5,18 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+/*
+ * Release signing (MAW-34, ready for MAW-26). When MAWID_KEYSTORE_PATH is set, the release build is
+ * signed with exactly that keystore, so the APK's SHA-1 is the one registered on the Google Android
+ * OAuth client. The other variables default to a standard debug keystore (alias androiddebugkey,
+ * passwords "android"); MAW-26's release keystore uses the same variables with its own values.
+ * Without MAWID_KEYSTORE_PATH (local builds, CI), release falls back to the normal debug signing.
+ */
+val mawidKeystorePath: String? = System.getenv("MAWID_KEYSTORE_PATH")?.trim()?.takeIf { it.isNotEmpty() }
+
+fun envOr(name: String, default: String): String =
+    System.getenv(name)?.takeIf { it.isNotEmpty() } ?: default
+
 android {
     namespace = "com.mawid.app"
     compileSdk = flutter.compileSdkVersion
@@ -32,10 +44,25 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        if (mawidKeystorePath != null) {
+            create("mawid") {
+                val keystore = file(mawidKeystorePath)
+                if (!keystore.isFile) {
+                    throw GradleException("MAWID_KEYSTORE_PATH points at a missing file: $mawidKeystorePath")
+                }
+                storeFile = keystore
+                storePassword = envOr("MAWID_KEYSTORE_PASSWORD", "android")
+                keyAlias = envOr("MAWID_KEY_ALIAS", "androiddebugkey")
+                keyPassword = envOr("MAWID_KEY_PASSWORD", "android")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // Debug-signed until the release keystore arrives from CI secrets (MAW-26).
-            signingConfig = signingConfigs.getByName("debug")
+            // The configured keystore when MAWID_KEYSTORE_PATH is set, else the local debug key.
+            signingConfig = signingConfigs.getByName(if (mawidKeystorePath != null) "mawid" else "debug")
         }
     }
 }
