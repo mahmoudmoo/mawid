@@ -6,6 +6,7 @@ import { hmToMinutes, isLocalDate } from '@mawid/shared';
 import { AvailabilityService } from '../../availability/availability.service';
 import { DoctorsRepository } from '../../doctors/doctors.repository';
 import { ToolError, type AgentTool, type ToolContext, type ToolSuccess } from './agent-tool';
+import { timeLabel } from './time-label';
 import { clinicScoped } from './tool-scope';
 
 /** Free slots returned per call (issue MAW-19): enough to offer a choice in one chat bubble. */
@@ -91,6 +92,7 @@ export class GetAvailabilityTool implements AgentTool<typeof ArgsSchema> {
       doctorNameAr: slot.doctor.nameAr,
       startsAt: slot.startsAt,
       endsAt: slot.endsAt,
+      when: timeLabel(slot.startsAt, ctx.locale, ctx.timeZone),
     }));
   }
 
@@ -116,6 +118,7 @@ export class GetAvailabilityTool implements AgentTool<typeof ArgsSchema> {
         doctorNameAr: doctor.nameAr,
         startsAt: slot.startsAt,
         endsAt: slot.endsAt,
+        when: timeLabel(slot.startsAt, ctx.locale, ctx.timeZone),
       }));
   }
 }

@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { z } from 'zod';
 
 import { BookingsService } from '../../bookings/bookings.service';
+import { timeLabel } from './time-label';
 
 import type { AgentTool, ToolContext, ToolSuccess } from './agent-tool';
 
@@ -39,6 +40,7 @@ export class ListMyBookingsTool implements AgentTool<typeof ArgsSchema> {
       status: booking.status,
       startsAt: booking.startsAt,
       endsAt: booking.endsAt,
+      when: timeLabel(booking.startsAt, ctx.locale, ctx.timeZone),
       doctor: {
         id: booking.doctor.id,
         nameEn: booking.doctor.nameEn,

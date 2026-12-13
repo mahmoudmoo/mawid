@@ -183,6 +183,7 @@ describe('AgentChatService', () => {
       clinicId: 'c1',
       conversationId: 'cv1',
       locale: 'en',
+      timeZone: 'Africa/Cairo',
       messageId: 'mAnswer',
     });
     expect(input.turns.at(-1)).toEqual({ role: 'user', text: 'Book me a dentist' });

@@ -17,6 +17,7 @@ const ctx: ToolContext = {
   clinicId: 'c1',
   conversationId: 'cv1',
   locale: 'en',
+  timeZone: 'Africa/Cairo',
 };
 const SUN_16 = '2026-12-13T16:00:00+02:00';
 const SUN_17 = '2026-12-13T17:00:00+02:00';
@@ -59,7 +60,10 @@ function setup() {
     findAcceptingById: jest.fn().mockResolvedValue({ ...cardDoctor, bioEn: 'bio', bioAr: 'bio' }),
   };
   const actions = {
-    propose: jest.fn().mockResolvedValue({ id: 'act1', status: 'PENDING' }),
+    // The stored action echoes its card, as AgentActionsService.propose does.
+    propose: jest.fn((_ctx: ToolContext, { payload }: { payload: { card: object } }) =>
+      Promise.resolve({ id: 'act1', status: 'PENDING', ...payload.card }),
+    ),
     confirm: jest.fn(),
   };
   const deps = {
@@ -122,8 +126,18 @@ describe('propose tools', () => {
           },
         },
       });
-      expect(result).toEqual({
-        data: { action: { id: 'act1', status: 'PENDING' }, note: CONFIRM_NOTE },
+      expect(result).toMatchObject({
+        data: {
+          action: { id: 'act1', status: 'PENDING', startsAt: SUN_16 },
+          when: {
+            date: '2026-12-13',
+            weekday: 'Sunday',
+            day: 'December 13, 2026',
+            time: '4:00 PM',
+            label: 'Sunday, December 13, 2026, 4:00 PM',
+          },
+          note: CONFIRM_NOTE,
+        },
         summary: 'pending BOOK act1',
       });
       expectNoBookingChange(mocks);
@@ -176,6 +190,11 @@ describe('propose tools', () => {
         },
       });
       expect(result.summary).toBe('pending CANCEL act1');
+      expect(result.data).toMatchObject({
+        when: { label: 'Sunday, December 13, 2026, 4:00 PM' },
+        bookingWhen: { label: 'Sunday, December 13, 2026, 4:00 PM' },
+        note: CONFIRM_NOTE,
+      });
       expectNoBookingChange(mocks);
     });
 
@@ -220,7 +239,25 @@ describe('propose tools', () => {
         },
       });
       expect(result.summary).toBe('pending RESCHEDULE act1');
+      expect(result.data).toMatchObject({
+        when: { weekday: 'Sunday', time: '5:00 PM' },
+        bookingWhen: { weekday: 'Sunday', time: '4:00 PM' },
+      });
       expectNoBookingChange(mocks);
+    });
+  });
+});
+
+describe('proposal time words in Arabic', () => {
+  it("labels the proposed and the current time in the patient's language", async () => {
+    const mocks = setup();
+    const result = await mocks.reschedule.run(
+      { ...ctx, locale: 'ar' },
+      { bookingId: 'b1', startsAt: SUN_17 },
+    );
+    expect(result.data).toMatchObject({
+      when: { weekday: 'الأحد', label: 'الأحد 13 ديسمبر 2026، الساعة 5:00 م' },
+      bookingWhen: { time: '4:00 م' },
     });
   });
 });

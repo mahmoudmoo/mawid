@@ -25,6 +25,7 @@ const ctx: ToolContext = {
   clinicId: 'c1',
   conversationId: 'cv1',
   locale: 'en',
+  timeZone: 'Africa/Cairo',
 };
 
 const card = {

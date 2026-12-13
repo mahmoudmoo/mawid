@@ -23,6 +23,7 @@ const ctx: ToolContext = {
   clinicId: 'c1',
   conversationId: 'cv1',
   locale: 'en',
+  timeZone: 'Africa/Cairo',
 };
 const SUN_16 = '2026-12-13T16:00:00+02:00';
 const doctor = {
