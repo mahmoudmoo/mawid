@@ -101,11 +101,17 @@ class _AssistantScreenState extends ConsumerState<AssistantScreen> {
             Expanded(
               child: Semantics(
                 liveRegion: true,
-                child: ListView(
-                  key: const Key('assistant-list'),
-                  reverse: true,
-                  padding: const EdgeInsetsDirectional.fromSTEB(14, 14, 14, 4),
-                  children: items,
+                // A short chat starts at the top like the prototype; a long one fills the space
+                // and stays pinned to the newest message.
+                child: Align(
+                  alignment: AlignmentDirectional.topCenter,
+                  child: ListView(
+                    key: const Key('assistant-list'),
+                    reverse: true,
+                    shrinkWrap: true,
+                    padding: const EdgeInsetsDirectional.fromSTEB(14, 14, 14, 4),
+                    children: items,
+                  ),
                 ),
               ),
             ),

@@ -295,4 +295,10 @@ void main() {
     expect(message(AppErrorCode.network), l10n.errorNetwork);
     expect(message(AppErrorCode.internalError), l10n.errorGeneric);
   });
+
+  test('messageDirection follows the words, not the app language', () {
+    expect(messageDirection('Tap Confirm on the card.'), TextDirection.ltr);
+    expect(messageDirection('اضغط تأكيد على الكارت.'), TextDirection.rtl);
+    expect(messageDirection(''), TextDirection.ltr);
+  });
 }

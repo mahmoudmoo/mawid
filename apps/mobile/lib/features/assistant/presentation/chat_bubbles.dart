@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart' show Bidi;
 import 'package:mawid/app/theme.dart';
 import 'package:mawid/core/l10n/l10n.dart';
 import 'package:mawid/core/network/app_failure.dart';
@@ -23,6 +24,11 @@ String assistantFailureMessage(AppLocalizations l10n, AppFailure failure) => swi
   _ => l10n.errorGeneric,
 };
 
+/// The direction a message reads in, from its own words rather than the app's language: an
+/// English answer in the Arabic layout keeps its full stop on the right, and vice versa.
+TextDirection messageDirection(String text) =>
+    Bidi.detectRtlDirectionality(text) ? TextDirection.rtl : TextDirection.ltr;
+
 /// A white assistant bubble (also the welcome message and the "Checking…" indicator).
 class AssistantBubble extends StatelessWidget {
   const AssistantBubble({required this.text, this.muted = false, super.key});
@@ -41,6 +47,7 @@ class AssistantBubble extends StatelessWidget {
       ),
       child: Text(
         text,
+        textDirection: messageDirection(text),
         style: TextStyle(fontSize: muted ? 13 : 14, height: 1.55, color: muted ? _muted : null),
       ),
     );
@@ -103,6 +110,7 @@ class UserBubble extends StatelessWidget {
             decoration: BoxDecoration(color: brandTeal, borderRadius: BorderRadius.circular(16)),
             child: Text(
               message.text,
+              textDirection: messageDirection(message.text),
               style: const TextStyle(color: Colors.white, fontSize: 14, height: 1.5),
             ),
           ),
