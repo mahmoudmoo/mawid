@@ -46,11 +46,18 @@ class BookingsRobot {
     expect(slot.available, free, reason: 'slot $startsAt should be ${free ? 'free' : 'taken'}');
   }
 
-  /// Waits for the booking's card to be built (the list refetches after a change) and checks
-  /// that it offers both actions.
+  /// Scrolls the list to the booking's card (a long list builds only what is near the screen,
+  /// and the seeded patient has other visits) and checks that it offers both actions.
   Future<void> expectUpcoming(Booking booking) async {
-    await pumpUntilFound(tester, find.byKey(Key('cancel-${booking.id}')));
-    expect(find.byKey(Key('cancel-${booking.id}')), findsOneWidget);
+    final cancel = find.byKey(Key('cancel-${booking.id}'));
+    final scrollable = find.descendant(
+      of: find.byKey(const Key('bookings-list')),
+      matching: find.byType(Scrollable),
+    );
+    await tester.drag(scrollable.first, const Offset(0, 10000));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(cancel, 300, scrollable: scrollable.first, maxScrolls: 100);
+    expect(cancel, findsOneWidget);
     expect(find.byKey(Key('reschedule-${booking.id}')), findsOneWidget);
   }
 
