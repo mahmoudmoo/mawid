@@ -472,6 +472,14 @@ describe('Bookings (integration)', () => {
       expect(moved.code).not.toBe(booking.code);
       const old = await db.prisma.booking.findUniqueOrThrow({ where: { id: booking.id } });
       expect(old.status).toBe('CANCELLED');
+      // The cancelled original points at its replacement so the app can label it "moved".
+      const past = BookingListSchema.parse(
+        (await as(w.patientA).get('/bookings/me?status=past').expect(200)).body,
+      );
+      expect(past.bookings.find((b) => b.id === booking.id)?.rescheduledTo).toEqual({
+        id: moved.id,
+        startsAt: SUN_17,
+      });
     });
 
     it('may move into a slot overlapping its own old time', async () => {
@@ -665,6 +673,40 @@ describe('Bookings (integration)', () => {
       expect(phoneUsers[0]).toMatchObject({ role: 'PATIENT', passwordHash: null, clinicId: null });
       const taken = await admin.post('/admin/bookings').send(body).expect(409);
       expect(errorCode(taken.body)).toBe('SLOT_TAKEN');
+    });
+
+    it('keeps each phone booking under the name it was made with when the number is reused', async () => {
+      const w = await world();
+      const admin = as(w.adminA);
+      const phone = '+20 100 123 4567';
+      const first = await admin
+        .post('/admin/bookings')
+        .send({
+          doctorId: w.dentist.id,
+          startsAt: SUN_16,
+          patientName: 'Ahmed',
+          patientPhone: phone,
+        })
+        .expect(201);
+      const second = await admin
+        .post('/admin/bookings')
+        .send({
+          doctorId: w.dentist.id,
+          startsAt: SUN_17,
+          patientName: 'Mona',
+          patientPhone: phone,
+        })
+        .expect(201);
+      const firstId = StaffBookingResponseSchema.parse(first.body).booking.id;
+      const secondId = StaffBookingResponseSchema.parse(second.body).booking.id;
+      const day = StaffBookingListSchema.parse(
+        (await admin.get(`/admin/bookings?date=2026-12-13&doctorId=${w.dentist.id}`).expect(200))
+          .body,
+      );
+      const nameOf = (id: string) => day.bookings.find((b) => b.id === id)?.patient.fullName;
+      expect(nameOf(firstId)).toBe('Ahmed');
+      expect(nameOf(secondId)).toBe('Mona');
+      expect(await db.prisma.user.count({ where: { phone: '+201001234567' } })).toBe(1);
     });
 
     it('400 / 401 / 403 / 404 (other clinic)', async () => {

@@ -240,6 +240,10 @@ model Booking {
   endsAt            DateTime      @db.Timestamptz(3)
   status            BookingStatus @default(CONFIRMED)
   source            BookingSource
+  /// The patient name given when a PHONE booking was taken. A phone number is reused across
+  /// bookings under one lightweight patient, so the name belongs to the booking, not the patient
+  /// (MAW-31). Null for app bookings, which show the account's own name.
+  patientName       String?
   /// Client-supplied `Idempotency-Key`; null for bookings entered by staff.
   idempotencyKey    String?
   cancelledAt       DateTime?     @db.Timestamptz(3)

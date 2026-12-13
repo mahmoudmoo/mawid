@@ -951,6 +951,24 @@ abstract class AppLocalizations {
   /// **'Confirmed'**
   String get statusConfirmed;
 
+  /// Pill of a booking the patient moved to another time (instead of Cancelled).
+  ///
+  /// In en, this message translates to:
+  /// **'Rescheduled'**
+  String get statusRescheduled;
+
+  /// Past booking card line naming the time a rescheduled booking was moved to.
+  ///
+  /// In en, this message translates to:
+  /// **'Moved to {when}'**
+  String bookingMovedTo(String when);
+
+  /// Screen-reader label of the slot that holds the booking being rescheduled.
+  ///
+  /// In en, this message translates to:
+  /// **'{time}, current booking'**
+  String slotCurrent(String time);
+
   /// Booking status pill.
   ///
   /// In en, this message translates to:

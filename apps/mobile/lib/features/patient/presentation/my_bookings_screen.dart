@@ -191,7 +191,7 @@ class _Header extends StatelessWidget {
             ],
           ),
         ),
-        _StatusPill(booking.status),
+        _StatusPill(booking.status, rescheduled: booking.wasRescheduled),
       ],
     );
   }
@@ -204,14 +204,22 @@ class _Header extends StatelessWidget {
 }
 
 class _StatusPill extends StatelessWidget {
-  const _StatusPill(this.status);
+  const _StatusPill(this.status, {this.rescheduled = false});
 
   final BookingStatus status;
+
+  /// A cancelled booking that was moved: neutral "Rescheduled", not the red "Cancelled".
+  final bool rescheduled;
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final (label, background, foreground) = switch (status) {
+      BookingStatus.cancelled when rescheduled => (
+        l10n.statusRescheduled,
+        const Color(0xFFE2E8F0),
+        const Color(0xFF334155),
+      ),
       BookingStatus.confirmed => (
         l10n.statusConfirmed,
         const Color(0xFFDCFCE7),
@@ -256,18 +264,25 @@ class _PastCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final textStyle = Theme.of(
+      context,
+    ).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
+    final movedTo = booking.rescheduledToTime;
     return _CardShell(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _Header(booking: booking),
           const SizedBox(height: 10),
-          Text(
-            '${l10n.whenLabel(booking.time)} · ${booking.code}',
-            style: Theme.of(
-              context,
-            ).textTheme.bodySmall?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
-          ),
+          Text('${l10n.whenLabel(booking.time)} · ${booking.code}', style: textStyle),
+          if (booking.wasRescheduled && movedTo != null) ...[
+            const SizedBox(height: 4),
+            Text(
+              l10n.bookingMovedTo(l10n.whenLabel(movedTo)),
+              key: const Key('moved-to'),
+              style: textStyle?.copyWith(fontWeight: FontWeight.w600),
+            ),
+          ],
         ],
       ),
     );
@@ -362,7 +377,11 @@ class _UpcomingCardState extends ConsumerState<_UpcomingCard> {
                     onPressed:
                         changeable
                             ? () => context.push(
-                              AppRoutes.patientReschedule(booking.id, booking.doctorId),
+                              AppRoutes.patientReschedule(
+                                booking.id,
+                                booking.doctorId,
+                                booking.startsAt,
+                              ),
                             )
                             : null,
                     child: Text(l10n.bookingReschedule),

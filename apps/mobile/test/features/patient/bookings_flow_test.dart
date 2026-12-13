@@ -241,6 +241,9 @@ void main() {
           );
           expect(find.text(l10n.bookingsReminderNote), findsOneWidget);
           expect(find.byKey(const Key('reschedule-b1')), findsOneWidget);
+          // A cancelled booking nobody moved keeps the Cancelled pill and has no "moved to" line.
+          expect(find.text(l10n.statusRescheduled), findsNothing);
+          expect(find.byKey(const Key('moved-to')), findsNothing);
         });
 
         testWidgets('the empty state sends the patient to find a doctor', (tester) async {
@@ -380,6 +383,60 @@ void main() {
           expect(
             tester.widget<Text>(find.byKey(const Key('booking-when'))).data,
             l10n.whenLabel(makeSlot('2026-12-12', '17:30').time),
+          );
+        });
+
+        testWidgets('opens on the booking own day and moves within that day', (tester) async {
+          bookings.bookings.add(makeBooking(startsAt: '2026-12-13T16:00:00+02:00'));
+          await open(tester, AppRoutes.patientBookings);
+
+          await tapKey(tester, 'reschedule-b1');
+
+          // The first bookable day is 10 Dec; the picker shows the booking's 13 Dec instead.
+          expect(find.byKey(const Key('slot-2026-12-13T17:30:00+02:00')), findsOneWidget);
+          expect(find.byKey(const Key('slot-2026-12-10T17:30:00+02:00')), findsNothing);
+          // Its current time is marked and cannot be picked again.
+          final current = find.byKey(const Key('slot-2026-12-13T16:00:00+02:00'));
+          expect(tester.widget<InkWell>(current).onTap, isNull);
+          expect(find.bySemanticsLabel(l10n.slotCurrent(l10n.clock(16 * 60))), findsOneWidget);
+
+          await tester.tap(find.byKey(const Key('slot-2026-12-13T17:30:00+02:00')));
+          await tester.pumpAndSettle();
+          final when = l10n.whenLabel(makeSlot('2026-12-13', '17:30').time);
+          expect(find.text(l10n.rescheduleTo(when)), findsOneWidget);
+          await tapKey(tester, 'book-button');
+
+          expect(bookings.rescheduled.single, (id: 'b1', startsAt: '2026-12-13T17:30:00+02:00'));
+        });
+
+        testWidgets('falls back to the first bookable day when the booking day is closed', (
+          tester,
+        ) async {
+          // 11 Dec is a closed day in the fake availability.
+          bookings.bookings.add(makeBooking(startsAt: '2026-12-11T16:00:00+02:00'));
+          await open(tester, AppRoutes.patientBookings);
+
+          await tapKey(tester, 'reschedule-b1');
+
+          expect(find.byKey(const Key('slot-2026-12-10T17:30:00+02:00')), findsOneWidget);
+        });
+
+        testWidgets('the moved booking is labelled Rescheduled in Past, not Cancelled', (
+          tester,
+        ) async {
+          bookings.bookings.add(makeBooking(startsAt: '2026-12-13T16:00:00+02:00'));
+          await open(tester, AppRoutes.patientBookings);
+          await tapKey(tester, 'reschedule-b1');
+          await tester.tap(find.byKey(const Key('slot-2026-12-13T17:30:00+02:00')));
+          await tester.pumpAndSettle();
+          await tapKey(tester, 'book-button');
+          await tester.pumpAndSettle();
+
+          expect(find.text(l10n.statusRescheduled), findsOneWidget);
+          expect(find.text(l10n.statusCancelled), findsNothing);
+          expect(
+            find.text(l10n.bookingMovedTo(l10n.whenLabel(makeSlot('2026-12-13', '17:30').time))),
+            findsOneWidget,
           );
         });
 
