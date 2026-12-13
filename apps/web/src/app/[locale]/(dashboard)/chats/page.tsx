@@ -1,5 +1,5 @@
+import { ChatsRoute } from '@/components/chats/chats-route';
 import {
-  PlaceholderRoute,
   placeholderMetadata,
   placeholderStaticParams,
   type PlaceholderRouteProps,
@@ -12,5 +12,5 @@ export function generateMetadata(props: PlaceholderRouteProps) {
 }
 
 export default function Page(props: PlaceholderRouteProps) {
-  return <PlaceholderRoute route="chats" {...props} />;
+  return <ChatsRoute {...props} />;
 }

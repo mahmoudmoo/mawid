@@ -1,4 +1,4 @@
-import type { APIRequestContext, APIResponse } from '@playwright/test';
+import { expect, type APIRequestContext, type APIResponse } from '@playwright/test';
 
 export interface ApiResponse {
   status: number;
@@ -16,6 +16,16 @@ export class ApiClient {
   /** `headers` lets a call act as the mobile app (`x-client: mobile`), which needs no browser Origin. */
   async post(path: string, data?: unknown, headers?: Record<string, string>): Promise<ApiResponse> {
     return this.parse(await this.request.post(path, { data, ...(headers ? { headers } : {}) }));
+  }
+
+  /** POST with a bearer token that returns the raw body (for Server-Sent Events streams). */
+  async postForText(path: string, data: unknown, accessToken: string): Promise<string> {
+    const response = await this.request.post(path, {
+      data,
+      headers: { 'x-client': 'mobile', authorization: `Bearer ${accessToken}` },
+    });
+    expect(response.status(), `POST ${path}`).toBe(200);
+    return response.text();
   }
 
   private async parse(response: APIResponse): Promise<ApiResponse> {
