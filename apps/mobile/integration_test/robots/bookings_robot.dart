@@ -37,6 +37,15 @@ class BookingsRobot {
     return list.firstWhere((b) => b.startsAt == startsAt);
   }
 
+  /// The slot at [startsAt] of the doctor's availability as the app now holds it: what the
+  /// profile's picker and Home's "next free" would show. A change to a booking must be visible
+  /// there without signing out (MAW-29).
+  Future<void> expectSlotAvailable(String doctorId, String startsAt, {required bool free}) async {
+    final availability = await container.read(availabilityProvider(doctorId).future);
+    final slot = availability.days.expand((d) => d.slots).firstWhere((s) => s.startsAt == startsAt);
+    expect(slot.available, free, reason: 'slot $startsAt should be ${free ? 'free' : 'taken'}');
+  }
+
   void expectUpcoming(Booking booking) {
     expect(find.byKey(Key('cancel-${booking.id}')), findsOneWidget);
     expect(find.byKey(Key('reschedule-${booking.id}')), findsOneWidget);

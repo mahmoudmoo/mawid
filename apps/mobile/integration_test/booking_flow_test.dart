@@ -42,6 +42,7 @@ void main() {
       final booked = await bookings.upcomingWithCode(code);
       expect(booked.startsAt, firstSlot);
       bookings.expectUpcoming(booked);
+      await bookings.expectSlotAvailable(booked.doctorId, firstSlot, free: false);
 
       await bookings.reschedule(booked);
       final secondSlot = await booking.pickFreeSlotOnOpenDay(3);
@@ -50,9 +51,12 @@ void main() {
       expect(moved.id, isNot(booked.id));
       expect(moved.status, BookingStatus.confirmed);
       bookings.expectUpcoming(moved);
+      await bookings.expectSlotAvailable(moved.doctorId, firstSlot, free: true);
+      await bookings.expectSlotAvailable(moved.doctorId, secondSlot, free: false);
 
       await bookings.cancel(moved);
       await bookings.expectCancelled(moved);
+      await bookings.expectSlotAvailable(moved.doctorId, secondSlot, free: true);
     });
   }
 }

@@ -142,6 +142,72 @@ void main() {
     });
   });
 
+  group('availability refresh after booking changes', () {
+    /// A signed-in container with two doctors' availability loaded and watched.
+    Future<ProviderContainer> loaded() async {
+      bookings.bookings.add(makeBooking());
+      final container = await makeContainer();
+      await container.read(authNotifierProvider.notifier).signIn(email: 'a@b.co', password: 'x');
+      for (final id in ['d1', 'd2']) {
+        final sub = container.listen(availabilityProvider(id), (_, _) {});
+        addTearDown(sub.close);
+        await container.read(availabilityProvider(id).future);
+      }
+      availability.calls.clear();
+      return container;
+    }
+
+    Future<void> settle(ProviderContainer container) async {
+      for (final id in ['d1', 'd2']) {
+        await container.read(availabilityProvider(id).future);
+      }
+    }
+
+    test('a successful booking reloads every cached doctor', () async {
+      final container = await loaded();
+      final sub = container.listen(confirmProvider(_args), (_, _) {});
+      addTearDown(sub.close);
+
+      await container.read(confirmProvider(_args).notifier).confirm();
+      await settle(container);
+
+      expect(availability.calls, containsAll(['d1', 'd2']));
+    });
+
+    test('a successful reschedule reloads the slots', () async {
+      final container = await loaded();
+
+      await container
+          .read(bookingActionsProvider)
+          .reschedule('b1', startsAt: '2026-12-13T17:00:00+02:00');
+      await settle(container);
+
+      expect(availability.calls, containsAll(['d1', 'd2']));
+    });
+
+    test('a successful cancel reloads the slots', () async {
+      final container = await loaded();
+
+      await container.read(bookingActionsProvider).cancel('b1');
+      await settle(container);
+
+      expect(availability.calls, containsAll(['d1', 'd2']));
+    });
+
+    test('a refused cancel leaves the slots alone', () async {
+      final container = await loaded();
+      bookings.nextWriteFailure = const AppFailure(code: AppErrorCode.tooLateToCancel);
+
+      await expectLater(
+        container.read(bookingActionsProvider).cancel('b1'),
+        throwsA(isA<AppFailure>()),
+      );
+      await settle(container);
+
+      expect(availability.calls, isEmpty);
+    });
+  });
+
   group('BookingActions', () {
     test('cancel calls the API and reloads both lists', () async {
       bookings.bookings.add(makeBooking());

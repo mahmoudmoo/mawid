@@ -303,6 +303,7 @@ class _UpcomingCardState extends ConsumerState<_UpcomingCard> {
         ..showSnackBar(SnackBar(content: Text(bookingFailureMessage(l10n, error))));
       // The list may be stale (cancelled elsewhere, window closed): reload it.
       refreshBookings(ref.invalidate);
+      refreshAvailability(ref.invalidate);
     }
   }
 
