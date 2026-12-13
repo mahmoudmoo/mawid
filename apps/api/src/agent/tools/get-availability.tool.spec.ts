@@ -9,6 +9,7 @@ const ctx: ToolContext = {
   clinicId: 'c1',
   conversationId: 'cv1',
   locale: 'en',
+  timeZone: 'Africa/Cairo',
 };
 const scoped = { userId: 'p1', role: 'PATIENT', clinicId: 'c1' };
 
@@ -101,6 +102,13 @@ describe('GetAvailabilityTool', () => {
             doctorNameAr: 'د. عمر',
             startsAt: '2026-12-13T16:00:00+02:00',
             endsAt: '2026-12-13T16:30:00+02:00',
+            when: {
+              date: '2026-12-13',
+              weekday: 'Sunday',
+              day: 'December 13, 2026',
+              time: '4:00 PM',
+              label: 'Sunday, December 13, 2026, 4:00 PM',
+            },
           },
         ],
       },
@@ -125,6 +133,19 @@ describe('GetAvailabilityTool', () => {
       '20:00',
       '21:00',
     ]);
+  });
+
+  it("labels each slot in the patient's language so the model never computes a weekday", async () => {
+    const { tool } = setup();
+    const { data } = await tool.run({ ...ctx, locale: 'ar' }, { doctorId: 'd1' });
+    const [first] = (data as { slots: { when: unknown }[] }).slots;
+    expect(first?.when).toEqual({
+      date: '2026-12-13',
+      weekday: 'الأحد',
+      day: '13 ديسمبر 2026',
+      time: '3:00 م',
+      label: 'الأحد 13 ديسمبر 2026، الساعة 3:00 م',
+    });
   });
 
   it('applies after (inclusive) and before (exclusive) on clinic-local time', async () => {

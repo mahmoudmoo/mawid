@@ -15,6 +15,8 @@ export interface ToolContext {
   clinicId: string;
   conversationId: string;
   locale: Locale;
+  /** The clinic's IANA zone: every time handed to the model is labelled in it (MAW-36). */
+  timeZone: string;
   /** The assistant message being written, so audited tool calls link to it (chat loop only). */
   messageId?: string;
 }

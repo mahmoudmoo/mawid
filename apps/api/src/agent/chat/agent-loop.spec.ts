@@ -130,6 +130,7 @@ function setup(llm: LlmProvider = new FakeAiProvider(), locale: Locale = 'en') {
     clinicId: 'c1',
     conversationId: 'cv1',
     locale,
+    timeZone: 'Africa/Cairo',
     messageId: 'm1',
   };
   const loop = new AgentLoop(llm, registry);

@@ -8,6 +8,7 @@ const ctx: ToolContext = {
   clinicId: 'c1',
   conversationId: 'cv1',
   locale: 'ar',
+  timeZone: 'Africa/Cairo',
 };
 
 const doctor = (id: string) => ({

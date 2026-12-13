@@ -104,6 +104,7 @@ describe('Agent tools and pending actions (integration)', () => {
       clinicId: clinicA.id,
       conversationId,
       locale: 'en',
+      timeZone: clinicA.timeZone,
     });
     return {
       adminA,

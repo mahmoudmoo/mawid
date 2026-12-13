@@ -8,6 +8,7 @@ const ctx: ToolContext = {
   clinicId: 'c1',
   conversationId: 'cv1',
   locale: 'en',
+  timeZone: 'Africa/Cairo',
 };
 
 const booking = (id: string) => ({
@@ -62,6 +63,13 @@ describe('ListMyBookingsTool', () => {
           status: 'CONFIRMED',
           startsAt: '2026-12-13T16:00:00+02:00',
           endsAt: '2026-12-13T16:30:00+02:00',
+          when: {
+            date: '2026-12-13',
+            weekday: 'Sunday',
+            day: 'December 13, 2026',
+            time: '4:00 PM',
+            label: 'Sunday, December 13, 2026, 4:00 PM',
+          },
           doctor: { id: 'd1', nameEn: 'Dr. Sara', nameAr: 'د. سارة', specialty: 'dent' },
           needsReschedule: false,
         },
@@ -71,6 +79,24 @@ describe('ListMyBookingsTool', () => {
     expect(bookings.create).not.toHaveBeenCalled();
     expect(bookings.cancel).not.toHaveBeenCalled();
     expect(bookings.reschedule).not.toHaveBeenCalled();
+  });
+
+  it('labels the reported bug in Arabic: 17 Dec 2026, 5:00 PM Cairo is a Thursday', async () => {
+    const thursday = {
+      ...booking('b1'),
+      startsAt: '2026-12-17T17:00:00+02:00',
+      endsAt: '2026-12-17T17:30:00+02:00',
+    };
+    const { tool } = setup([thursday]);
+    const result = await tool.run({ ...ctx, locale: 'ar' }, {});
+    const [first] = (result.data as { bookings: { when: unknown }[] }).bookings;
+    expect(first?.when).toEqual({
+      date: '2026-12-17',
+      weekday: 'الخميس',
+      day: '17 ديسمبر 2026',
+      time: '5:00 م',
+      label: 'الخميس 17 ديسمبر 2026، الساعة 5:00 م',
+    });
   });
 
   it(`passes "past" through and caps the list at ${LIST_MY_BOOKINGS_LIMIT}`, async () => {

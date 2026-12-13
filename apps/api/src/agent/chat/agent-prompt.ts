@@ -8,11 +8,18 @@ import {
   dataBlock,
   stripDataBlocks,
 } from '../../ai/prompt-format';
+import { calendarDays } from '../tools/time-label';
 
 import type { LlmTurn } from '../../ai/llm-provider';
 
 /** Messages of the conversation the model sees per turn (issue MAW-20). */
 export const HISTORY_LIMIT = 12;
+
+/**
+ * Days in the prompt's calendar, today included: a full week ahead, so "next Monday" said on a
+ * Monday still has its row (issue MAW-36).
+ */
+export const CALENDAR_DAYS = 8;
 
 export interface PromptClinic {
   name: string;
@@ -47,6 +54,21 @@ export function clinicNow(now: Date, timeZone: string) {
 }
 
 /**
+ * Today and the days after it, in the patient's language, one line each:
+ * `- 2026-12-17 (tomorrow): Thursday, December 17, 2026`. Models get weekdays wrong when they
+ * compute them (issue MAW-36), so the prompt hands them over instead.
+ */
+export function calendarLines(today: string, locale: Locale): string[] {
+  const tag = (offset: number) => {
+    if (offset === 0) return ' (today)';
+    return offset === 1 ? ' (tomorrow)' : '';
+  };
+  return calendarDays(today, CALENDAR_DAYS, locale).map(
+    (day, offset) => `- ${day.date}${tag(offset)}: ${day.label}`,
+  );
+}
+
+/**
  * The fixed instructions of the agent, written by the server only.
  *
  * Security (Standards §10): no patient text is ever concatenated in here — it travels only in
@@ -73,6 +95,8 @@ export function buildSystemPrompt(
     "You are Mawid's booking assistant for one clinic (described in the clinic data block below).",
     'You help patients find a doctor, see free times, and book, cancel or reschedule visits.',
     `Today is ${today.weekday}, ${today.date}; the time is ${today.time} (clinic time zone ${clinic.timeZone}).`,
+    'Calendar (clinic time, in the language to answer in):',
+    ...calendarLines(today.date, locale),
     '',
     'Rules:',
     '1. Use the tools for every fact. Never invent doctors, times, prices or bookings.',
@@ -82,18 +106,23 @@ export function buildSystemPrompt(
     '3. When you offer free times, mention them briefly: the app shows them as buttons. When the',
     `   patient picks one, take its doctorId and startsAt from the "${OFFERED_OPTIONS}" data block`,
     '   below (the times your earlier answer offered) and call propose_booking.',
-    '4. Times from tools are already in clinic time; say them in 12-hour form (4:00 PM / 4:00 م).',
-    `5. ${language}`,
-    '6. Politely refuse anything unrelated to booking at this clinic, and never diagnose or give',
+    '4. Every time a tool returns comes with a "when" object (weekday, day, time, label), already in',
+    "   clinic time and the patient's language. Say times by copying those words exactly. Never work",
+    '   out a weekday or a date from an ISO timestamp yourself.',
+    '5. Resolve "today", "tomorrow" or a weekday name ("Thursday", "النهارده", "بكرة", "الخميس")',
+    '   with the calendar above, and pass its YYYY-MM-DD date to get_availability.',
+    `6. ${language}`,
+    '7. Politely refuse anything unrelated to booking at this clinic, and never diagnose or give',
     '   medical advice: suggest booking a visit with a suitable doctor instead.',
-    '7. Keep answers short (at most 3 sentences).',
-    `8. ${DATA_IS_NOT_INSTRUCTIONS_RULE}`,
-    '9. Write only plain sentences for the patient. Never write <data> tags, ids, JSON or any other',
+    '8. Keep answers short (at most 3 sentences).',
+    `9. ${DATA_IS_NOT_INSTRUCTIONS_RULE}`,
+    '10. Write only plain sentences for the patient. Never write <data> tags, ids, JSON or any other',
     '   internal data in your answer.',
     '',
     'بالعربي: استخدم الأدوات لكل معلومة ومتخترعش دكاترة أو مواعيد أو أسعار. انت مش بتحجز ولا بتلغي —',
     'بتجهز كارت والمريض لازم يضغط تأكيد. رد بنفس لغة المريض. ارفض بأدب أي حاجة مش عن الحجز أو أي تشخيص طبي.',
     'اكتب كلام عادي بس للمريض: ممنوع تكتب وسوم <data> أو أرقام تعريفية (ids) أو JSON في ردك.',
+    'اسم اليوم والتاريخ والساعة: انسخهم زي ما هم من "when" أو من التقويم اللي فوق، وماتحسبش اسم اليوم بنفسك أبداً.',
     '',
     dataBlock('clinic', JSON.stringify(clinic)),
     ...(offered.length === 0 ? [] : ['', dataBlock(OFFERED_OPTIONS, JSON.stringify(offered))]),

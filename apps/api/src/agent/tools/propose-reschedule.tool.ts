@@ -5,7 +5,7 @@ import { RescheduleBookingSchema } from '@mawid/shared';
 
 import { BookingsService } from '../../bookings/bookings.service';
 import { AgentActionsService } from '../agent-actions.service';
-import { CONFIRM_NOTE } from './confirm-note';
+import { proposalData } from './confirm-note';
 
 import type { AgentTool, ToolContext, ToolSuccess } from './agent-tool';
 
@@ -53,6 +53,6 @@ export class ProposeRescheduleTool implements AgentTool<typeof ArgsSchema> {
         },
       },
     });
-    return { data: { action, note: CONFIRM_NOTE }, summary: `pending RESCHEDULE ${action.id}` };
+    return { data: proposalData(action, ctx.locale), summary: `pending RESCHEDULE ${action.id}` };
   }
 }

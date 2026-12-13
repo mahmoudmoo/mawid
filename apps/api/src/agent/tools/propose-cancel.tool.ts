@@ -3,7 +3,7 @@ import { z } from 'zod';
 
 import { BookingsService } from '../../bookings/bookings.service';
 import { AgentActionsService } from '../agent-actions.service';
-import { CONFIRM_NOTE } from './confirm-note';
+import { proposalData } from './confirm-note';
 
 import type { AgentTool, ToolContext, ToolSuccess } from './agent-tool';
 
@@ -46,6 +46,6 @@ export class ProposeCancelTool implements AgentTool<typeof ArgsSchema> {
         },
       },
     });
-    return { data: { action, note: CONFIRM_NOTE }, summary: `pending CANCEL ${action.id}` };
+    return { data: proposalData(action, ctx.locale), summary: `pending CANCEL ${action.id}` };
   }
 }

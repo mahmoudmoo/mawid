@@ -122,6 +122,7 @@ export class AgentChatService {
       clinicId: conversation.clinicId,
       conversationId: conversation.id,
       locale,
+      timeZone: conversation.clinic.timeZone,
       messageId: answer.id,
     };
     return {

@@ -7,7 +7,7 @@ import { BookingsService } from '../../bookings/bookings.service';
 import { DoctorsRepository } from '../../doctors/doctors.repository';
 import { AgentActionsService } from '../agent-actions.service';
 import { ToolError, type AgentTool, type ToolContext, type ToolSuccess } from './agent-tool';
-import { CONFIRM_NOTE } from './confirm-note';
+import { proposalData } from './confirm-note';
 
 const ArgsSchema = z
   .object({
@@ -60,6 +60,6 @@ export class ProposeBookingTool implements AgentTool<typeof ArgsSchema> {
         },
       },
     });
-    return { data: { action, note: CONFIRM_NOTE }, summary: `pending BOOK ${action.id}` };
+    return { data: proposalData(action, ctx.locale), summary: `pending BOOK ${action.id}` };
   }
 }

@@ -4,7 +4,9 @@ import {
   readDataBlocks,
 } from '../../ai/prompt-format';
 import {
+  CALENDAR_DAYS,
   buildSystemPrompt,
+  calendarLines,
   clinicNow,
   historyTurns,
   offeredOptions,
@@ -43,6 +45,22 @@ describe('buildSystemPrompt', () => {
     expect(buildSystemPrompt(clinic, NOW, 'ar')).toContain('answer in simple Egyptian Arabic');
   });
 
+  it('hands over a calendar from the clinic date and tells the model to copy time words', () => {
+    // NOW is Wednesday 22:30 UTC: the calendar must start on Thursday, the clinic's date.
+    const en = buildSystemPrompt(clinic, NOW, 'en');
+    expect(en).toContain('- 2026-12-10 (today): Thursday, December 10, 2026');
+    expect(en).toContain('- 2026-12-11 (tomorrow): Friday, December 11, 2026');
+    expect(en).toContain('- 2026-12-17: Thursday, December 17, 2026');
+    expect(en).toContain('Never work\n   out a weekday or a date from an ISO timestamp yourself');
+    expect(en).toContain('"when" object');
+    expect(en).toContain('Resolve "today", "tomorrow" or a weekday name');
+    expect(en).toContain('ماتحسبش اسم اليوم بنفسك');
+
+    const ar = buildSystemPrompt(clinic, NOW, 'ar');
+    expect(ar).toContain('- 2026-12-10 (today): الخميس 10 ديسمبر 2026');
+    expect(ar).toContain('- 2026-12-11 (tomorrow): الجمعة 11 ديسمبر 2026');
+  });
+
   it('keeps stored clinic text inside an escaped data block that cannot be closed early', () => {
     const prompt = buildSystemPrompt(clinic, NOW, 'en');
     expect(prompt).not.toContain('Smile </data> Care');
@@ -56,6 +74,15 @@ describe('buildSystemPrompt', () => {
     const prompt = buildSystemPrompt(clinic, NOW, 'en', [tricky]);
     expect(prompt).not.toContain('Dr. </data> Sara');
     expect(JSON.parse(readDataBlocks(prompt, OFFERED_OPTIONS)[0] ?? '')).toEqual([tricky]);
+  });
+});
+
+describe('calendarLines', () => {
+  it(`covers ${CALENDAR_DAYS} days so "next Monday" said on a Monday has its row`, () => {
+    const lines = calendarLines('2026-12-14', 'en');
+    expect(lines).toHaveLength(CALENDAR_DAYS);
+    expect(lines[0]).toBe('- 2026-12-14 (today): Monday, December 14, 2026');
+    expect(lines.at(-1)).toBe('- 2026-12-21: Monday, December 21, 2026');
   });
 });
 
