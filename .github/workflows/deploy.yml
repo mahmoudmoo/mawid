@@ -227,12 +227,28 @@ jobs:
         env:
           HAS_KEYSTORE: ${{ secrets.ANDROID_DEBUG_KEYSTORE_BASE64 != '' }}
         run: |
-          apksigner="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -n 1)apksigner"
-          apk_sha1="$("$apksigner" verify --print-certs mawid.apk | sed -n 's/^Signer #1 certificate SHA-1 digest: //p' | tr -d ':' | tr 'a-f' 'A-F')"
+          apksigner="$(ls -d "$ANDROID_HOME"/build-tools/*/apksigner 2>/dev/null | sort -V | tail -n 1)"
+          if [ -z "$apksigner" ] || [ ! -x "$apksigner" ]; then
+            echo "::error::apksigner not found under $ANDROID_HOME/build-tools."
+            exit 1
+          fi
+          certs="$("$apksigner" verify --print-certs mawid.apk 2>&1)" || {
+            echo "$certs"
+            echo "::error::apksigner could not verify mawid.apk."
+            exit 1
+          }
+          # Normalize: first "certificate SHA-1 digest" line, last field, no colons/spaces, uppercase.
+          apk_sha1="$(echo "$certs" | grep -i 'certificate SHA-1 digest' | head -n 1 | awk '{print $NF}' | tr -d ': \r' | tr 'a-f' 'A-F')"
+          if [ -z "$apk_sha1" ]; then
+            echo "apksigner output:"
+            echo "$certs"
+            echo "::error::Could not parse the APK signing certificate SHA-1 from apksigner output."
+            exit 1
+          fi
           echo "APK signing certificate SHA-1: $(echo "$apk_sha1" | sed 's/../&:/g; s/:$//')"
           if [ "$HAS_KEYSTORE" != 'true' ]; then exit 0; fi
-          key_sha1="$(keytool -list -v -keystore ~/.android/debug.keystore -alias androiddebugkey -storepass android | sed -n 's/^[[:space:]]*SHA1: //p' | tr -d ':')"
-          if [ -z "$apk_sha1" ] || [ "$apk_sha1" != "$key_sha1" ]; then
+          key_sha1="$(keytool -list -v -keystore ~/.android/debug.keystore -alias androiddebugkey -storepass android | sed -n 's/^[[:space:]]*SHA1: //p' | tr -d ': \r' | tr 'a-f' 'A-F')"
+          if [ -z "$key_sha1" ] || [ "$apk_sha1" != "$key_sha1" ]; then
             echo "::error::The APK is not signed with the restored debug keystore; Google sign-in would fail on it."
             exit 1
           fi
