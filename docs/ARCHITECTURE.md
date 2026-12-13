@@ -209,6 +209,69 @@ sequenceDiagram
     end
 ```
 
+## AI agent
+
+`apps/api/src/ai/` holds the model behind an `LlmProvider` interface (`LLM_PROVIDER` token, chosen by
+`AI_PROVIDER`): `GeminiProvider` (REST `streamGenerateContent` with function calling) and `FakeAiProvider`,
+a scripted stand-in used by every test, CI and the E2E harness (Standards §7). With `AI_PROVIDER=gemini`
+and no `GEMINI_API_KEY`, an `UnavailableLlmProvider` keeps the API booting; only the chat answers 503
+`AI_UNAVAILABLE`. `apps/api/src/agent/` holds the tool layer (MAW-19, [ADR 0007](adr/0007-agent-pending-actions-human-confirmation.md))
+and the chat (MAW-20).
+
+| Endpoint                                      | Role          | Success                                 | Errors                                                                  |
+| --------------------------------------------- | ------------- | --------------------------------------- | ----------------------------------------------------------------------- |
+| `POST /agent/messages`                        | PATIENT       | 200 `text/event-stream` (events below)  | 400 (text 1–1000 chars), 404 (another patient's conversation), 429, 503 |
+| `GET /agent/conversations/me`                 | PATIENT       | 200 `{ conversation }` (`null` if none) | —                                                                       |
+| `POST /agent/actions/:id/confirm` / `dismiss` | PATIENT (own) | 200                                     | 404, 409, 410 (see ADR 0007)                                            |
+
+Stream events, in order: `meta` `{ conversationId, messageId, locale }` → any mix of `tool`
+`{ name, args, ok, summary }` and `token` (text delta) → optional `options` `[{ doctorId, startsAt, label }]`
+(quick replies; tapping one sends its `label`) and/or `action` `{ actionId, kind, doctor, startsAt, endsAt,
+timeZone, fee, expiresAt, booking }` (the confirm card) → `done` `{ messageId }` or `error`
+`{ code: AI_TIMEOUT | AI_UNAVAILABLE, message }`. Errors that can be known up front (400/404/429/503) are
+plain JSON before any byte of the stream.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant App as Patient app
+    participant C as AgentChatController
+    participant S as AgentChatService
+    participant L as AgentLoop
+    participant M as LlmProvider (Gemini / fake)
+    participant R as AgentToolRegistry
+    participant DB as Postgres
+    App->>C: POST /agent/messages { conversationId?, text }
+    C->>S: send(principal, body)  (JWT · PATIENT · 20/min/user · Zod)
+    S->>DB: own conversation (else 404) · last 11 messages · store user msg + empty answer
+    S-->>App: event: meta
+    S->>L: run(ToolContext{patient, clinic of conversation}, system prompt, turns)
+    loop until a final answer, max 6 tool calls, 25 s budget
+        L->>M: generateWithTools(system, turns, tool declarations)
+        M-->>L: text deltas / function calls
+        L-->>App: event: token …
+        L->>R: run(ctx, name, args)  — allow-list · Zod · patient scope
+        R->>DB: read, or store a PENDING action (never a booking) · audit AgentToolCall
+        R-->>L: { ok, data | error }  (fed back as a function response)
+        L-->>App: event: tool
+    end
+    L-->>S: { text, options, action }
+    S-->>App: event: options / action
+    S->>DB: complete the answer (text, options, actionId)
+    S-->>App: event: done
+    App->>App: patient taps Confirm → POST /agent/actions/:id/confirm (the only way to book)
+```
+
+Guardrails (Standards §10): the system prompt is server text only — rules, today's date in the clinic's
+zone, and the clinic's names inside an escaped `<data>` block; patient text travels only in user turns.
+Tool results go back as function responses and are declared data, never instructions; `search_doctors`
+leaves doctor bios out entirely. The model sees the last 12 messages; an answer that offered quick replies
+carries them as a `<data kind="offered_options">` block so the next turn can resolve the patient's pick.
+Invalid tool arguments are returned to the model as `INVALID_ARGUMENTS` (never "fixed"); a 7th tool call
+ends the turn with a polite fallback; the whole turn is bounded by 25 s (`AI_TIMEOUT`). Gemini is retried
+once on 429/5xx before any output, with a 1 024-token output cap per step. New conversations go to the
+first clinic: the product is single-clinic today and patients belong to no clinic.
+
 ## Data model
 
 Prisma schema: `apps/api/prisma/schema.prisma`. Ids are cuid2; every instant is a UTC `timestamptz`;
@@ -238,6 +301,7 @@ erDiagram
     AgentConversation ||--o{ AgentToolCall : logs
     AgentConversation ||--o{ PendingAgentAction : proposes
     AgentMessage |o--o{ AgentToolCall : triggers
+    PendingAgentAction |o--o{ AgentMessage : "shown with"
 
     Clinic {
         string id PK
@@ -332,6 +396,8 @@ erDiagram
         AgentMessageRole role
         string content
         Locale locale
+        json options
+        string actionId FK
     }
     AgentToolCall {
         string id PK

@@ -4,7 +4,7 @@ import { PrismaService } from '../database/prisma.service';
 
 import type { Prisma, PendingActionKind, PendingActionStatus } from '../generated/prisma/client';
 
-const ACTION_SELECT = {
+export const ACTION_SELECT = {
   id: true,
   conversationId: true,
   patientId: true,
@@ -28,6 +28,8 @@ export interface NewPendingAction {
 
 export interface NewToolCall {
   conversationId: string;
+  /** The assistant message the call was made for, when known. */
+  messageId: string | null;
   name: string;
   /** Validated arguments only — never the raw model output (Standards §10). */
   args: Prisma.InputJsonValue;

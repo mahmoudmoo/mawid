@@ -164,6 +164,7 @@ describe('AgentToolRegistry', () => {
     expect(outcome).toEqual({ ok: true, data: { doctors: [doctor] } });
     expect(repo.recordToolCall).toHaveBeenCalledWith({
       conversationId: 'cv1',
+      messageId: null,
       name: 'search_doctors',
       args: { name: 'Sara' },
       ok: true,
@@ -172,6 +173,21 @@ describe('AgentToolRegistry', () => {
     });
     const [[call]] = repo.recordToolCall.mock.calls as [[{ latencyMs: number }]];
     expect(Number.isInteger(call.latencyMs) && call.latencyMs >= 0).toBe(true);
+  });
+
+  it('run() also returns the validated args and summary, and links the audit to the message', async () => {
+    const { repo, registry } = setup();
+    const run = await registry.run({ ...ctx, messageId: 'm1' }, 'search_doctors', {
+      name: '  Sara  ',
+    });
+    expect(run).toEqual({
+      outcome: { ok: true, data: { doctors: [doctor] } },
+      args: { name: 'Sara' },
+      summary: '1 doctor(s) found',
+    });
+    expect(repo.recordToolCall).toHaveBeenCalledWith(
+      expect.objectContaining({ messageId: 'm1', name: 'search_doctors' }),
+    );
   });
 
   it('an unknown tool is a structured error for the model, and is audited', async () => {

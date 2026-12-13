@@ -52,7 +52,8 @@ function proposalOf(record: PendingActionRecord): PendingProposal {
   return { kind: record.kind, payload: result.data } as PendingProposal;
 }
 
-function toAgentAction(record: PendingActionRecord): AgentAction {
+/** The confirm card of a stored action (its payload re-validated). */
+export function toAgentAction(record: PendingActionRecord): AgentAction {
   const { payload } = proposalOf(record);
   return {
     id: record.id,

@@ -44,6 +44,13 @@ export const ErrorCode = {
   ACTION_ALREADY_RESOLVED: 'ACTION_ALREADY_RESOLVED',
   RATE_LIMITED: 'RATE_LIMITED',
   /**
+   * 503: the AI assistant is not available on this deployment (no model key configured) or the
+   * model provider failed. Booking through the app keeps working.
+   */
+  AI_UNAVAILABLE: 'AI_UNAVAILABLE',
+  /** Stream `error` event only: the assistant did not finish within 25 s. */
+  AI_TIMEOUT: 'AI_TIMEOUT',
+  /**
    * 503: the database is momentarily saturated (no free connection, or a lock conflict it
    * resolved by aborting this request). Nothing was written; retry after a short pause.
    */

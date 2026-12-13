@@ -303,10 +303,15 @@ model AgentMessage {
   role           AgentMessageRole
   content        String
   locale         Locale
+  /// Quick replies (doctorId, startsAt, label) an assistant message offered; read back on the next turn.
+  options        Json?
+  /// The proposal an assistant message made, so a resumed chat can redraw its confirm card.
+  actionId       String?
   createdAt      DateTime         @default(now()) @db.Timestamptz(3)
   updatedAt      DateTime         @updatedAt @db.Timestamptz(3)
 
-  conversation AgentConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  conversation AgentConversation   @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  action       PendingAgentAction? @relation(fields: [actionId], references: [id], onDelete: SetNull)
   toolCalls    AgentToolCall[]
 
   @@index([conversationId, createdAt])
@@ -349,6 +354,7 @@ model PendingAgentAction {
 
   conversation AgentConversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
   patient      User              @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  messages     AgentMessage[]
 
   @@index([patientId, status])
   @@index([status, expiresAt])

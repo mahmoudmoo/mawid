@@ -73,6 +73,7 @@ describe('AgentRepository', () => {
     const { agentToolCall, repo } = setup();
     const call = {
       conversationId: 'cv1',
+      messageId: 'm1',
       name: 'search_doctors',
       args: { specialty: 'dent' },
       ok: true,
