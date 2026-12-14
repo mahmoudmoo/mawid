@@ -1,4 +1,4 @@
-import { UnauthorizedException } from '@nestjs/common';
+import { ForbiddenException, UnauthorizedException } from '@nestjs/common';
 
 import { UsersService } from './users.service';
 
@@ -18,7 +18,11 @@ const row: UserRecord = {
 const principal = { userId: 'u1', role: 'DOCTOR' as const, clinicId: 'c1' };
 
 function setup() {
-  const users = { findById: jest.fn(), updateProfile: jest.fn() };
+  const users = {
+    findById: jest.fn(),
+    updateProfile: jest.fn(),
+    isDemo: jest.fn().mockResolvedValue(false),
+  };
   return { users, service: new UsersService(users as unknown as UsersRepository) };
 }
 
@@ -69,5 +73,40 @@ describe('UsersService', () => {
 
     expect(users.updateProfile).toHaveBeenCalledWith('u1', { phone: '+201001234567' });
     expect(me.phone).toBe('+201001234567');
+  });
+
+  describe('demo accounts', () => {
+    it.each([{ fullName: 'Someone Else' }, { phone: '+201001234567' }, { phone: null }])(
+      'refuses to change identity fields (%j) and writes nothing',
+      async (input) => {
+        const { users, service } = setup();
+        users.isDemo.mockResolvedValue(true);
+
+        await expect(service.updateMe(principal, input)).rejects.toMatchObject({
+          constructor: ForbiddenException,
+          response: { code: 'DEMO_RESTRICTED' },
+        });
+        expect(users.updateProfile).not.toHaveBeenCalled();
+      },
+    );
+
+    it('still lets a demo account switch its language', async () => {
+      const { users, service } = setup();
+      users.isDemo.mockResolvedValue(true);
+      users.updateProfile.mockResolvedValue({ ...row, locale: 'en' });
+
+      await expect(service.updateMe(principal, { locale: 'en' })).resolves.toMatchObject({
+        locale: 'en',
+      });
+    });
+
+    it('does not look the account up when only the locale changes', async () => {
+      const { users, service } = setup();
+      users.updateProfile.mockResolvedValue(row);
+
+      await service.updateMe(principal, { locale: 'en' });
+
+      expect(users.isDemo).not.toHaveBeenCalled();
+    });
   });
 });

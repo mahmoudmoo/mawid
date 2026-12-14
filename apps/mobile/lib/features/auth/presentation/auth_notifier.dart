@@ -70,6 +70,11 @@ class AuthNotifier extends AsyncNotifier<Session?> implements TokenAuthority {
     await _adopt(await ref.read(authRepositoryProvider).google(idToken: idToken, locale: locale));
   }
 
+  /// One-tap demo sign-in (demo mode only): [role] is `PATIENT` or `DOCTOR`.
+  Future<void> signInDemo({required String role}) async {
+    await _adopt(await ref.read(authRepositoryProvider).demo(role: role));
+  }
+
   /// Signs out locally first (instant UI), then revokes the refresh token server-side on a
   /// best-effort basis: a failed revoke must never trap the user in a session they left.
   /// Google's account choice is forgotten too, so a shared phone shows the picker again.
@@ -127,5 +132,11 @@ class AuthNotifier extends AsyncNotifier<Session?> implements TokenAuthority {
     _ => false,
   };
 }
+
+/// Whether the sign-in screen offers "Try the demo as…" (the API is in demo mode). `false` while
+/// loading and on any error, so a normal deployment never flashes the buttons.
+final demoModeProvider = FutureProvider<bool>(
+  (ref) => ref.watch(authRepositoryProvider).demoEnabled(),
+);
 
 final authNotifierProvider = AsyncNotifierProvider<AuthNotifier, Session?>(AuthNotifier.new);

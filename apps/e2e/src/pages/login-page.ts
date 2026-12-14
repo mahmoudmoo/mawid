@@ -20,6 +20,11 @@ export class LoginPage extends BasePage {
     await this.googleButton().click();
   }
 
+  /** The "Try the demo as … Clinic admin" button (only present when the API runs in demo mode). */
+  demoAdminButton(): Locator {
+    return this.page.getByRole('button', { name: message(this.lang, 'auth.login.demo.admin') });
+  }
+
   googleButton(): Locator {
     return this.page.getByRole('button', { name: FAKE_GOOGLE_BUTTON });
   }

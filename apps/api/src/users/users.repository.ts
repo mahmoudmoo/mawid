@@ -67,6 +67,21 @@ export class UsersRepository {
     return this.prisma.user.findUnique({ where: { id }, select: USER_RECORD_SELECT });
   }
 
+  /** The seeded demo login of a role (MAW-25); `null` when the database was never seeded. */
+  findDemoByRole(role: Role): Promise<UserRecord | null> {
+    return this.prisma.user.findFirst({
+      where: { isDemo: true, role },
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+      select: USER_RECORD_SELECT,
+    });
+  }
+
+  /** Whether the account is one of the restricted public demo logins. */
+  async isDemo(id: string): Promise<boolean> {
+    const user = await this.prisma.user.findUnique({ where: { id }, select: { isDemo: true } });
+    return user?.isDemo ?? false;
+  }
+
   /**
    * Creates a `PATIENT` account. The role is hard-coded here, not passed in, so no caller can
    * ever create staff through signup (privilege escalation, Standards §10).

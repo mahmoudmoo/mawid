@@ -22,6 +22,7 @@ function knownError(code: string, meta?: Record<string, unknown>) {
 function setup() {
   const user = {
     findUnique: jest.fn().mockResolvedValue({ id: 'u1' }),
+    findFirst: jest.fn().mockResolvedValue({ id: 'u1' }),
     create: jest.fn().mockResolvedValue({ id: 'u1' }),
     updateMany: jest.fn().mockResolvedValue({ count: 1 }),
   };
@@ -101,5 +102,23 @@ describe('UsersRepository (unit)', () => {
 
     await expect(repository.updateProfile('gone', { locale: 'en' })).resolves.toBeNull();
     expect(user.findUnique).not.toHaveBeenCalled();
+  });
+
+  it('finds the oldest seeded demo login of a role', async () => {
+    const { user, repository } = setup();
+    user.findFirst.mockResolvedValue({ id: 'demo1' });
+
+    await expect(repository.findDemoByRole('DOCTOR')).resolves.toEqual({ id: 'demo1' });
+    expect(user.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { isDemo: true, role: 'DOCTOR' } }),
+    );
+  });
+
+  it('reports whether an account is a demo login (false when it is gone)', async () => {
+    const { user, repository } = setup();
+    user.findUnique.mockResolvedValueOnce({ isDemo: true }).mockResolvedValueOnce(null);
+
+    await expect(repository.isDemo('u1')).resolves.toBe(true);
+    await expect(repository.isDemo('gone')).resolves.toBe(false);
   });
 });

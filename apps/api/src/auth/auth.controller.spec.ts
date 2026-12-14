@@ -4,6 +4,7 @@ import { ThrottlerGuard } from '@nestjs/throttler';
 
 import { AuthController } from './auth.controller';
 import { IS_PUBLIC_KEY } from './decorators/public.decorator';
+import { DemoSignInDto } from './dto/demo-sign-in.dto';
 import { GoogleSignInDto } from './dto/google-sign-in.dto';
 import { LoginDto } from './dto/login.dto';
 import { RefreshDto } from './dto/refresh.dto';
@@ -11,6 +12,7 @@ import { SignupDto } from './dto/signup.dto';
 
 import type { AuthCookies } from './auth-cookies';
 import type { AuthResult, AuthService } from './auth.service';
+import type { DemoAuthService } from './demo-auth.service';
 import type { GoogleAuthService } from './google-auth.service';
 import type { Request, Response } from 'express';
 
@@ -39,10 +41,17 @@ function setup(mode: 'web' | 'mobile' = 'web') {
     readRefreshToken: jest.fn().mockReturnValue('cookie-token'),
   };
   const googleAuth = { signIn: jest.fn().mockResolvedValue(result) };
+  const demo = {
+    signIn: jest.fn().mockResolvedValue(result),
+    status: jest
+      .fn()
+      .mockReturnValue({ enabled: true, roles: ['PATIENT', 'DOCTOR', 'CLINIC_ADMIN'] }),
+  };
   const controller = new AuthController(
     auth as unknown as AuthService,
     cookies as unknown as AuthCookies,
     googleAuth as unknown as GoogleAuthService,
+    demo as unknown as DemoAuthService,
   );
   const headers: Record<string, string> = mode === 'mobile' ? { 'x-client': 'mobile' } : {};
   const fakeReq: unknown = { get: (name: string) => headers[name.toLowerCase()] };
@@ -51,6 +60,7 @@ function setup(mode: 'web' | 'mobile' = 'web') {
     controller,
     auth,
     googleAuth,
+    demo,
     cookies,
     req: fakeReq as Request,
     res: fakeRes as Response,
@@ -73,6 +83,43 @@ const googleBody = Object.assign(new GoogleSignInDto(), {
 });
 const bodyWith = (refreshToken?: string) =>
   Object.assign(new RefreshDto(), refreshToken === undefined ? {} : { refreshToken });
+
+describe('AuthController demo sign-in', () => {
+  it('web mode: signs in by role, sets cookies and returns only the user', async () => {
+    const { controller, demo, cookies, req, res } = setup();
+
+    const body = Object.assign(new DemoSignInDto(), { role: 'DOCTOR' });
+    await expect(controller.demoSignIn(body, req, res)).resolves.toEqual({ user });
+    expect(demo.signIn).toHaveBeenCalledWith('DOCTOR');
+    expect(cookies.set).toHaveBeenCalledWith(res, tokens);
+  });
+
+  it('mobile mode: returns the tokens in the body and sets no cookie', async () => {
+    const { controller, cookies, req, res } = setup('mobile');
+
+    const body = Object.assign(new DemoSignInDto(), { role: 'PATIENT' });
+    await expect(controller.demoSignIn(body, req, res)).resolves.toEqual({ user, ...tokens });
+    expect(cookies.set).not.toHaveBeenCalled();
+  });
+
+  it('reports the demo status', () => {
+    const { controller } = setup();
+
+    expect(controller.demoStatus()).toEqual({
+      enabled: true,
+      roles: ['PATIENT', 'DOCTOR', 'CLINIC_ADMIN'],
+    });
+  });
+
+  it('is public and rate limited like the other sign-in routes', () => {
+    const reflector = new Reflector();
+    expect(reflector.get(IS_PUBLIC_KEY, AuthController)).toBe(true);
+    const handler = Object.getOwnPropertyDescriptor(AuthController.prototype, 'demoSignIn')
+      ?.value as object;
+    const guards = Reflect.getMetadata('__guards__', handler) as unknown[];
+    expect(guards).toContain(ThrottlerGuard);
+  });
+});
 
 describe('AuthController', () => {
   describe('web mode', () => {

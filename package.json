@@ -21,6 +21,7 @@
     "db:migrate": "pnpm --filter @mawid/api db:migrate",
     "db:migrate:dev": "pnpm --filter @mawid/api db:migrate:dev",
     "db:seed": "pnpm --filter @mawid/api db:seed",
+    "db:reset-demo": "pnpm --filter @mawid/api db:reset-demo",
     "db:studio": "pnpm --filter @mawid/api db:studio",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

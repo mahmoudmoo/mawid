@@ -5,9 +5,12 @@ import {
   NotFoundException,
   Optional,
   ServiceUnavailableException,
+  HttpException,
+  HttpStatus,
 } from '@nestjs/common';
 
 import {
+  DEMO_AGENT_MESSAGES_PER_DAY,
   detectLocale,
   ErrorCode,
   type AgentChatMessage,
@@ -40,6 +43,8 @@ import type { ToolContext } from '../tools/agent-tool';
 
 /** Whole-turn budget (issue MAW-20): model steps and tool calls together. */
 export const AGENT_TURN_TIMEOUT_MS = 25_000;
+/** Rolling window of the demo assistant quota. */
+const DEMO_QUOTA_WINDOW_MS = 24 * 60 * 60 * 1000;
 /** Messages `GET /agent/conversations/me` returns for resume. */
 export const RESUME_MESSAGE_LIMIT = 50;
 
@@ -91,6 +96,7 @@ export class AgentChatService {
    *
    * @throws ServiceUnavailableException `AI_UNAVAILABLE` when no model is configured.
    * @throws NotFoundException `conversationId` is not one of the patient's conversations.
+   * @throws HttpException 429 `DEMO_QUOTA_EXCEEDED` a demo user sent 30 messages in 24 hours.
    */
   async send(
     principal: AuthPrincipal,
@@ -98,6 +104,7 @@ export class AgentChatService {
     clientSignal: AbortSignal,
   ): Promise<AgentChat> {
     if (!this.llm.available) throw unavailable();
+    await this.enforceDemoQuota(principal.userId);
     const conversation = await this.conversationFor(principal, body.conversationId);
     const history = await this.repo.recentMessages(conversation.id, HISTORY_LIMIT - 1);
     const fallback = history.findLast((message) => message.role === 'USER')?.locale ?? 'en';
@@ -128,6 +135,25 @@ export class AgentChatService {
     return {
       events: this.answer(conversation, ctx, history, body.text, answer.id, clientSignal),
     };
+  }
+
+  /**
+   * Caps the public demo accounts (shared by every visitor) so they cannot drain the model quota
+   * (MAW-25). Real patients are never limited here. Checked before anything is stored.
+   */
+  private async enforceDemoQuota(userId: string): Promise<void> {
+    if (!(await this.repo.isDemoUser(userId))) return;
+    const since = new Date(this.clock.now().getTime() - DEMO_QUOTA_WINDOW_MS);
+    const used = await this.repo.countUserMessagesSince(userId, since);
+    if (used >= DEMO_AGENT_MESSAGES_PER_DAY) {
+      throw new HttpException(
+        {
+          code: ErrorCode.DEMO_QUOTA_EXCEEDED,
+          message: 'The demo assistant limit for today is reached. Please try again tomorrow.',
+        },
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    }
   }
 
   /** The patient's latest conversation with its recent messages, for resume. */

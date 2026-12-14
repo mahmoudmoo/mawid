@@ -13,14 +13,17 @@ function setup() {
     create: jest.fn().mockReturnValue('create-op'),
     update: jest.fn().mockResolvedValue({}),
     deleteMany: jest.fn().mockResolvedValue({ count: 1 }),
+    count: jest.fn().mockResolvedValue(7),
   };
   const clinic = { findFirst: jest.fn().mockResolvedValue({ id: 'c1' }) };
+  const user = { findUnique: jest.fn().mockResolvedValue({ isDemo: true }) };
   const $transaction = jest.fn().mockResolvedValue([{ id: 'm1' }, { id: 'cv1' }]);
-  const prisma = { agentConversation, agentMessage, clinic, $transaction };
+  const prisma = { agentConversation, agentMessage, clinic, user, $transaction };
   return {
     agentConversation,
     agentMessage,
     clinic,
+    user,
     $transaction,
     repo: new AgentChatRepository(prisma as unknown as PrismaService),
   };
@@ -109,5 +112,23 @@ describe('AgentChatRepository', () => {
     const { agentMessage, repo } = setup();
     await repo.deleteMessage('m1');
     expect(agentMessage.deleteMany).toHaveBeenCalledWith({ where: { id: 'm1' } });
+  });
+
+  it('tells demo logins apart from real patients (a missing user is not a demo)', async () => {
+    const { user, repo } = setup();
+    user.findUnique.mockResolvedValueOnce({ isDemo: true }).mockResolvedValueOnce(null);
+
+    await expect(repo.isDemoUser('p1')).resolves.toBe(true);
+    await expect(repo.isDemoUser('gone')).resolves.toBe(false);
+  });
+
+  it("counts only the patient's own USER messages since a time", async () => {
+    const { agentMessage, repo } = setup();
+    const since = new Date('2026-12-08T08:00:00Z');
+
+    await expect(repo.countUserMessagesSince('p1', since)).resolves.toBe(7);
+    expect(agentMessage.count).toHaveBeenCalledWith({
+      where: { role: 'USER', createdAt: { gte: since }, conversation: { patientId: 'p1' } },
+    });
   });
 });

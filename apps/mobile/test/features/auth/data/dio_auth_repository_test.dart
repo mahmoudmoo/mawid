@@ -23,6 +23,42 @@ void main() {
 
   RequestOptions lastRequest() => adapter.requests.last;
 
+  group('demo', () {
+    test('demo posts the role in bearer mode and parses the session', () async {
+      final session = await repository.demo(role: 'PATIENT');
+
+      expect(lastRequest().method, 'POST');
+      expect(lastRequest().path, '/auth/demo');
+      expect(lastRequest().data, {'role': 'PATIENT'});
+      expect(lastRequest().headers[clientHeader], mobileClient);
+      expect(session.accessToken, 'access-1');
+    });
+
+    test('demo maps the 404 of a deployment without demo mode', () async {
+      reply = Reply(404, errorJson('NOT_FOUND'));
+
+      await expectLater(
+        repository.demo(role: 'DOCTOR'),
+        throwsA(isA<AppFailure>().having((f) => f.code, 'code', AppErrorCode.notFound)),
+      );
+    });
+
+    test('demoEnabled is true on 200 and false on 404 or a network failure', () async {
+      reply = const Reply(200, {'enabled': true});
+      expect(await repository.demoEnabled(), isTrue);
+      expect(lastRequest().path, '/auth/demo');
+
+      reply = Reply(404, errorJson('NOT_FOUND'));
+      expect(await repository.demoEnabled(), isFalse);
+
+      adapter = ScriptedAdapter((_) async => throw DioException(requestOptions: RequestOptions()));
+      repository = DioAuthRepository(
+        createDio(baseUrl: 'http://api.test')..httpClientAdapter = adapter,
+      );
+      expect(await repository.demoEnabled(), isFalse);
+    });
+  });
+
   group('login', () {
     test('posts credentials in bearer mode and parses the session', () async {
       final session = await repository.login(email: 'a@b.co', password: 'secret');

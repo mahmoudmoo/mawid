@@ -88,6 +88,27 @@ describe('Auth (integration)', () => {
     await app.close();
   });
 
+  describe('demo mode off (the default)', () => {
+    it('answers 404 to POST and GET /auth/demo and issues no session', async () => {
+      await db.prisma.user.create({
+        data: {
+          email: 'demo.patient@mawid.example',
+          fullName: 'Demo Patient',
+          role: 'PATIENT',
+          isDemo: true,
+        },
+      });
+
+      const post = await mobile.post('/auth/demo').send({ role: 'PATIENT' });
+      const get = await mobile.get('/auth/demo');
+
+      expect(post.status).toBe(404);
+      expect(get.status).toBe(404);
+      expect(post.body).not.toHaveProperty('accessToken');
+      await expect(db.prisma.refreshToken.count()).resolves.toBe(0);
+    });
+  });
+
   describe('POST /auth/signup', () => {
     it('creates a PATIENT with an argon2id hash and starts a cookie session', async () => {
       const res = await web

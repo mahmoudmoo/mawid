@@ -1,4 +1,14 @@
-import { Body, Controller, HttpCode, HttpStatus, Post, Req, Res, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Post,
+  Req,
+  Res,
+  UseGuards,
+} from '@nestjs/common';
 import {
   ApiBody,
   ApiCreatedResponse,
@@ -13,6 +23,9 @@ import { z } from 'zod';
 
 import {
   CLIENT_HEADER,
+  type DemoStatus,
+  DemoSignInSchema,
+  DemoStatusSchema,
   GoogleSignInSchema,
   LoginSchema,
   MobileSessionSchema,
@@ -26,6 +39,8 @@ import {
 import { AuthCookies } from './auth-cookies';
 import { type AuthResult, AuthService } from './auth.service';
 import { Public } from './decorators/public.decorator';
+import { DemoAuthService } from './demo-auth.service';
+import { DemoSignInDto } from './dto/demo-sign-in.dto';
 import { GoogleSignInDto } from './dto/google-sign-in.dto';
 import { LoginDto } from './dto/login.dto';
 import { RefreshDto } from './dto/refresh.dto';
@@ -61,6 +76,7 @@ export class AuthController {
     private readonly auth: AuthService,
     private readonly cookies: AuthCookies,
     private readonly googleAuth: GoogleAuthService,
+    private readonly demo: DemoAuthService,
   ) {}
 
   @Post('signup')
@@ -108,6 +124,33 @@ export class AuthController {
     @Res({ passthrough: true }) res: Response,
   ): Promise<SessionBody> {
     return this.respond(req, res, await this.googleAuth.signIn(body));
+  }
+
+  @Get('demo')
+  @ApiOperation({
+    summary: 'Is demo mode on? (the sign-in screens show the demo buttons when this answers 200)',
+    description: '404 `NOT_FOUND` when `DEMO_MODE` is not `true`.',
+  })
+  @ApiOkResponse({ schema: schemaOf(DemoStatusSchema) })
+  demoStatus(): DemoStatus {
+    return this.demo.status();
+  }
+
+  @Post('demo')
+  @UseGuards(ThrottlerGuard)
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Sign in to the seeded demo account of a role (demo mode only)',
+    description: '404 `NOT_FOUND` when `DEMO_MODE` is not `true` or the demo data is not seeded.',
+  })
+  @ApiBody({ schema: schemaOf(DemoSignInSchema) })
+  @ApiOkResponse(SESSION_DOC)
+  async demoSignIn(
+    @Body() body: DemoSignInDto,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<SessionBody> {
+    return this.respond(req, res, await this.demo.signIn(body.role));
   }
 
   @Post('refresh')

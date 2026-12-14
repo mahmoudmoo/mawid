@@ -59,6 +59,70 @@ void main() {
         );
       });
 
+      group('demo mode', () {
+        testWidgets('shows no demo buttons on a normal deployment', (tester) async {
+          await launch(tester);
+
+          expect(find.text(l10n.demoTitle), findsNothing);
+          expect(find.byKey(const Key('demo-patient')), findsNothing);
+        });
+
+        testWidgets('shows the Patient and Doctor buttons when the API is in demo mode', (
+          tester,
+        ) async {
+          repository.demoOn = true;
+          await launch(tester);
+          await tester.pumpAndSettle();
+
+          expect(find.text(l10n.demoTitle), findsOneWidget);
+          expect(find.text(l10n.demoPatient), findsOneWidget);
+          expect(find.text(l10n.demoDoctor), findsOneWidget);
+          expect(find.text(l10n.demoNote), findsOneWidget);
+        });
+
+        testWidgets('Try as Patient signs in as the demo patient and lands on Home', (
+          tester,
+        ) async {
+          repository.demoOn = true;
+          await launch(tester);
+          await tester.pumpAndSettle();
+          await tester.ensureVisible(find.byKey(const Key('demo-patient')));
+
+          await _tap(tester, 'demo-patient');
+
+          expect(repository.calls, ['demo:PATIENT']);
+          expect(find.text(l10n.homeTitle), findsOneWidget);
+        });
+
+        testWidgets('Try as Doctor signs in as the demo doctor', (tester) async {
+          repository
+            ..demoOn = true
+            ..demoResult = makeSession(role: UserRole.doctor);
+          await launch(tester);
+          await tester.pumpAndSettle();
+          await tester.ensureVisible(find.byKey(const Key('demo-doctor')));
+
+          await _tap(tester, 'demo-doctor');
+
+          expect(repository.calls, ['demo:DOCTOR']);
+          expect(find.byKey(const Key('today-header')), findsOneWidget);
+        });
+
+        testWidgets('a refused demo sign-in shows an error and stays on sign-in', (tester) async {
+          repository
+            ..demoOn = true
+            ..demoFailure = const AppFailure(code: AppErrorCode.rateLimited);
+          await launch(tester);
+          await tester.pumpAndSettle();
+          await tester.ensureVisible(find.byKey(const Key('demo-patient')));
+
+          await _tap(tester, 'demo-patient');
+
+          expect(find.text(l10n.errorRateLimited), findsOneWidget);
+          expect(find.text(l10n.signInAction), findsOneWidget);
+        });
+      });
+
       group('Continue with Google', () {
         late FakeGoogleAuthClient google;
 

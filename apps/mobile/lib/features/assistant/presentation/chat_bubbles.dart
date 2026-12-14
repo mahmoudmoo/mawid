@@ -20,6 +20,7 @@ String assistantFailureMessage(AppLocalizations l10n, AppFailure failure) => swi
   AppErrorCode.aiUnavailable => l10n.assistantUnavailable,
   AppErrorCode.aiTimeout => l10n.assistantTimeout,
   AppErrorCode.rateLimited => l10n.errorRateLimited,
+  AppErrorCode.demoQuotaExceeded => l10n.assistantDemoLimit,
   AppErrorCode.network => l10n.errorNetwork,
   _ => l10n.errorGeneric,
 };

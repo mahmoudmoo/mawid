@@ -14,4 +14,6 @@ export const handlers = [
   // Default session state: signed out. Tests that need a user override these with server.use().
   http.get(`${SAME_ORIGIN_API}/me`, () => new HttpResponse(null, { status: 401 })),
   http.post(`${SAME_ORIGIN_API}/auth/refresh`, () => new HttpResponse(null, { status: 401 })),
+  // Demo mode is off unless a test turns it on (the real API answers 404).
+  http.get(`${SAME_ORIGIN_API}/auth/demo`, () => new HttpResponse(null, { status: 404 })),
 ];

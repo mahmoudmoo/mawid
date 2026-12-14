@@ -46,6 +46,22 @@ class DioAuthRepository implements AuthRepository {
   );
 
   @override
+  Future<bool> demoEnabled() async {
+    try {
+      await _dio.get<Object?>('/auth/demo');
+      return true;
+    } on DioException {
+      return false;
+    }
+  }
+
+  @override
+  Future<Session> demo({required String role}) => guardRequest(
+    () async =>
+        Session.fromJson((await _dio.post<Object?>('/auth/demo', data: {'role': role})).data),
+  );
+
+  @override
   Future<Session> refresh(String refreshToken) => guardRequest(
     () async => Session.fromJson(
       (await _dio.post<Object?>('/auth/refresh', data: {'refreshToken': refreshToken})).data,

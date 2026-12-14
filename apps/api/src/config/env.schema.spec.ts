@@ -23,6 +23,7 @@ describe('validateEnv', () => {
       DATABASE_POOL_TIMEOUT_MS: 10_000,
       APP_VERSION: undefined,
       CRON_SECRET: undefined,
+      DEMO_MODE: false,
       JWT_ACCESS_SECRET: TEST_SECRET,
       JWT_ACCESS_SECRET_PREVIOUS: undefined,
       AUTH_RATE_LIMIT: 5,
@@ -97,6 +98,21 @@ describe('validateEnv', () => {
     it('accepts a long enough secret', () => {
       const secret = 'c'.repeat(32);
       expect(validateEnv({ ...validEnv, CRON_SECRET: secret }).CRON_SECRET).toBe(secret);
+    });
+  });
+
+  describe('DEMO_MODE', () => {
+    it('is off by default', () => {
+      expect(validateEnv(validEnv).DEMO_MODE).toBe(false);
+    });
+
+    it('turns on only for the literal "true"', () => {
+      expect(validateEnv({ ...validEnv, DEMO_MODE: 'true' }).DEMO_MODE).toBe(true);
+      expect(validateEnv({ ...validEnv, DEMO_MODE: 'false' }).DEMO_MODE).toBe(false);
+    });
+
+    it.each(['1', 'TRUE', 'yes', ''])('rejects %j instead of guessing', (value) => {
+      expect(() => validateEnv({ ...validEnv, DEMO_MODE: value })).toThrow(/DEMO_MODE/);
     });
   });
 

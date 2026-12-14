@@ -8,7 +8,7 @@ import { FormField } from '@/components/ui/form-field';
 import { Input } from '@/components/ui/input';
 import { ApiRequestError } from '@/lib/api/client';
 import { googleClientId } from '@/lib/auth/google-identity';
-import { useGoogleLogin, useLogin, useMe } from '@/lib/auth/session';
+import { useDemoLogin, useDemoMode, useGoogleLogin, useLogin, useMe } from '@/lib/auth/session';
 import { LoginSchema } from '@mawid/shared';
 
 import { GoogleSignInButton } from './google-sign-in-button';
@@ -46,6 +46,8 @@ export function LoginForm({ onSignedIn }: LoginFormProps) {
   const me = useMe();
   const login = useLogin();
   const google = useGoogleLogin();
+  const demo = useDemoLogin();
+  const demoMode = useDemoMode();
   const clientId = googleClientId();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -72,23 +74,26 @@ export function LoginForm({ onSignedIn }: LoginFormProps) {
     }
     setFieldErrors({});
     google.reset();
+    demo.reset();
     // On success the session lands in the `me` cache, which triggers `onSignedIn` above.
     login.mutate(parsed.data);
   }
 
   const { reset: resetLogin } = login;
   const { mutate: googleSignIn } = google;
+  const { reset: resetDemo } = demo;
   const signInWithGoogle = useCallback(
     (idToken: string) => {
       resetLogin();
+      resetDemo();
       // Same as password sign-in: success lands in the `me` cache and triggers `onSignedIn`.
       googleSignIn({ idToken, locale: locale === 'ar' ? 'ar' : 'en' });
     },
-    [resetLogin, googleSignIn, locale],
+    [resetLogin, resetDemo, googleSignIn, locale],
   );
 
   // Only the latest attempt's error is shown, whichever way the user tried to sign in.
-  const failure = login.error ?? google.error;
+  const failure = login.error ?? google.error ?? demo.error;
   const serverError = failure ? t(`errors.${errorKey(failure)}`) : null;
 
   return (
@@ -148,6 +153,28 @@ export function LoginForm({ onSignedIn }: LoginFormProps) {
           {login.isPending ? t('login.submitting') : t('login.submit')}
         </Button>
       </form>
+
+      {demoMode.data === true ? (
+        <section aria-labelledby="demo-heading" className="flex flex-col gap-3 border-t pt-5">
+          <h2 id="demo-heading" className="text-sm font-semibold">
+            {t('login.demo.title')}
+          </h2>
+          <Button
+            type="button"
+            variant="secondary"
+            loading={demo.isPending}
+            onClick={() => {
+              login.reset();
+              google.reset();
+              demo.mutate({ role: 'CLINIC_ADMIN' });
+            }}
+            className="w-full py-3 text-base"
+          >
+            {demo.isPending ? t('login.demo.signingIn') : t('login.demo.admin')}
+          </Button>
+          <p className="text-muted-foreground text-sm">{t('login.demo.note')}</p>
+        </section>
+      ) : null}
 
       <p className="text-muted-foreground text-sm">{t('login.adminsOnly')}</p>
     </div>

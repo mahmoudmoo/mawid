@@ -1,0 +1,45 @@
+# Nightly reset of the public demo clinic (MAW-25, docs/deploy.md "Demo mode"): wipes the demo
+# bookings, assistant conversations, notifications and sessions and re-creates a realistic week
+# around "today". Talks to Neon directly with DIRECT_URL, so it needs no API secret (CRON_SECRET is
+# not involved). Also runnable by hand from the Actions tab.
+name: Reset demo
+
+on:
+  schedule:
+    # 01:30 UTC = 03:30 in Cairo (04:30 in summer time): the clinic is closed and nobody is demoing.
+    - cron: '30 1 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Two resets must never overlap (they delete and re-insert the same rows).
+concurrency:
+  group: reset-demo
+  cancel-in-progress: false
+
+env:
+  TURBO_TELEMETRY_DISABLED: '1'
+
+jobs:
+  reset:
+    name: reset
+    # Scheduled runs only exist on the default branch; a manual run is refused anywhere else so a
+    # feature branch can never point its own script at the production database.
+    if: github.repository == 'mahmoudmoo/mawid' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # DIRECT_URL is a production environment secret (same one the deploy workflow migrates with).
+    environment: production
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: ./.github/actions/setup-workspace
+        with:
+          turbo-cache-key: reset-demo
+
+      - name: Reset the demo clinic
+        run: pnpm db:reset-demo
+        env:
+          NODE_ENV: production
+          DATABASE_URL: ${{ secrets.DIRECT_URL }}

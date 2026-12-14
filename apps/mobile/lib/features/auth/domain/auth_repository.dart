@@ -17,6 +17,15 @@ abstract interface class AuthRepository {
   /// a patient. Throws `googleTokenInvalid`, `googleEmailUnverified` or `googleSignInDisabled`.
   Future<Session> google({required String idToken, required String locale});
 
+  /// `GET /auth/demo`: whether the API runs in demo mode (one-tap demo logins). A 404 — the normal
+  /// answer outside demo mode — and any failure mean "no": the sign-in screen just shows no demo
+  /// buttons, it never reports an error for this probe.
+  Future<bool> demoEnabled();
+
+  /// `POST /auth/demo`: signs in to the seeded demo account of [role] (`PATIENT` or `DOCTOR`
+  /// here; the clinic admin demo lives on the dashboard). Throws `notFound` when demo mode is off.
+  Future<Session> demo({required String role});
+
   /// `POST /auth/refresh`: rotates the refresh token. The old one is dead after this call.
   Future<Session> refresh(String refreshToken);
 

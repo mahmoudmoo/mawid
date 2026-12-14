@@ -39,7 +39,13 @@
       "submitting": "Signing in…",
       "adminsOnly": "Only clinic admins can open the dashboard. Doctors and patients use the mobile app.",
       "googleUnavailable": "Google sign-in could not load. Use your email and password instead.",
-      "googleSigningIn": "Signing in with Google…"
+      "googleSigningIn": "Signing in with Google…",
+      "demo": {
+        "title": "Try the demo as",
+        "admin": "Clinic admin",
+        "signingIn": "Opening the demo…",
+        "note": "No sign-up needed. The demo clinic holds sample data and resets every night. Try the patient and doctor views in the mobile app."
+      }
     },
     "errors": {
       "emailInvalid": "Enter a valid email address.",

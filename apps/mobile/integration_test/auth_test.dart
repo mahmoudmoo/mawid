@@ -49,6 +49,28 @@ void main() {
         await ShellRobot(tester, locale).expectDoctorToday();
       });
 
+      testWidgets('"Try the demo as Patient" lands on Home without any credentials', (
+        tester,
+      ) async {
+        await TestApp.launch(tester, deviceLocale: locale);
+        final login = LoginRobot(tester, locale);
+
+        await login.tryDemoAs('demo-patient');
+
+        await ShellRobot(tester, locale).expectPatientHome();
+      });
+
+      testWidgets('"Try the demo as Doctor" lands on Today without any credentials', (
+        tester,
+      ) async {
+        await TestApp.launch(tester, deviceLocale: locale);
+        final login = LoginRobot(tester, locale);
+
+        await login.tryDemoAs('demo-doctor');
+
+        await ShellRobot(tester, locale).expectDoctorToday();
+      });
+
       testWidgets('a wrong password shows a friendly error and stays on sign-in', (tester) async {
         await TestApp.launch(tester, deviceLocale: locale);
         final login = LoginRobot(tester, locale);
