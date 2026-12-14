@@ -133,19 +133,23 @@ None. The API URL is compiled into the Flutter build by `deploy.yml` (`API_URL` 
 
 ### GitHub — repository secrets (Settings → Secrets and variables → Actions)
 
-| Secret                          | Used by                                | How to get it                                                                                                                                                                                              |
-| ------------------------------- | -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `VERCEL_TOKEN`                  | `deploy.yml` (Vercel CLI)              | Vercel → Account Settings → Tokens (scope: the account that owns the 3 projects)                                                                                                                           |
-| `VERCEL_ORG_ID`                 | `deploy.yml`                           | Vercel → Settings → General → Team/User ID                                                                                                                                                                 |
-| `VERCEL_PROJECT_ID_API`         | `deploy.yml`                           | `mawid-api` → Settings → General → Project ID                                                                                                                                                              |
-| `VERCEL_PROJECT_ID_WEB`         | `deploy.yml`                           | `mawid-web` → Settings → General → Project ID                                                                                                                                                              |
-| `VERCEL_PROJECT_ID_APP`         | `deploy.yml`                           | `mawid-mobile` → Settings → General → Project ID                                                                                                                                                           |
-| `DIRECT_URL`                    | `deploy.yml`, migration step only      | Neon → Connection details → **un**-pooled connection string                                                                                                                                                |
-| `GOOGLE_WEB_CLIENT_ID`          | `deploy.yml`, Flutter web + APK builds | The Google OAuth **web** client id (same value as `NEXT_PUBLIC_GOOGLE_CLIENT_ID`). Unset: the app hides Google sign-in.                                                                                    |
-| `ANDROID_DEBUG_KEYSTORE_BASE64` | `deploy.yml`, APK build (until MAW-26) | Base64 of one fixed debug keystore, so every APK has the SHA-1 registered in Google Cloud. See [Google sign-in setup](#google-sign-in-setup). Unset: the APK still builds, but Google sign-in fails on it. |
-| `MAWID_KEYSTORE_PASSWORD`       | `deploy.yml`, APK build (optional)     | Store password of that keystore. Unset: `android` (debug keystore). For MAW-26's release keystore.                                                                                                         |
-| `MAWID_KEY_ALIAS`               | `deploy.yml`, APK build (optional)     | Key alias. Unset: `androiddebugkey`.                                                                                                                                                                       |
-| `MAWID_KEY_PASSWORD`            | `deploy.yml`, APK build (optional)     | Key password. Unset: `android`.                                                                                                                                                                            |
+| Secret                          | Used by                                | How to get it                                                                                                                                                                                                                  |
+| ------------------------------- | -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `VERCEL_TOKEN`                  | `deploy.yml` (Vercel CLI)              | Vercel → Account Settings → Tokens (scope: the account that owns the 3 projects)                                                                                                                                               |
+| `VERCEL_ORG_ID`                 | `deploy.yml`                           | Vercel → Settings → General → Team/User ID                                                                                                                                                                                     |
+| `VERCEL_PROJECT_ID_API`         | `deploy.yml`                           | `mawid-api` → Settings → General → Project ID                                                                                                                                                                                  |
+| `VERCEL_PROJECT_ID_WEB`         | `deploy.yml`                           | `mawid-web` → Settings → General → Project ID                                                                                                                                                                                  |
+| `VERCEL_PROJECT_ID_APP`         | `deploy.yml`                           | `mawid-mobile` → Settings → General → Project ID                                                                                                                                                                               |
+| `DIRECT_URL`                    | `deploy.yml`, migration step only      | Neon → Connection details → **un**-pooled connection string                                                                                                                                                                    |
+| `GOOGLE_WEB_CLIENT_ID`          | `deploy.yml`, Flutter web + APK builds | The Google OAuth **web** client id (same value as `NEXT_PUBLIC_GOOGLE_CLIENT_ID`). Unset: the app hides Google sign-in.                                                                                                        |
+| `ANDROID_KEYSTORE_BASE64`       | `deploy.yml`, APK build (release)      | Base64 of the **release** keystore. When set, the APK is release-signed with it and the four `ANDROID_*` secrets are required. Unset: the pinned debug keystore below is used. See [Release signing](#release-signing-maw-26). |
+| `ANDROID_KEY_ALIAS`             | `deploy.yml`, APK build (release)      | Key alias of the release keystore (`mawid-release` in the command below). Required with `ANDROID_KEYSTORE_BASE64`.                                                                                                             |
+| `ANDROID_STORE_PASSWORD`        | `deploy.yml`, APK build (release)      | Store password of the release keystore. Required with `ANDROID_KEYSTORE_BASE64`.                                                                                                                                               |
+| `ANDROID_KEY_PASSWORD`          | `deploy.yml`, APK build (release)      | Key password of the release keystore. Required with `ANDROID_KEYSTORE_BASE64`.                                                                                                                                                 |
+| `ANDROID_DEBUG_KEYSTORE_BASE64` | `deploy.yml`, APK build (fallback)     | Base64 of one fixed debug keystore, so every APK has the SHA-1 registered in Google Cloud. See [Google sign-in setup](#google-sign-in-setup). Unset: the APK still builds, but Google sign-in fails on it.                     |
+| `MAWID_KEYSTORE_PASSWORD`       | `deploy.yml`, APK build (optional)     | Store password of the pinned debug keystore. Unset: `android`. Ignored when `ANDROID_KEYSTORE_BASE64` is set.                                                                                                                  |
+| `MAWID_KEY_ALIAS`               | `deploy.yml`, APK build (optional)     | Key alias. Unset: `androiddebugkey`.                                                                                                                                                                                           |
+| `MAWID_KEY_PASSWORD`            | `deploy.yml`, APK build (optional)     | Key password. Unset: `android`.                                                                                                                                                                                                |
 
 The `apk` job uses the workflow's own `GITHUB_TOKEN`. CI on pull requests uses none of these.
 
@@ -175,8 +179,8 @@ disables Google sign-in on its own, so nothing breaks.
      (`base64 -w0 ~/.android/debug.keystore`, or in PowerShell
      `[Convert]::ToBase64String([IO.File]::ReadAllBytes("$HOME\.android\debug.keystore"))`). The
      `apk` job restores it and prints its SHA-1 in the log, so you can check the two match.
-   - Never commit a keystore (`*.jks`/`*.keystore` are git-ignored). When MAW-26 adds the release
-     keystore, register its SHA-1 as well.
+   - Never commit a keystore (`*.jks`/`*.keystore` are git-ignored). The release keystore
+     ([Release signing](#release-signing-maw-26)) needs its own Android client.
 4. Set the ids: `GOOGLE_CLIENT_IDS` = `<web id>,<android id>` in `mawid-api`;
    `NEXT_PUBLIC_GOOGLE_CLIENT_ID` = `<web id>` in `mawid-web`; GitHub secret
    `GOOGLE_WEB_CLIENT_ID` = `<web id>`. Then re-run the deploy (the web ids are baked in at build).
@@ -202,9 +206,43 @@ exports `MAWID_KEYSTORE_PATH`, builds, and then fails unless the APK's signing-c
 equals that keystore's. Relying on Gradle's implicit debug key was the MAW-34 bug: Gradle signed
 with a different debug key than the one restored to `~/.android/debug.keystore`.
 
-MAW-26 (release keystore): put the release keystore's base64 in place of the debug one and set the
-`MAWID_KEYSTORE_PASSWORD` / `MAWID_KEY_ALIAS` / `MAWID_KEY_PASSWORD` secrets; nothing else changes.
-Register the new SHA-1 on the Android OAuth client.
+### Release signing (MAW-26)
+
+The `apk` job picks the keystore like this:
+
+1. `ANDROID_KEYSTORE_BASE64` is set → the **release** keystore, with `ANDROID_KEY_ALIAS`,
+   `ANDROID_STORE_PASSWORD` and `ANDROID_KEY_PASSWORD` (all three are required; the job fails with a
+   clear error if one is missing). The `MAWID_*` secrets are ignored.
+2. Otherwise → exactly the previous behaviour: the pinned debug keystore from
+   `ANDROID_DEBUG_KEYSTORE_BASE64` (+ the optional `MAWID_*` secrets), so the APK keeps the SHA-1
+   already registered on the Google Android OAuth client.
+
+Until you add the release secrets nothing changes. To switch (in this order, otherwise **Google
+sign-in on the phone breaks** because the new APK's SHA-1 is not registered yet):
+
+1. Create the keystore on your own machine (keep the file and passwords out of the repo; `*.jks` and
+   `*.keystore` are git-ignored):
+
+   ```sh
+   keytool -genkeypair -v -keystore mawid-release.jks -alias mawid-release \
+     -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Mawid,O=Mawid,C=EG"
+   ```
+
+   `keytool` asks for the store password and the key password. Back the file up somewhere safe:
+   losing it means users can never update the app in place.
+
+2. Read its SHA-1: `keytool -list -v -keystore mawid-release.jks -alias mawid-release`.
+3. **First**, register that SHA-1 on Google Cloud → APIs & Services → Credentials. An Android OAuth client
+   holds a single SHA-1, so create a second _Android_ client (package `com.mawid.app`, the release
+   SHA-1) next to the existing debug one and keep both. If `GOOGLE_CLIENT_IDS` in `mawid-api` lists the
+   Android client id, add the new id there too. Wait a few minutes.
+4. **Then** add the GitHub repository secrets (Settings → Secrets and variables → Actions):
+   `ANDROID_KEYSTORE_BASE64` (`base64 -w0 mawid-release.jks`, or in PowerShell
+   `[Convert]::ToBase64String([IO.File]::ReadAllBytes("mawid-release.jks"))`), `ANDROID_KEY_ALIAS`
+   (`mawid-release`), `ANDROID_STORE_PASSWORD`, `ANDROID_KEY_PASSWORD`.
+5. Re-run the **Deploy** workflow on `main`. The `apk` job logs "Signing with the RELEASE keystore" and
+   the certificate SHA-1, and fails if the APK is not signed with that keystore. Phones with the old
+   (debug-signed) app must uninstall it once: Android refuses an update signed with a different key.
 
 To check a local build: `MAWID_KEYSTORE_PATH=/path/to/test.keystore pnpm mobile:build:apk:release`,
 then `apksigner verify --print-certs apps/mobile/build/app/outputs/flutter-apk/app-release.apk`

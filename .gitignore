@@ -51,3 +51,6 @@ key.properties
 *.keystore
 google-services.json
 GoogleService-Info.plist
+
+# Lighthouse CI reports
+.lighthouseci/

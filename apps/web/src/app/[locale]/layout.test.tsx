@@ -53,7 +53,7 @@ describe('generateMetadata', () => {
   it('titles and describes the page in the page language', async () => {
     expect(await generateMetadata({ params: Promise.resolve({ locale: 'en' }) })).toEqual({
       title: 't:meta.title',
-      description: 't:tagline',
+      description: 't:meta.description',
     });
   });
 

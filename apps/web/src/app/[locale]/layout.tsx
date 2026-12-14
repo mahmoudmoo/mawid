@@ -22,7 +22,7 @@ export async function generateMetadata({
   const { locale } = await params;
   if (!hasLocale(routing.locales, locale)) return {};
   const t = await getTranslations({ locale, namespace: 'home' });
-  return { title: t('meta.title'), description: t('tagline') };
+  return { title: t('meta.title'), description: t('meta.description') };
 }
 
 export default async function LocaleLayout({ children, params }: Readonly<LocaleLayoutProps>) {
