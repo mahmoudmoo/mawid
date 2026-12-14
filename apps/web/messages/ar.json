@@ -122,6 +122,66 @@
     "toolFailed": "فشلت: {summary}",
     "auditNote": "أي أداة بيستخدمها المساعد بتتسجل، علشان تقدر تراجع هو عمل إيه."
   },
+  "overview": {
+    "loadError": "تعذّر تحميل نظرة عامة على العيادة.",
+    "stats": {
+      "bookings": "حجوزات هذا الأسبوع",
+      "changeUp": "+{pct}٪ عن الأسبوع الماضي",
+      "changeDown": "{pct}٪ عن الأسبوع الماضي",
+      "changeSame": "مثل الأسبوع الماضي",
+      "changeNone": "لا حجوزات في الأسبوع الماضي",
+      "assistant": "حجوزات عن طريق المساعد",
+      "assistantCount": "{count, plural, one {حجز واحد} two {حجزان} few {# حجوزات} many {# حجزًا} other {# حجز}}",
+      "noShow": "نسبة عدم الحضور",
+      "noShowDown": "انخفضت من {pct}",
+      "noShowUp": "ارتفعت من {pct}",
+      "noShowSame": "مثل الأسبوع الماضي",
+      "noShowNone": "لا زيارات للمقارنة بعد",
+      "topDoctor": "الأكثر حجزًا",
+      "topDoctorVisits": "{count, plural, one {زيارة واحدة} two {زيارتان} few {# زيارات} many {# زيارة} other {# زيارة}}",
+      "none": "لا حجوزات بعد"
+    },
+    "today": {
+      "title": "حجوزات اليوم",
+      "tableLabel": "حجوزات اليوم",
+      "time": "الوقت",
+      "patient": "المريض",
+      "doctor": "الطبيب",
+      "via": "الحجز عبر",
+      "status": "الحالة",
+      "emptyTitle": "لا حجوزات اليوم",
+      "emptyBody": "ستظهر هنا الحجوزات المسجّلة لليوم."
+    },
+    "source": {
+      "APP": "التطبيق",
+      "AGENT": "المساعد",
+      "PHONE": "الهاتف"
+    },
+    "status": {
+      "CONFIRMED": "قادم",
+      "ATTENDED": "حضر",
+      "COMPLETED": "مكتمل",
+      "NO_SHOW": "لم يحضر",
+      "CANCELLED": "ملغي"
+    },
+    "chart": {
+      "title": "الحجوزات في كل يوم",
+      "summary": "الحجوزات في كل يوم هذا الأسبوع: {summary}.",
+      "day": "{day} {count}",
+      "emptyTitle": "لا حجوزات هذا الأسبوع",
+      "emptyBody": "سيمتلئ الرسم مع وصول الحجوزات."
+    },
+    "topics": {
+      "title": "عمّ يسأل المرضى المساعد",
+      "listLabel": "مواضيع المساعد",
+      "book": "حجز زيارة",
+      "prices": "الأسعار والرسوم",
+      "reschedule": "تغيير الموعد أو إلغاؤه",
+      "other": "مواعيد العيادة وأخرى",
+      "emptyTitle": "لا محادثات هذا الأسبوع",
+      "emptyBody": "ستظهر المواضيع عندما يتحدث المرضى مع المساعد."
+    }
+  },
   "doctors": {
     "add": "إضافة دكتور",
     "addTitle": "دكتور جديد",

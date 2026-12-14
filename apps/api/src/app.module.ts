@@ -19,6 +19,7 @@ import { DoctorsModule } from './doctors/doctors.module';
 import { HealthModule } from './health/health.module';
 import { NotificationsModule } from './notifications/notifications.module';
 import { ScheduleModule } from './schedule/schedule.module';
+import { StatsModule } from './stats/stats.module';
 import { UsersModule } from './users/users.module';
 
 @Module({
@@ -41,6 +42,7 @@ import { UsersModule } from './users/users.module';
     AgentModule,
     HealthModule,
     NotificationsModule,
+    StatsModule,
     CronModule,
   ],
   providers: [

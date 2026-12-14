@@ -229,3 +229,18 @@ export {
   type ReadAllResponse,
   type UnreadCount,
 } from './notifications';
+export {
+  AssistantTopicSchema,
+  DoctorWeekStatsSchema,
+  IsoWeekSchema,
+  OverviewQuerySchema,
+  OverviewSchema,
+  formatIsoWeek,
+  isIsoWeek,
+  isoWeekOf,
+  isoWeekStart,
+  type AssistantTopic,
+  type DoctorWeekStats,
+  type Overview,
+  type OverviewQuery,
+} from './stats';

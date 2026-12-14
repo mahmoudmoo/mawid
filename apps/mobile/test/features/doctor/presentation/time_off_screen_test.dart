@@ -4,7 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mawid/core/network/app_failure.dart';
 import 'package:mawid/features/doctor/data/dio_time_off_repository.dart';
+import 'package:mawid/features/doctor/data/dio_week_stats_repository.dart';
 import 'package:mawid/features/doctor/domain/time_off.dart';
+import 'package:mawid/features/doctor/domain/week_stats.dart';
 import 'package:mawid/features/doctor/presentation/doctor_screens.dart';
 import 'package:mawid/features/doctor/presentation/time_format.dart';
 import 'package:mawid/l10n/gen/app_localizations_ar.dart';
@@ -73,6 +75,67 @@ void main() {
         expect(find.text(isAr ? '4:00 م' : '4:00 PM'), findsOneWidget);
         expect(find.text(isAr ? '6:00 م' : '6:00 PM'), findsOneWidget);
         expect(find.byKey(const Key('time-off-week-summary')), findsOneWidget);
+      });
+
+      testWidgets('the weekly summary card shows the numbers of the doctor', (tester) async {
+        _tallScreen(tester);
+        await tester.pumpLocalized(
+          const DoctorTimeOffScreen(),
+          locale: locale,
+          overrides: [
+            weekStatsRepositoryProvider.overrideWithValue(
+              FakeWeekStatsRepository(
+                stats: const WeekStats(
+                  week: '2026-W50',
+                  bookings: 9,
+                  viaAssistant: 3,
+                  noShowPct: 4.2,
+                ),
+              ),
+            ),
+          ],
+        );
+        await tester.pumpAndSettle();
+
+        final card = find.byKey(const Key('time-off-week-summary'));
+        expect(
+          find.descendant(of: card, matching: find.text(l10n.timeOffWeekTitle)),
+          findsOneWidget,
+        );
+        expect(tester.widget<Text>(find.byKey(const Key('week-bookings'))).data, '9');
+        expect(tester.widget<Text>(find.byKey(const Key('week-assistant'))).data, '3');
+        expect(tester.widget<Text>(find.byKey(const Key('week-no-shows'))).data, '4.2%');
+        expect(find.text(l10n.timeOffWeekBookings), findsOneWidget);
+        expect(find.text(l10n.timeOffWeekAssistant), findsOneWidget);
+        expect(find.text(l10n.timeOffWeekNoShows), findsOneWidget);
+      });
+
+      testWidgets('the weekly summary shows whole percentages and dashes without data', (
+        tester,
+      ) async {
+        _tallScreen(tester);
+        final stats = FakeWeekStatsRepository(
+          stats: const WeekStats(week: '2026-W50', bookings: 4, viaAssistant: 1, noShowPct: 25),
+        );
+        await tester.pumpLocalized(
+          const DoctorTimeOffScreen(),
+          locale: locale,
+          overrides: [weekStatsRepositoryProvider.overrideWithValue(stats)],
+        );
+        await tester.pumpAndSettle();
+        expect(tester.widget<Text>(find.byKey(const Key('week-no-shows'))).data, '25%');
+
+        // A failed load leaves dashes and does not break the time-off form.
+        stats.failure = const AppFailure(code: AppErrorCode.network);
+        await tester.pumpLocalized(
+          const DoctorTimeOffScreen(),
+          locale: locale,
+          overrides: [weekStatsRepositoryProvider.overrideWithValue(stats)],
+        );
+        await tester.pumpAndSettle();
+        expect(tester.widget<Text>(find.byKey(const Key('week-bookings'))).data, '—');
+        expect(tester.widget<Text>(find.byKey(const Key('week-no-shows'))).data, '—');
+        expect(find.text(l10n.timeOffBlock), findsOneWidget);
       });
 
       testWidgets('closed days are listed but cannot be picked', (tester) async {

@@ -9,6 +9,7 @@ import 'package:mawid/features/doctor/data/dio_time_off_repository.dart';
 import 'package:mawid/features/doctor/domain/time_off.dart';
 import 'package:mawid/features/doctor/presentation/time_format.dart';
 import 'package:mawid/features/doctor/presentation/time_off_providers.dart';
+import 'package:mawid/features/doctor/presentation/week_stats_providers.dart';
 
 /// How many upcoming days the day picker offers (the API sends 60; the design shows 30).
 const int _pickerDays = 30;
@@ -374,20 +375,29 @@ class _BlockedTile extends ConsumerWidget {
   }
 }
 
-/// "This week" card. The numbers arrive with the bookings feature (MAW-24); until then the
-/// card shows placeholders so the layout matches the design.
-class _WeekSummary extends StatelessWidget {
+/// "This week" card: the doctor's bookings, how many came through the assistant and the no-show
+/// share. It is a side note to the time-off form, so a failed or slow load shows dashes instead of
+/// blocking the screen with an error.
+class _WeekSummary extends ConsumerWidget {
   const _WeekSummary();
 
+  /// `4.2%`; whole numbers drop the decimal. Latin digits in both languages, like the clock.
+  static String _percent(double? value) {
+    if (value == null) return '—';
+    final text = value == value.roundToDouble() ? value.toInt().toString() : value.toString();
+    return '$text%';
+  }
+
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final textTheme = Theme.of(context).textTheme;
-    Widget stat(String label) => Expanded(
+    final stats = ref.watch(weekStatsProvider).valueOrNull;
+    Widget stat(Key key, String value, String label) => Expanded(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('—', style: textTheme.headlineSmall),
+          Text(value, key: key, style: textTheme.headlineSmall),
           Text(label, style: textTheme.bodySmall),
         ],
       ),
@@ -403,9 +413,21 @@ class _WeekSummary extends StatelessWidget {
             const SizedBox(height: 8),
             Row(
               children: [
-                stat(l10n.timeOffWeekBookings),
-                stat(l10n.timeOffWeekAssistant),
-                stat(l10n.timeOffWeekNoShows),
+                stat(
+                  const Key('week-bookings'),
+                  stats?.bookings.toString() ?? '—',
+                  l10n.timeOffWeekBookings,
+                ),
+                stat(
+                  const Key('week-assistant'),
+                  stats?.viaAssistant.toString() ?? '—',
+                  l10n.timeOffWeekAssistant,
+                ),
+                stat(
+                  const Key('week-no-shows'),
+                  _percent(stats?.noShowPct),
+                  l10n.timeOffWeekNoShows,
+                ),
               ],
             ),
           ],
