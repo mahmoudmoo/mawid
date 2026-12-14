@@ -952,6 +952,27 @@
   "@assistantToolTrace": {
     "description": "Accessible label of the tool-call trace box."
   },
+  "assistantToolsUsed": "{count, plural, =1{Used 1 tool} other{Used {count} tools}}",
+  "@assistantToolsUsed": {
+    "description": "Collapsed summary line of the assistant's tool trace.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "assistantToolsWorking": "Working…",
+  "@assistantToolsWorking": {
+    "description": "Summary line of the tool trace while the answer is still streaming."
+  },
+  "assistantToolsExpandHint": "Show details",
+  "@assistantToolsExpandHint": {
+    "description": "Accessibility hint of the collapsed tool trace."
+  },
+  "assistantToolsCollapseHint": "Hide details",
+  "@assistantToolsCollapseHint": {
+    "description": "Accessibility hint of the expanded tool trace."
+  },
   "assistantCardBook": "Confirm this booking?",
   "@assistantCardBook": {
     "description": "Confirm card title for a new booking."

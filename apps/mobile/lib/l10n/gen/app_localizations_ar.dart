@@ -666,6 +666,29 @@ class AppLocalizationsAr extends AppLocalizations {
   String get assistantToolTrace => 'الأدوات اللي استخدمها المساعد';
 
   @override
+  String assistantToolsUsed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'استخدم $count أداة',
+      many: 'استخدم $count أداة',
+      few: 'استخدم $count أدوات',
+      two: 'استخدم أداتين',
+      one: 'استخدم أداة',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get assistantToolsWorking => 'بيدوّر…';
+
+  @override
+  String get assistantToolsExpandHint => 'اعرض التفاصيل';
+
+  @override
+  String get assistantToolsCollapseHint => 'اخفي التفاصيل';
+
+  @override
   String get assistantCardBook => 'تأكّد الحجز ده؟';
 
   @override

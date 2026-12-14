@@ -170,7 +170,11 @@ class AnswerGroup extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           if (message.tools.isNotEmpty) ...[
-            ToolTrace(key: Key('tool-trace-${message.id}'), calls: message.tools),
+            ToolTrace(
+              key: Key('tool-trace-${message.id}'),
+              calls: message.tools,
+              streaming: message.streaming,
+            ),
             const SizedBox(height: 6),
           ],
           if (message.text.isNotEmpty)

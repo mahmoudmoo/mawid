@@ -669,6 +669,26 @@ class AppLocalizationsEn extends AppLocalizations {
   String get assistantToolTrace => 'Tools the assistant used';
 
   @override
+  String assistantToolsUsed(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Used $count tools',
+      one: 'Used 1 tool',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get assistantToolsWorking => 'Working…';
+
+  @override
+  String get assistantToolsExpandHint => 'Show details';
+
+  @override
+  String get assistantToolsCollapseHint => 'Hide details';
+
+  @override
   String get assistantCardBook => 'Confirm this booking?';
 
   @override

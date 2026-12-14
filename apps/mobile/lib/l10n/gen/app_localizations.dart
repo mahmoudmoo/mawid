@@ -1263,6 +1263,30 @@ abstract class AppLocalizations {
   /// **'Tools the assistant used'**
   String get assistantToolTrace;
 
+  /// Collapsed summary line of the assistant's tool trace.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Used 1 tool} other{Used {count} tools}}'**
+  String assistantToolsUsed(int count);
+
+  /// Summary line of the tool trace while the answer is still streaming.
+  ///
+  /// In en, this message translates to:
+  /// **'Working…'**
+  String get assistantToolsWorking;
+
+  /// Accessibility hint of the collapsed tool trace.
+  ///
+  /// In en, this message translates to:
+  /// **'Show details'**
+  String get assistantToolsExpandHint;
+
+  /// Accessibility hint of the expanded tool trace.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide details'**
+  String get assistantToolsCollapseHint;
+
   /// Confirm card title for a new booking.
   ///
   /// In en, this message translates to:
