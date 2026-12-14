@@ -17,6 +17,8 @@ exclude = [
   '^https://github\.com/mahmoudmoo/mawid/releases/download/',
   '^https://www\.linkedin\.com/',
   '^https://img\.shields\.io/',
+  # The API has no root route; only /health and the documented paths exist.
+  '^https://mawid-api-omega\.vercel\.app/$',
   # The badge/workflow pages exist only once the workflow has run on main.
   '^https://github\.com/mahmoudmoo/mawid/actions/',
 ]
