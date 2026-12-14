@@ -11,6 +11,7 @@ import {
 } from '@mawid/shared';
 
 import { Clock } from '../common/time/clock';
+import { notificationText } from './notification-content';
 import {
   type NotificationCursor,
   type NotificationRecord,
@@ -37,7 +38,8 @@ function toNotification(row: NotificationRecord): Notification {
   return {
     id: row.id,
     type: row.type,
-    payload: row.payload,
+    // Words are re-made from the stored facts, so old rows follow the current date format.
+    payload: { ...row.payload, ...notificationText(row.type, row.payload) },
     readAt: row.readAt ? row.readAt.toISOString() : null,
     createdAt: row.createdAt.toISOString(),
   };
