@@ -13,6 +13,7 @@ import { TokenService } from '../../src/auth/token.service';
 import { Clock } from '../../src/common/time/clock';
 import { useTestDatabase } from '../db';
 import {
+  createAgentMessage,
   createAgentToolCall,
   createBooking,
   createClinic,
@@ -126,12 +127,22 @@ describe('GET /admin/stats/overview and /doctor/stats/week (integration)', () =>
     createdAt: string,
     tools: string[] = [],
     actionKind?: 'BOOK' | 'CANCEL' | 'RESCHEDULE',
+    startedAt?: string,
   ) {
+    // `createdAt` is when the activity happened; the conversation itself may be older.
     const created = await db.prisma.agentConversation.create({
-      data: { clinicId, patientId, createdAt: at(createdAt) },
+      data: { clinicId, patientId, createdAt: at(startedAt ?? createdAt) },
     });
-    for (const name of tools) await createAgentToolCall(db.prisma, created.id, { name });
-    if (actionKind) await createPendingAgentAction(db.prisma, created, { kind: actionKind });
+    await createAgentMessage(db.prisma, created.id, { createdAt: at(createdAt) });
+    for (const name of tools) {
+      await createAgentToolCall(db.prisma, created.id, { name, createdAt: at(createdAt) });
+    }
+    if (actionKind) {
+      await createPendingAgentAction(db.prisma, created, {
+        kind: actionKind,
+        createdAt: at(createdAt),
+      });
+    }
     return created;
   }
 
@@ -213,6 +224,35 @@ describe('GET /admin/stats/overview and /doctor/stats/week (integration)', () =>
       { topic: 'reschedule', conversations: 1, sharePct: 20 },
       { topic: 'other', conversations: 1, sharePct: 20 },
     ]);
+  });
+
+  it('counts a chat by its messages: one started Sunday 23:50 Cairo that went on Monday is this week', async () => {
+    const w = await world();
+    // Sun 13 Dec 23:50 Cairo (21:50Z) starts the chat; it continues Mon 00:10 Cairo (W51).
+    const sundayNight = '2026-12-13T21:50:00Z';
+    const mondayNight = '2026-12-13T22:10:00Z';
+    await conversation(
+      w.clinicA.id,
+      w.patient.id,
+      mondayNight,
+      ['propose_booking'],
+      undefined,
+      sundayNight,
+    );
+    // A Sunday chat with nothing after midnight stays in the old week.
+    await conversation(w.clinicA.id, w.patient.id, sundayNight, ['propose_cancel']);
+
+    const thisWeek = OverviewSchema.parse(
+      (await get(w.adminA, '/admin/stats/overview?week=2026-W51').expect(200)).body,
+    );
+    expect(thisWeek.conversations).toBe(1);
+    expect(thisWeek.topics.find((t) => t.topic === 'book')?.conversations).toBe(1);
+
+    const lastWeek = OverviewSchema.parse(
+      (await get(w.adminA, '/admin/stats/overview?week=2026-W50').expect(200)).body,
+    );
+    expect(lastWeek.conversations).toBe(1);
+    expect(lastWeek.topics.find((t) => t.topic === 'reschedule')?.conversations).toBe(1);
   });
 
   it('is empty, not an error, for a clinic with nothing this week, and never shows another clinic', async () => {

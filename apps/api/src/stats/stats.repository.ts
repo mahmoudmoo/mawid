@@ -142,8 +142,10 @@ export class StatsRepository {
   }
 
   /**
-   * Conversations started in the window grouped by what the patient was after, derived from the
-   * tools the assistant ran and the actions it proposed. The first matching rule wins:
+   * Conversations that had at least one message in the window, grouped by what the patient was
+   * after, derived from the tools the assistant ran and the actions it proposed in that window.
+   * A chat is counted by its messages, not its creation: one that began on Sunday night and
+   * went on past midnight belongs to the new week too. The first matching rule wins:
    * cancel/reschedule, then booking (availability or a booking proposal), then doctor search
    * (which is where fees are read), else everything else (hours, greetings, small talk).
    */
@@ -155,26 +157,35 @@ export class StatsRepository {
       SELECT CASE
           WHEN EXISTS (SELECT 1 FROM "AgentToolCall" t
                        WHERE t."conversationId" = c."id"
+                         AND t."createdAt" >= ${window.startsAt} AND t."createdAt" < ${window.endsAt}
                          AND t."name" IN ('propose_cancel', 'propose_reschedule'))
             OR EXISTS (SELECT 1 FROM "PendingAgentAction" p
-                       WHERE p."conversationId" = c."id" AND p."kind"::text IN ('CANCEL', 'RESCHEDULE'))
+                       WHERE p."conversationId" = c."id"
+                         AND p."createdAt" >= ${window.startsAt} AND p."createdAt" < ${window.endsAt}
+                         AND p."kind"::text IN ('CANCEL', 'RESCHEDULE'))
             THEN 'reschedule'
           WHEN EXISTS (SELECT 1 FROM "AgentToolCall" t
                        WHERE t."conversationId" = c."id"
+                         AND t."createdAt" >= ${window.startsAt} AND t."createdAt" < ${window.endsAt}
                          AND t."name" IN ('get_availability', 'propose_booking'))
             OR EXISTS (SELECT 1 FROM "PendingAgentAction" p
-                       WHERE p."conversationId" = c."id" AND p."kind"::text = 'BOOK')
+                       WHERE p."conversationId" = c."id"
+                         AND p."createdAt" >= ${window.startsAt} AND p."createdAt" < ${window.endsAt}
+                         AND p."kind"::text = 'BOOK')
             THEN 'book'
           WHEN EXISTS (SELECT 1 FROM "AgentToolCall" t
-                       WHERE t."conversationId" = c."id" AND t."name" = 'search_doctors')
+                       WHERE t."conversationId" = c."id"
+                         AND t."createdAt" >= ${window.startsAt} AND t."createdAt" < ${window.endsAt}
+                         AND t."name" = 'search_doctors')
             THEN 'prices'
           ELSE 'other'
         END AS "topic",
         count(*)::int AS "conversations"
       FROM "AgentConversation" c
       WHERE c."clinicId" = ${clinicId}
-        AND c."createdAt" >= ${window.startsAt}
-        AND c."createdAt" < ${window.endsAt}
+        AND EXISTS (SELECT 1 FROM "AgentMessage" m
+                    WHERE m."conversationId" = c."id"
+                      AND m."createdAt" >= ${window.startsAt} AND m."createdAt" < ${window.endsAt})
       GROUP BY 1`;
   }
 }
