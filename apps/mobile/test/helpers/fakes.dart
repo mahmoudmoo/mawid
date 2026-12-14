@@ -17,6 +17,8 @@ import 'package:mawid/features/doctor/domain/doctor_booking.dart';
 import 'package:mawid/features/doctor/domain/doctor_bookings_repository.dart';
 import 'package:mawid/features/doctor/domain/time_off.dart';
 import 'package:mawid/features/doctor/domain/time_off_repository.dart';
+import 'package:mawid/features/doctor/domain/week_stats.dart';
+import 'package:mawid/features/doctor/domain/week_stats_repository.dart';
 import 'package:mawid/features/doctors/domain/doctor.dart';
 import 'package:mawid/features/doctors/domain/doctors_repository.dart';
 import 'package:mawid/features/notifications/domain/app_notification.dart';
@@ -217,6 +219,22 @@ class FakeGoogleAuthClient implements GoogleAuthClient {
 
   @override
   Future<void> signOut() async => signOutCount++;
+}
+
+/// Scriptable weekly numbers of the signed-in doctor.
+class FakeWeekStatsRepository implements WeekStatsRepository {
+  FakeWeekStatsRepository({
+    this.stats = const WeekStats(week: '2026-W50', bookings: 12, viaAssistant: 5, noShowPct: 4.2),
+  });
+
+  WeekStats stats;
+  AppFailure? failure;
+
+  @override
+  Future<WeekStats> week() async {
+    if (failure != null) throw failure!;
+    return stats;
+  }
 }
 
 /// A scriptable repository that keeps the list in memory, like the server would.

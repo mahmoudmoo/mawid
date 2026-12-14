@@ -17,6 +17,7 @@ import 'package:mawid/features/booking/data/dio_availability_repository.dart';
 import 'package:mawid/features/booking/data/dio_bookings_repository.dart';
 import 'package:mawid/features/doctor/data/dio_doctor_bookings_repository.dart';
 import 'package:mawid/features/doctor/data/dio_time_off_repository.dart';
+import 'package:mawid/features/doctor/data/dio_week_stats_repository.dart';
 import 'package:mawid/features/doctors/data/dio_doctors_repository.dart';
 import 'package:mawid/features/notifications/data/dio_notifications_repository.dart';
 import 'package:mawid/features/notifications/presentation/notification_providers.dart';
@@ -42,6 +43,7 @@ Future<List<Override>> baseOverrides({
     // Google is never contacted: an enabled, tap-style (Android) fake unless a test says otherwise.
     googleAuthClientProvider.overrideWithValue(google ?? FakeGoogleAuthClient()),
     timeOffRepositoryProvider.overrideWithValue(FakeTimeOffRepository()),
+    weekStatsRepositoryProvider.overrideWithValue(FakeWeekStatsRepository()),
     doctorBookingsRepositoryProvider.overrideWithValue(FakeDoctorBookingsRepository()),
     doctorsRepositoryProvider.overrideWithValue(FakeDoctorsRepository()),
     availabilityRepositoryProvider.overrideWithValue(FakeAvailabilityRepository()),
