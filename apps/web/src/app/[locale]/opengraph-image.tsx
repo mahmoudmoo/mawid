@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 
 import { ImageResponse } from 'next/og';
+import { createElement } from 'react';
 
 import { routing } from '@/i18n/routing';
 
@@ -47,17 +48,17 @@ export default async function OpengraphImage({ params }: { params: Promise<{ loc
         <div style={{ fontSize: 140, fontWeight: 700 }}>Mawid</div>
       </div>
       <div style={{ display: 'flex', gap: 32 }}>
-        {[home, agent].map((src, index) => (
-          // eslint-disable-next-line @next/next/no-img-element -- ImageResponse renders plain <img>
-          <img
-            key={index}
-            src={src}
-            width={260}
-            height={526}
-            alt=""
-            style={{ borderRadius: 28, border: '6px solid #0f172a', marginTop: index * 40 }}
-          />
-        ))}
+        {[home, agent].map((src, index) =>
+          // ImageResponse renders plain <img>; createElement keeps next/image's lint rule out of it.
+          createElement('img', {
+            key: index,
+            src,
+            width: 260,
+            height: 526,
+            alt: '',
+            style: { borderRadius: 28, border: '6px solid #0f172a', marginTop: index * 40 },
+          }),
+        )}
       </div>
     </div>,
     size,
