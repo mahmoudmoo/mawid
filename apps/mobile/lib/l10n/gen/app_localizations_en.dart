@@ -745,4 +745,37 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get assistantResumeFailed => 'Couldn\'t load your previous chat.';
+
+  @override
+  String get notificationsTitle => 'Notifications';
+
+  @override
+  String get notificationsBell => 'Notifications';
+
+  @override
+  String notificationsBellUnread(int count) {
+    return 'Notifications, $count unread';
+  }
+
+  @override
+  String get notificationsEmptyTitle => 'You\'re all caught up';
+
+  @override
+  String get notificationsEmptyBody =>
+      'When the clinic changes or cancels one of your visits, you\'ll see it here.';
+
+  @override
+  String get notificationsMarkAll => 'Mark all as read';
+
+  @override
+  String get notificationsLoadMore => 'Show more';
+
+  @override
+  String get notificationsViewBookings => 'View my bookings';
+
+  @override
+  String get notificationsMarkFailed => 'Couldn\'t update the notification. Try again.';
+
+  @override
+  String get notificationsUnreadMark => 'Unread';
 }

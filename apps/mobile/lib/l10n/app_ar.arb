@@ -217,5 +217,15 @@
   "assistantFailed": "ده منفعش. اطلب من المساعد ميعاد تاني.",
   "assistantUnavailable": "المساعد مش متاح دلوقتي. تقدر تحجز من الرئيسية.",
   "assistantTimeout": "المساعد اتأخر في الرد. جرّب تاني.",
-  "assistantResumeFailed": "مقدرناش نحمّل المحادثة اللي فاتت."
+  "assistantResumeFailed": "مقدرناش نحمّل المحادثة اللي فاتت.",
+  "notificationsTitle": "الإشعارات",
+  "notificationsBell": "الإشعارات",
+  "notificationsBellUnread": "الإشعارات، {count} غير مقروء",
+  "notificationsEmptyTitle": "مفيش جديد",
+  "notificationsEmptyBody": "لما العيادة تغيّر أو تلغي أي موعد من مواعيدك هتلاقي الخبر هنا.",
+  "notificationsMarkAll": "علّم الكل كمقروء",
+  "notificationsLoadMore": "عرض المزيد",
+  "notificationsViewBookings": "شوف حجوزاتي",
+  "notificationsMarkFailed": "معرفناش نحدّث الإشعار. جرّب تاني.",
+  "notificationsUnreadMark": "غير مقروء"
 }

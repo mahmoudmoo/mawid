@@ -1,6 +1,6 @@
 'use client';
 
-import { Plus } from 'lucide-react';
+import { Plus, TriangleAlert } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 
 import { Table, TableHeaderCell } from '@/components/ui/table';
@@ -50,6 +50,7 @@ export function CalendarGrid({ day, onAdd, onOpen }: CalendarGridProps) {
         <button
           type="button"
           data-source={booking.source}
+          data-needs-reschedule={booking.needsReschedule ? 'true' : undefined}
           onClick={() => {
             onOpen(booking.id);
           }}
@@ -58,7 +59,19 @@ export function CalendarGrid({ day, onAdd, onOpen }: CalendarGridProps) {
             SOURCE_CLASSES[booking.source],
           )}
         >
-          <span className="w-full truncate text-sm font-semibold">{booking.patient.fullName}</span>
+          <span className="flex w-full items-center gap-1">
+            <span className="min-w-0 flex-1 truncate text-sm font-semibold">
+              {booking.patient.fullName}
+            </span>
+            {booking.needsReschedule ? (
+              <TriangleAlert
+                data-testid="needs-reschedule-icon"
+                className="text-warning size-4 shrink-0"
+                aria-label={t('cell.needsReschedule')}
+                role="img"
+              />
+            ) : null}
+          </span>
           <span className="text-xs">{t(`source.${booking.source}`)}</span>
           <span className="sr-only">
             {t('cell.bookedContext', { doctor: doctorName(doctor), time })}

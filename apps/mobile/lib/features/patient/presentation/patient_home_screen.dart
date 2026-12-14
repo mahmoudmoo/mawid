@@ -11,6 +11,7 @@ import 'package:mawid/features/auth/presentation/account_menu.dart';
 import 'package:mawid/features/auth/presentation/auth_notifier.dart';
 import 'package:mawid/features/booking/presentation/booking_providers.dart';
 import 'package:mawid/features/doctors/domain/doctor.dart';
+import 'package:mawid/features/notifications/presentation/notification_bell.dart';
 import 'package:mawid/features/patient/presentation/doctor_card.dart';
 
 /// Patient "Home" tab (`m-home`): greeting, assistant banner, specialty chips and doctor cards.
@@ -69,6 +70,7 @@ class PatientHomeScreen extends ConsumerWidget {
                       ],
                     ),
                   ),
+                  const NotificationBell(),
                   const AccountMenu(),
                 ],
               ),

@@ -71,6 +71,7 @@ const day = (date = '2026-12-10'): CalendarDay => ({
           booking: booking({
             id: 'b2',
             source: 'APP',
+            needsReschedule: true,
             patient: { id: 'p2', fullName: 'Youssef Ali', phone: null },
           }),
         }),
@@ -282,6 +283,42 @@ describe.each([
       await waitFor(() => {
         expect(reads).toBeGreaterThan(0);
       });
+    });
+  });
+
+  describe('bookings that need a new time (MAW-23)', () => {
+    it('marks only the flagged booking with a warning icon', async () => {
+      backend();
+      render();
+      const table = await screen.findByRole('table');
+      const flagged = within(table).getByText('Youssef Ali').closest('button');
+      expect(flagged).toHaveAttribute('data-needs-reschedule', 'true');
+      expect(
+        within(flagged as HTMLElement).getByRole('img', { name: m.cell.needsReschedule }),
+      ).toBeInTheDocument();
+      const plain = within(table).getByText('Mariam Tarek').closest('button');
+      expect(plain).not.toHaveAttribute('data-needs-reschedule');
+      expect(within(table).getAllByTestId('needs-reschedule-icon')).toHaveLength(1);
+    });
+
+    it('explains it in the booking details', async () => {
+      backend();
+      render();
+      const user = userEvent.setup();
+      const table = await screen.findByRole('table');
+      await user.click(within(table).getByText('Youssef Ali'));
+      const panel = await screen.findByRole('dialog', { name: m.details.title });
+      expect(within(panel).getByText(m.details.needsReschedule)).toBeInTheDocument();
+    });
+
+    it('shows no note for a booking that is fine', async () => {
+      backend();
+      render();
+      const user = userEvent.setup();
+      const table = await screen.findByRole('table');
+      await user.click(within(table).getByText('Mariam Tarek'));
+      const panel = await screen.findByRole('dialog', { name: m.details.title });
+      expect(within(panel).queryByText(m.details.needsReschedule)).not.toBeInTheDocument();
     });
   });
 

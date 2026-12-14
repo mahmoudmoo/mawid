@@ -19,6 +19,8 @@ import 'package:mawid/features/doctor/domain/time_off.dart';
 import 'package:mawid/features/doctor/domain/time_off_repository.dart';
 import 'package:mawid/features/doctors/domain/doctor.dart';
 import 'package:mawid/features/doctors/domain/doctors_repository.dart';
+import 'package:mawid/features/notifications/domain/app_notification.dart';
+import 'package:mawid/features/notifications/domain/notifications_repository.dart';
 
 export 'memory_secure_store.dart';
 
@@ -536,6 +538,10 @@ class FakeLocalNotifications implements LocalNotifications {
   final Map<int, ScheduledReminder> scheduled = {};
   final List<ScheduledReminder> scheduleCalls = [];
   final List<int> cancelCalls = [];
+  final List<ImmediateNotification> shown = [];
+
+  @override
+  Future<void> show(ImmediateNotification notification) async => shown.add(notification);
 
   @override
   Future<bool> requestPermission() async {
@@ -618,5 +624,82 @@ class FakeDoctorBookingsRepository implements DoctorBookingsRepository {
       if (index >= 0) return list[index] = list[index].withStatus(status);
     }
     throw const AppFailure(code: AppErrorCode.notFound);
+  }
+}
+
+/// A notification about a visit the clinic changed; text in both languages.
+AppNotification makeNotification({
+  String id = 'n1',
+  NotificationKind kind = NotificationKind.needsReschedule,
+  String bookingId = 'b1',
+  String bookingCode = 'MW-2041',
+  String startsAt = '2026-12-12T16:30:00+02:00',
+  DateTime? createdAt,
+  DateTime? readAt,
+}) => AppNotification(
+  id: id,
+  kind: kind,
+  bookingId: bookingId,
+  bookingCode: bookingCode,
+  startsAt: startsAt,
+  titleEn:
+      kind == NotificationKind.needsReschedule
+          ? 'Your visit needs a new time'
+          : 'The clinic cancelled your visit',
+  titleAr: kind == NotificationKind.needsReschedule ? 'موعدك محتاج وقت جديد' : 'العيادة لغت موعدك',
+  bodyEn: 'Dr. Ahmed Samir is unavailable at your visit ($id).',
+  bodyAr: 'د. أحمد سمير مش متاح في موعدك ($id).',
+  createdAt: createdAt ?? DateTime.utc(2026, 12, 10, 8),
+  readAt: readAt,
+);
+
+/// An in-memory [NotificationsRepository] that pages like the server (newest first).
+class FakeNotificationsRepository implements NotificationsRepository {
+  FakeNotificationsRepository({List<AppNotification>? items, this.pageSize = 20})
+    : items = items ?? [];
+
+  final List<AppNotification> items;
+  final int pageSize;
+
+  AppFailure? listFailure;
+  AppFailure? markFailure;
+  int listCalls = 0;
+  int countCalls = 0;
+  final List<String> markedRead = [];
+  int markAllCalls = 0;
+
+  @override
+  Future<NotificationPage> list({String? cursor}) async {
+    listCalls++;
+    if (listFailure != null) throw listFailure!;
+    final start = cursor == null ? 0 : int.parse(cursor);
+    final end = (start + pageSize).clamp(0, items.length);
+    return NotificationPage(
+      items: items.sublist(start, end),
+      nextCursor: end < items.length ? '$end' : null,
+    );
+  }
+
+  @override
+  Future<int> unreadCount() async {
+    countCalls++;
+    return items.where((n) => !n.isRead).length;
+  }
+
+  @override
+  Future<void> markRead(String id) async {
+    if (markFailure != null) throw markFailure!;
+    markedRead.add(id);
+    final i = items.indexWhere((n) => n.id == id);
+    if (i >= 0) items[i] = items[i].markedRead(DateTime.utc(2026, 12, 10, 9));
+  }
+
+  @override
+  Future<void> markAllRead() async {
+    if (markFailure != null) throw markFailure!;
+    markAllCalls++;
+    for (var i = 0; i < items.length; i++) {
+      items[i] = items[i].markedRead(DateTime.utc(2026, 12, 10, 9));
+    }
   }
 }

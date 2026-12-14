@@ -1048,5 +1048,50 @@
   "assistantResumeFailed": "Couldn't load your previous chat.",
   "@assistantResumeFailed": {
     "description": "Loading the last conversation failed."
+  },
+  "notificationsTitle": "Notifications",
+  "@notificationsTitle": {
+    "description": "The notifications screen title."
+  },
+  "notificationsBell": "Notifications",
+  "@notificationsBell": {
+    "description": "Accessibility label of the bell button with nothing unread."
+  },
+  "notificationsBellUnread": "Notifications, {count} unread",
+  "@notificationsBellUnread": {
+    "description": "Accessibility label of the bell with unread notifications.",
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "notificationsEmptyTitle": "You're all caught up",
+  "@notificationsEmptyTitle": {
+    "description": "Empty notifications list."
+  },
+  "notificationsEmptyBody": "When the clinic changes or cancels one of your visits, you'll see it here.",
+  "@notificationsEmptyBody": {
+    "description": "When the clinic changes or cancels one of your visits, you'll see it here."
+  },
+  "notificationsMarkAll": "Mark all as read",
+  "@notificationsMarkAll": {
+    "description": "Button that marks every notification read."
+  },
+  "notificationsLoadMore": "Show more",
+  "@notificationsLoadMore": {
+    "description": "Loads the next page of notifications."
+  },
+  "notificationsViewBookings": "View my bookings",
+  "@notificationsViewBookings": {
+    "description": "Action on a notification about a cancelled visit."
+  },
+  "notificationsMarkFailed": "Couldn't update the notification. Try again.",
+  "@notificationsMarkFailed": {
+    "description": "Marking read failed."
+  },
+  "notificationsUnreadMark": "Unread",
+  "@notificationsUnreadMark": {
+    "description": "Accessibility label of the unread dot."
   }
 }

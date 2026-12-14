@@ -82,7 +82,7 @@ describe('NotificationsService', () => {
 
   it('marks one read and returns it', async () => {
     const { repo, service } = setup();
-    repo.findOwn.mockResolvedValueOnce(row('n1', NOW)).mockResolvedValueOnce(row('n1', NOW, NOW));
+    repo.findOwn.mockResolvedValue(row('n1', NOW, NOW));
     const result = await service.markRead(patient, 'n1');
     expect(repo.markRead).toHaveBeenCalledWith('p1', 'n1', NOW);
     expect(result.readAt).toBe(NOW.toISOString());

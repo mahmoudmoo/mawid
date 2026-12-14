@@ -30,6 +30,22 @@ class PendingReminder {
   final String? payload;
 }
 
+/// A notification to show right now (a clinic-side change found while the app was away).
+@immutable
+class ImmediateNotification {
+  const ImmediateNotification({
+    required this.id,
+    required this.title,
+    required this.body,
+    required this.payload,
+  });
+
+  final int id;
+  final String title;
+  final String body;
+  final String payload;
+}
+
 /// The device's local-notification facility, behind a seam so the reminder logic is testable
 /// without a plugin and the web build can run with a no-op.
 abstract interface class LocalNotifications {
@@ -44,6 +60,9 @@ abstract interface class LocalNotifications {
   Future<void> schedule(ScheduledReminder reminder);
 
   Future<void> cancel(int id);
+
+  /// Shows [notification] immediately.
+  Future<void> show(ImmediateNotification notification);
 }
 
 /// Used on Flutter web, where the browser cannot schedule notifications while the page is closed.
@@ -65,4 +84,7 @@ class NoopLocalNotifications implements LocalNotifications {
 
   @override
   Future<void> cancel(int id) async {}
+
+  @override
+  Future<void> show(ImmediateNotification notification) async {}
 }

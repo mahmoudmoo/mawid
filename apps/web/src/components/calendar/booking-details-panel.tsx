@@ -62,6 +62,11 @@ export function BookingDetailsPanel({
           </dd>
         </div>
       </dl>
+      {booking.needsReschedule && booking.status === 'CONFIRMED' ? (
+        <p role="status" className="bg-warning-soft text-warning mt-4 rounded-md p-3 text-sm">
+          {t('details.needsReschedule')}
+        </p>
+      ) : null}
       {error ? (
         <p role="alert" className="text-danger mt-4 text-sm">
           {t(`errors.${calendarErrorKey(error)}`)}
