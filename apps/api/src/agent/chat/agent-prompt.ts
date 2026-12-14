@@ -8,7 +8,7 @@ import {
   dataBlock,
   stripDataBlocks,
 } from '../../ai/prompt-format';
-import { calendarDays } from '../tools/time-label';
+import { calendarDays } from '../../common/time/time-label';
 
 import type { LlmTurn } from '../../ai/llm-provider';
 

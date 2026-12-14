@@ -4,9 +4,9 @@ import { z } from 'zod';
 import { hmToMinutes, isLocalDate } from '@mawid/shared';
 
 import { AvailabilityService } from '../../availability/availability.service';
+import { timeLabel } from '../../common/time/time-label';
 import { DoctorsRepository } from '../../doctors/doctors.repository';
 import { ToolError, type AgentTool, type ToolContext, type ToolSuccess } from './agent-tool';
-import { timeLabel } from './time-label';
 import { clinicScoped } from './tool-scope';
 
 /** Free slots returned per call (issue MAW-19): enough to offer a choice in one chat bubble. */

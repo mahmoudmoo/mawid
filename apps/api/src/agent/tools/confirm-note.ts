@@ -1,6 +1,6 @@
 import type { AgentAction, Locale } from '@mawid/shared';
 
-import { timeLabel, type TimeLabel } from './time-label';
+import { timeLabel, type TimeLabel } from '../../common/time/time-label';
 
 /**
  * Returned with every proposal so the model tells the patient the truth: nothing has changed yet.

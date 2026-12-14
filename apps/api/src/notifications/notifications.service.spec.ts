@@ -10,11 +10,23 @@ import type { NotificationsRepository } from './notifications.repository';
 const NOW = new Date('2026-12-14T10:00:00Z');
 const patient = { userId: 'p1', role: 'PATIENT' as const, clinicId: null };
 
+const PAYLOAD = {
+  bookingId: 'b1',
+  bookingCode: 'MW-2052',
+  startsAt: '2026-12-14T16:30:00+02:00',
+  timeZone: 'Africa/Cairo',
+  doctorNameEn: 'Dr. Kareem Hassan',
+  doctorNameAr: 'د. كريم حسن',
+  // Stale text written before MAW-39: one day late, numeric date, Arabic-Indic digits.
+  title: { en: 'old', ar: 'قديم' },
+  body: { en: 'old', ar: 'موعدك مع د. كريم حسن يوم ٢٠٢٦/١٢/١٥، ٤:٣٠ م' },
+};
+
 function row(id: string, createdAt: Date, readAt: Date | null = null) {
   return {
     id,
     type: 'BOOKING_NEEDS_RESCHEDULE' as const,
-    payload: {} as never,
+    payload: PAYLOAD,
     readAt,
     createdAt,
   };
@@ -72,6 +84,17 @@ describe('NotificationsService', () => {
     const { repo, service } = setup();
     await service.list(patient, { cursor: 'not-a-cursor' });
     expect(repo.list).toHaveBeenCalledWith('p1', NOTIFICATIONS_PAGE_SIZE, undefined);
+  });
+
+  it('re-renders stored text at read time: clinic day, Latin digits, weekday (MAW-39)', async () => {
+    const { repo, service } = setup();
+    repo.list.mockResolvedValue([row('n1', NOW)]);
+    const { notifications } = await service.list(patient, {});
+    expect(notifications[0]?.payload.body).toEqual({
+      en: 'Dr. Kareem Hassan is unavailable at your visit on Mon 14 Dec · 4:30 PM. Tap to choose a new time.',
+      ar: 'د. كريم حسن مش متاح في موعدك يوم الاثنين 14 ديسمبر · 4:30 م. اضغط لاختيار وقت جديد.',
+    });
+    expect(notifications[0]?.payload.title.ar).toBe('موعدك محتاج وقت جديد');
   });
 
   it('counts unread for the signed-in patient', async () => {

@@ -93,3 +93,15 @@ export function calendarDays(today: string, count: number, locale: Locale): Cale
     };
   });
 }
+
+/**
+ * The compact form the app's booking cards use: `Mon 14 Dec · 4:30 PM` / `الاثنين 14 ديسمبر · 4:30 م`
+ * (weekday, day, month, time; clinic zone, Latin digits). Notifications use it so they read like
+ * My bookings and the assistant (issue MAW-39).
+ */
+export function shortTimeLabel(iso: string, locale: Locale, timeZone: string): string {
+  const instant = new Date(iso);
+  const part = (options: Intl.DateTimeFormatOptions) => format(instant, locale, timeZone, options);
+  const time = part({ hour: 'numeric', minute: '2-digit', hour12: true });
+  return `${part({ weekday: 'short' })} ${part({ day: 'numeric' })} ${part({ month: 'short' })} · ${time}`;
+}

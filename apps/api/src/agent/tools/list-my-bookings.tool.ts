@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { z } from 'zod';
 
 import { BookingsService } from '../../bookings/bookings.service';
-import { timeLabel } from './time-label';
+import { timeLabel } from '../../common/time/time-label';
 
 import type { AgentTool, ToolContext, ToolSuccess } from './agent-tool';
 

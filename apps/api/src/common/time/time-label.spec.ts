@@ -1,4 +1,4 @@
-import { calendarDays, timeLabel } from './time-label';
+import { calendarDays, shortTimeLabel, timeLabel } from './time-label';
 
 const CAIRO = 'Africa/Cairo';
 
@@ -72,5 +72,20 @@ describe('calendarDays', () => {
       'Thursday, October 29, 2026',
       'Friday, October 30, 2026',
     ]);
+  });
+});
+
+describe('shortTimeLabel (MAW-39)', () => {
+  it('writes a 4:30 PM Monday booking as the app does, in both languages', () => {
+    const iso = '2026-12-14T14:30:00Z';
+    expect(shortTimeLabel(iso, 'en', CAIRO)).toBe('Mon 14 Dec · 4:30 PM');
+    expect(shortTimeLabel(iso, 'ar', CAIRO)).toBe('الاثنين 14 ديسمبر · 4:30 م');
+  });
+
+  it('keeps the clinic day across the Cairo date boundary', () => {
+    // 22:30 UTC on 14 Dec is 00:30 on 15 Dec in Cairo; 21:59 UTC is still 23:59 on the 14th.
+    expect(shortTimeLabel('2026-12-14T22:30:00Z', 'en', CAIRO)).toBe('Tue 15 Dec · 12:30 AM');
+    expect(shortTimeLabel('2026-12-14T21:59:00Z', 'en', CAIRO)).toBe('Mon 14 Dec · 11:59 PM');
+    expect(shortTimeLabel('2026-12-14T21:59:00Z', 'ar', CAIRO)).toBe('الاثنين 14 ديسمبر · 11:59 م');
   });
 });
