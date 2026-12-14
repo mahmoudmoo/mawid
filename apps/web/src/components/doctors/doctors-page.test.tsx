@@ -86,6 +86,10 @@ describe.each([
     expect(
       within(ahmedRow).getByText(locale === 'ar' ? '4:00 م – 8:00 م' : '4:00 PM – 8:00 PM'),
     ).toBeInTheDocument();
+    // The time range is one unbreakable unit so a lone dash never ends a wrapped line.
+    expect(
+      within(ahmedRow).getByText(locale === 'ar' ? '4:00 م – 8:00 م' : '4:00 PM – 8:00 PM'),
+    ).toHaveClass('whitespace-nowrap');
     expect(within(monaRow).getByText(m.hoursPending)).toBeInTheDocument();
     expect(within(ahmedRow).getByText(/ahmed@smilecare\.example/)).toBeInTheDocument();
     // Only a doctor without a login can be linked.

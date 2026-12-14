@@ -101,7 +101,7 @@ export function DoctorsPage() {
       );
     }
     return (
-      <Table label={t('table.label')}>
+      <Table label={t('table.label')} className="[&_td]:px-2.5 [&_th]:px-2.5">
         <thead>
           <tr>
             <TableHeaderCell>{t('table.doctor')}</TableHeaderCell>
@@ -116,10 +116,10 @@ export function DoctorsPage() {
         <tbody>
           {doctors.data.map((doctor) => (
             <tr key={doctor.id}>
-              <TableCell>
+              <TableCell className="min-w-32">
                 <p className="font-medium">{nameOf(doctor)}</p>
                 <p
-                  className="text-muted-foreground text-xs"
+                  className="text-muted-foreground text-xs [overflow-wrap:anywhere]"
                   dir={doctor.linkedUser ? 'ltr' : undefined}
                 >
                   {doctor.linkedUser
@@ -130,8 +130,12 @@ export function DoctorsPage() {
               <TableCell>
                 {locale === 'ar' ? doctor.specialty.nameAr : doctor.specialty.nameEn}
               </TableCell>
-              <TableCell>{t('feeValue', { fee: doctor.feeEgp })}</TableCell>
-              <TableCell>{t('visitValue', { minutes: doctor.visitMinutes })}</TableCell>
+              <TableCell className="whitespace-nowrap">
+                {t('feeValue', { fee: doctor.feeEgp })}
+              </TableCell>
+              <TableCell className="whitespace-nowrap">
+                {t('visitValue', { minutes: doctor.visitMinutes })}
+              </TableCell>
               <TableCell>
                 {doctor.workingHours.length === 0 ? (
                   <span className="text-muted-foreground">{t('hoursPending')}</span>
@@ -141,8 +145,9 @@ export function DoctorsPage() {
                       am: ts('am'),
                       pm: ts('pm'),
                     }).map((line) => (
-                      <li key={line.ranges}>
-                        {line.days} · <bdi>{line.ranges}</bdi>
+                      <li key={line.ranges} className="flex flex-col">
+                        <span>{line.days}</span>
+                        <bdi className="text-muted-foreground whitespace-nowrap">{line.ranges}</bdi>
                       </li>
                     ))}
                   </ul>
@@ -163,7 +168,7 @@ export function DoctorsPage() {
                 </div>
               </TableCell>
               <TableCell>
-                <div className="flex flex-wrap gap-2">
+                <div className="flex flex-col items-stretch gap-1.5 xl:flex-row xl:items-center [&>button]:px-2.5 [&>button]:whitespace-nowrap">
                   <Button
                     variant="secondary"
                     aria-label={t('editLabel', { name: nameOf(doctor) })}
