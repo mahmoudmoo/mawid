@@ -122,6 +122,66 @@
     "toolFailed": "failed: {summary}",
     "auditNote": "Tool calls are logged for every action, so you can audit what the assistant did."
   },
+  "overview": {
+    "loadError": "We could not load the overview.",
+    "stats": {
+      "bookings": "Bookings this week",
+      "changeUp": "+{pct}% vs last week",
+      "changeDown": "{pct}% vs last week",
+      "changeSame": "Same as last week",
+      "changeNone": "No bookings last week",
+      "assistant": "Booked by the assistant",
+      "assistantCount": "{count, plural, one {# booking} other {# bookings}}",
+      "noShow": "No-show rate",
+      "noShowDown": "Down from {pct}",
+      "noShowUp": "Up from {pct}",
+      "noShowSame": "Same as last week",
+      "noShowNone": "No visits to compare yet",
+      "topDoctor": "Most booked",
+      "topDoctorVisits": "{count, plural, one {# visit} other {# visits}}",
+      "none": "No bookings yet"
+    },
+    "today": {
+      "title": "Today's bookings",
+      "tableLabel": "Today's bookings",
+      "time": "Time",
+      "patient": "Patient",
+      "doctor": "Doctor",
+      "via": "Booked via",
+      "status": "Status",
+      "emptyTitle": "No bookings today",
+      "emptyBody": "Bookings made for today will appear here."
+    },
+    "source": {
+      "APP": "App",
+      "AGENT": "Assistant",
+      "PHONE": "Phone"
+    },
+    "status": {
+      "CONFIRMED": "Upcoming",
+      "ATTENDED": "Attended",
+      "COMPLETED": "Completed",
+      "NO_SHOW": "No-show",
+      "CANCELLED": "Cancelled"
+    },
+    "chart": {
+      "title": "Bookings per day",
+      "summary": "Bookings per day this week: {summary}.",
+      "day": "{day} {count}",
+      "emptyTitle": "No bookings this week",
+      "emptyBody": "The chart fills in as bookings come in."
+    },
+    "topics": {
+      "title": "What patients ask the assistant",
+      "listLabel": "Assistant topics",
+      "book": "Book a visit",
+      "prices": "Prices and fees",
+      "reschedule": "Reschedule or cancel",
+      "other": "Clinic hours and other",
+      "emptyTitle": "No conversations this week",
+      "emptyBody": "Topics appear once patients chat with the assistant."
+    }
+  },
   "doctors": {
     "add": "Add doctor",
     "addTitle": "New doctor",
