@@ -266,6 +266,32 @@ describe('BookingsService', () => {
       expect(repo.findOne).toHaveBeenLastCalledWith('b1', { clinicId: 'c1' });
     });
 
+    it('tells the patient when the clinic cancels, but not for their own cancel', async () => {
+      const { repo, service } = setup();
+      await service.cancel(admin, 'b1');
+      expect(repo.cancel).toHaveBeenLastCalledWith(
+        'b1',
+        NOW,
+        expect.objectContaining({
+          userId: 'p1',
+          type: 'BOOKING_CANCELLED_BY_CLINIC',
+          payload: expect.objectContaining({
+            bookingId: 'b1',
+            bookingCode: 'MW-2001',
+          }) as unknown,
+        }),
+      );
+      await service.cancel(patient, 'b1');
+      expect(repo.cancel).toHaveBeenLastCalledWith('b1', NOW);
+    });
+
+    it('does not notify the lightweight patient of a phone booking', async () => {
+      const { repo, service } = setup();
+      repo.findOne.mockResolvedValueOnce(record({ source: 'PHONE' }));
+      await service.cancel(admin, 'b1');
+      expect(repo.cancel).toHaveBeenLastCalledWith('b1', NOW);
+    });
+
     it('404 when the booking is not in scope', async () => {
       const { repo, service } = setup();
       repo.findOne.mockResolvedValue(null);

@@ -23,6 +23,7 @@ import {
   utcOffsetMs,
   zonedTimeToUtc,
 } from '../common/time/zoned-time';
+import { needsRescheduleNotification } from '../notifications/notification-content';
 import {
   type HoursRow,
   ScheduleRepository,
@@ -117,7 +118,7 @@ export class ScheduleService {
 
   /**
    * Blocks a period. Overlapping CONFIRMED bookings are allowed but flagged `needsReschedule`
-   * and listed in the answer; telling those patients is MAW-23.
+   * and listed in the answer; each patient gets an in-app notification in the same transaction.
    *
    * @throws BadRequestException (`VALIDATION_ERROR`) when the block already ended or starts or
    * ends more than 60 days from now.
@@ -132,11 +133,15 @@ export class ScheduleService {
       throw invalid('endsAt', 'timeOffTooFarAhead');
     }
 
-    const { timeOff, affected } = await this.schedule.createTimeOff(target.doctorId, {
-      startsAt,
-      endsAt,
-      reason: input.reason && input.reason.length > 0 ? input.reason : null,
-    });
+    const { timeOff, affected } = await this.schedule.createTimeOff(
+      target.doctorId,
+      {
+        startsAt,
+        endsAt,
+        reason: input.reason && input.reason.length > 0 ? input.reason : null,
+      },
+      (booking) => needsRescheduleNotification(booking, target.timeZone),
+    );
     this.availability.invalidateDoctor(target.doctorId);
     return {
       ...toTimeOff(timeOff, target.timeZone),

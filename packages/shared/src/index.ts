@@ -210,3 +210,22 @@ export {
   type PendingActionStatus,
 } from './agent';
 export { ARABIC_LETTER_SHARE, detectLocale } from './language';
+export {
+  NOTIFICATIONS_PAGE_SIZE,
+  NotificationListSchema,
+  NotificationParamsSchema,
+  NotificationPayloadSchema,
+  NotificationSchema,
+  NotificationsQuerySchema,
+  NotificationTypeSchema,
+  ReadAllResponseSchema,
+  UnreadCountSchema,
+  type Notification,
+  type NotificationList,
+  type NotificationParams,
+  type NotificationPayload,
+  type NotificationsQuery,
+  type NotificationType,
+  type ReadAllResponse,
+  type UnreadCount,
+} from './notifications';

@@ -5,6 +5,7 @@ import type { BookingSource, BookingStatus } from '@mawid/shared';
 import { mapPrismaError } from '../database/prisma-errors';
 import { PrismaService } from '../database/prisma.service';
 import { Prisma } from '../generated/prisma/client';
+import { type NotificationDraft } from '../notifications/notification-content';
 
 /** Everything any booking answer needs, in one select (no N+1 when listing a day). */
 const BOOKING_SELECT = {
@@ -225,15 +226,21 @@ export class BookingsRepository {
     });
   }
 
-  /** Cancels a booking that is still CONFIRMED; `null` when it no longer is (lost a race). */
-  async cancel(id: string, now: Date): Promise<BookingRecord | null> {
-    const { count } = await this.prisma.booking.updateMany({
-      where: { id, status: 'CONFIRMED' },
-      data: { status: 'CANCELLED', cancelledAt: now },
+  /**
+   * Cancels a booking that is still CONFIRMED; `null` when it no longer is (lost a race). A
+   * cancelled visit no longer needs rescheduling, so the flag is cleared. `notification` (the
+   * clinic cancelled) is written in the same transaction, and only if this call did the cancelling.
+   */
+  cancel(id: string, now: Date, notification?: NotificationDraft): Promise<BookingRecord | null> {
+    return this.prisma.$transaction(async (tx) => {
+      const { count } = await tx.booking.updateMany({
+        where: { id, status: 'CONFIRMED' },
+        data: { status: 'CANCELLED', cancelledAt: now, needsReschedule: false },
+      });
+      if (count === 0) return null;
+      if (notification) await tx.notification.create({ data: notification });
+      return tx.booking.findUnique({ where: { id }, select: BOOKING_SELECT });
     });
-    return count === 0
-      ? null
-      : this.prisma.booking.findUnique({ where: { id }, select: BOOKING_SELECT });
   }
 
   /**
@@ -252,7 +259,7 @@ export class BookingsRepository {
         await lockDoctorSlots(tx, data.doctorId);
         const { count } = await tx.booking.updateMany({
           where: { id: oldId, status: 'CONFIRMED' },
-          data: { status: 'CANCELLED', cancelledAt: now },
+          data: { status: 'CANCELLED', cancelledAt: now, needsReschedule: false },
         });
         if (count === 0) return null;
         return tx.booking.create({
