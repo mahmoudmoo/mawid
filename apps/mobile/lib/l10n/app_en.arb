@@ -406,6 +406,10 @@
   "@timeOffWeekNoShows": {
     "description": "Weekly summary: share of no-shows."
   },
+  "timeOffWeekNoData": "No data yet",
+  "@timeOffWeekNoData": {
+    "description": "Screen-reader text for the dash shown when the weekly no-show share has no data."
+  },
   "timeAm": "AM",
   "@timeAm": {
     "description": "Suffix of a morning time on a 12-hour clock."

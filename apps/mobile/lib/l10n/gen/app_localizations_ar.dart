@@ -299,6 +299,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get timeOffWeekNoShows => 'غياب';
 
   @override
+  String get timeOffWeekNoData => 'لسه مفيش بيانات';
+
+  @override
   String get timeAm => 'ص';
 
   @override

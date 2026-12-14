@@ -75,6 +75,8 @@ extension PumpApp on WidgetTester {
     Map<String, Object> preferences = const {},
     List<Override> overrides = const [],
     UserRole? signInAs,
+    String? doctorId,
+    String? fullName,
     FakeAuthRepository? auth,
     GoogleAuthClient? google,
     MemorySecureStore? store,
@@ -84,7 +86,11 @@ extension PumpApp on WidgetTester {
     final keystore = store ?? MemorySecureStore();
     if (signInAs != null) {
       keystore.values[refreshTokenKey] = 'stored-refresh';
-      repository.refreshResult = makeSession(role: signInAs);
+      repository.refreshResult = makeSession(
+        role: signInAs,
+        doctorId: doctorId,
+        fullName: fullName ?? 'Youssef Ali',
+      );
     }
     final container = ProviderContainer(
       overrides: [

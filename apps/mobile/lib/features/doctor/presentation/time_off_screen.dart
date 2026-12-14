@@ -393,13 +393,20 @@ class _WeekSummary extends ConsumerWidget {
     final l10n = context.l10n;
     final textTheme = Theme.of(context).textTheme;
     final stats = ref.watch(weekStatsProvider).valueOrNull;
-    Widget stat(Key key, String value, String label) => Expanded(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(value, key: key, style: textTheme.headlineSmall),
-          Text(label, style: textTheme.bodySmall),
-        ],
+    // A loaded week with no outcomes yet has no no-show share: that dash is a deliberate empty
+    // state, so screen readers get "no data yet" instead of "dash".
+    final noShowsEmpty = stats != null && stats.noShowPct == null;
+    Widget stat(Key key, String value, String label, {bool empty = false}) => Expanded(
+      child: Semantics(
+        label: empty ? '$label: ${l10n.timeOffWeekNoData}' : null,
+        excludeSemantics: empty,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(value, key: key, style: textTheme.headlineSmall),
+            Text(label, style: textTheme.bodySmall),
+          ],
+        ),
       ),
     );
     return Card(
@@ -427,6 +434,7 @@ class _WeekSummary extends ConsumerWidget {
                   const Key('week-no-shows'),
                   _percent(stats?.noShowPct),
                   l10n.timeOffWeekNoShows,
+                  empty: noShowsEmpty,
                 ),
               ],
             ),

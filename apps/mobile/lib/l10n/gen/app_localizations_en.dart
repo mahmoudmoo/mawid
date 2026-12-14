@@ -300,6 +300,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get timeOffWeekNoShows => 'No-shows';
 
   @override
+  String get timeOffWeekNoData => 'No data yet';
+
+  @override
   String get timeAm => 'AM';
 
   @override

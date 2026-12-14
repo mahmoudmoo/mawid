@@ -609,6 +609,12 @@ abstract class AppLocalizations {
   /// **'No-shows'**
   String get timeOffWeekNoShows;
 
+  /// Screen-reader text for the dash shown when the weekly no-show share has no data.
+  ///
+  /// In en, this message translates to:
+  /// **'No data yet'**
+  String get timeOffWeekNoData;
+
   /// Suffix of a morning time on a 12-hour clock.
   ///
   /// In en, this message translates to:

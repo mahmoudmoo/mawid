@@ -26,16 +26,26 @@ import 'package:mawid/features/notifications/domain/notifications_repository.dar
 
 export 'memory_secure_store.dart';
 
-AuthUser makeUser({UserRole role = UserRole.patient, String fullName = 'Youssef Ali'}) =>
-    AuthUser(id: 'u-1', fullName: fullName, email: 'youssef@example.com', role: role);
+AuthUser makeUser({
+  UserRole role = UserRole.patient,
+  String fullName = 'Youssef Ali',
+  String? doctorId,
+}) => AuthUser(
+  id: 'u-1',
+  fullName: fullName,
+  email: 'youssef@example.com',
+  role: role,
+  doctorId: doctorId,
+);
 
 Session makeSession({
   UserRole role = UserRole.patient,
   String access = 'access-1',
   String refresh = 'refresh-1',
   String fullName = 'Youssef Ali',
+  String? doctorId,
 }) => Session(
-  user: makeUser(role: role, fullName: fullName),
+  user: makeUser(role: role, fullName: fullName, doctorId: doctorId),
   accessToken: access,
   refreshToken: refresh,
 );

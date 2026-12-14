@@ -29,6 +29,7 @@ class AuthUser {
     required this.fullName,
     required this.email,
     required this.role,
+    this.doctorId,
   });
 
   /// Throws an [AppFailure] when the payload is not a user we understand, so a malformed
@@ -40,7 +41,14 @@ class AuthUser {
       final email = json['email'];
       final role = UserRole.fromWire(json['role']);
       if (id is String && fullName is String && email is String && role != null) {
-        return AuthUser(id: id, fullName: fullName, email: email, role: role);
+        final doctorId = json['doctorId'];
+        return AuthUser(
+          id: id,
+          fullName: fullName,
+          email: email,
+          role: role,
+          doctorId: doctorId is String && doctorId.isNotEmpty ? doctorId : null,
+        );
       }
     }
     throw const AppFailure(code: AppErrorCode.unknown, message: 'Malformed user payload');
@@ -50,6 +58,9 @@ class AuthUser {
   final String fullName;
   final String email;
   final UserRole role;
+
+  /// The doctor profile this account is linked to (doctors only).
+  final String? doctorId;
 
   /// Up to two initials for the avatar.
   String get initials {

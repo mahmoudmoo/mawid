@@ -10,6 +10,7 @@ import 'package:mawid/core/widgets/failure_view.dart';
 import 'package:mawid/features/auth/presentation/account_menu.dart';
 import 'package:mawid/features/auth/presentation/auth_notifier.dart';
 import 'package:mawid/features/booking/domain/booking.dart';
+import 'package:mawid/features/booking/presentation/booking_providers.dart';
 import 'package:mawid/features/doctor/domain/doctor_booking.dart';
 import 'package:mawid/features/doctor/presentation/time_format.dart';
 import 'package:mawid/features/doctor/presentation/today_providers.dart';
@@ -123,7 +124,7 @@ class _DoctorTodayScreenState extends ConsumerState<DoctorTodayScreen> with Widg
     final stats = statsOf(bookings);
     final next = offset == 0 ? nextPatient(bookings, now) : null;
     return [
-      _Stats(stats: stats),
+      _Stats(stats: stats, offset: offset),
       if (next != null) ...[const SizedBox(height: 12), _NextPatient(booking: next)],
       const SizedBox(height: 12),
       if (bookings.isEmpty)
@@ -145,7 +146,15 @@ class _Header extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final theme = Theme.of(context);
-    final name = ref.watch(authNotifierProvider).valueOrNull?.user.fullName ?? '';
+    final user = ref.watch(authNotifierProvider).valueOrNull?.user;
+    // The doctor profile carries the localized display name; the account name is English-only,
+    // so it is only the fallback while loading or when there is no profile.
+    final doctorId = user?.doctorId;
+    final profile = doctorId == null ? null : ref.watch(doctorProvider(doctorId)).valueOrNull;
+    // Profile names already carry the title ("د. أحمد سمير"); the account name does not.
+    final title =
+        profile?.name(Localizations.localeOf(context).languageCode) ??
+        l10n.todayDoctorName(user?.fullName ?? '');
     final day = DateTime(now.year, now.month, now.day + offset);
     final relative = switch (offset) {
       -1 => l10n.todayYesterday,
@@ -167,7 +176,7 @@ class _Header extends ConsumerWidget {
                 ),
               ),
               Text(
-                l10n.todayDoctorName(name),
+                title,
                 key: const Key('today-doctor'),
                 style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800),
               ),
@@ -213,16 +222,23 @@ class _DaySwitch extends ConsumerWidget {
 }
 
 class _Stats extends StatelessWidget {
-  const _Stats({required this.stats});
+  const _Stats({required this.stats, required this.offset});
 
   final DayStats stats;
+  final int offset;
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    // The first tile counts the selected day's visits, so it must not say "Today" on other days.
+    final totalLabel = switch (offset) {
+      -1 => l10n.todayYesterday,
+      1 => l10n.todayTomorrow,
+      _ => l10n.todayStatToday,
+    };
     return Row(
       children: [
-        _Tile(key: const Key('stat-total'), value: stats.total, label: l10n.todayStatToday),
+        _Tile(key: const Key('stat-total'), value: stats.total, label: totalLabel),
         const SizedBox(width: 10),
         _Tile(key: const Key('stat-seen'), value: stats.seen, label: l10n.todayStatSeen),
         const SizedBox(width: 10),
