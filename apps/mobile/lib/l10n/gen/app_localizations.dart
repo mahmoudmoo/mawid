@@ -1400,6 +1400,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Couldn\'t load your previous chat.'**
   String get assistantResumeFailed;
+
+  /// The notifications screen title.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications'**
+  String get notificationsTitle;
+
+  /// Accessibility label of the bell button with nothing unread.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications'**
+  String get notificationsBell;
+
+  /// Accessibility label of the bell with unread notifications.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications, {count} unread'**
+  String notificationsBellUnread(int count);
+
+  /// Empty notifications list.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re all caught up'**
+  String get notificationsEmptyTitle;
+
+  /// When the clinic changes or cancels one of your visits, you'll see it here.
+  ///
+  /// In en, this message translates to:
+  /// **'When the clinic changes or cancels one of your visits, you\'ll see it here.'**
+  String get notificationsEmptyBody;
+
+  /// Button that marks every notification read.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark all as read'**
+  String get notificationsMarkAll;
+
+  /// Loads the next page of notifications.
+  ///
+  /// In en, this message translates to:
+  /// **'Show more'**
+  String get notificationsLoadMore;
+
+  /// Action on a notification about a cancelled visit.
+  ///
+  /// In en, this message translates to:
+  /// **'View my bookings'**
+  String get notificationsViewBookings;
+
+  /// Marking read failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t update the notification. Try again.'**
+  String get notificationsMarkFailed;
+
+  /// Accessibility label of the unread dot.
+  ///
+  /// In en, this message translates to:
+  /// **'Unread'**
+  String get notificationsUnreadMark;
 }
 
 class _AppLocalizationsDelegate extends LocalizationsDelegate<AppLocalizations> {

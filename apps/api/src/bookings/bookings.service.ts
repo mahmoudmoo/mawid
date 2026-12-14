@@ -36,6 +36,7 @@ import {
   toZonedParts,
   zonedTimeToUtc,
 } from '../common/time/zoned-time';
+import { cancelledByClinicNotification } from '../notifications/notification-content';
 import {
   type BookingDoctor,
   type BookingRecord,
@@ -207,14 +208,24 @@ export class BookingsService {
 
   /**
    * Cancels a CONFIRMED booking. A patient may cancel their own until 2 hours before the start;
-   * a clinic admin may cancel any of the clinic's bookings at any time.
+   * a clinic admin may cancel any of the clinic's bookings at any time, and the patient is then
+   * told in the app (`BOOKING_CANCELLED_BY_CLINIC`; none for phone bookings, whose patient record
+   * cannot sign in). Cancelling clears `needsReschedule`.
    *
    * @throws NotFoundException not the caller's (or the clinic's) booking.
    * @throws ConflictException `BOOKING_NOT_ACTIVE` / `TOO_LATE_TO_CANCEL`.
    */
   async cancel(principal: AuthPrincipal, id: string): Promise<BookingResponse> {
     const record = await this.findCancellable(principal, id);
-    const cancelled = await this.repo.cancel(record.id, this.clock.now());
+    const byClinic = principal.role === 'CLINIC_ADMIN' && record.source !== 'PHONE';
+    const now = this.clock.now();
+    const cancelled = byClinic
+      ? await this.repo.cancel(
+          record.id,
+          now,
+          cancelledByClinicNotification(record, record.clinic.timeZone),
+        )
+      : await this.repo.cancel(record.id, now);
     if (!cancelled) throw notActive();
     this.cache.invalidateDoctor(record.doctorId);
     return { booking: toBooking(cancelled) };

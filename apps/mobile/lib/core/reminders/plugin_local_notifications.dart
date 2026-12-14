@@ -5,6 +5,7 @@ import 'package:timezone/data/latest.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
 
 const _channelId = 'booking_reminders';
+const _updatesChannelId = 'clinic_updates';
 
 /// [LocalNotifications] over `flutter_local_notifications` (Android). Not covered by unit tests:
 /// it only forwards to the plugin, which needs a device; the logic is in `ReminderScheduler`.
@@ -72,5 +73,25 @@ class PluginLocalNotifications implements LocalNotifications {
   Future<void> cancel(int id) async {
     await _init();
     await _plugin.cancel(id);
+  }
+
+  @override
+  Future<void> show(ImmediateNotification notification) async {
+    await _init();
+    await _plugin.show(
+      notification.id,
+      notification.title,
+      notification.body,
+      const NotificationDetails(
+        android: AndroidNotificationDetails(
+          _updatesChannelId,
+          'Clinic updates',
+          channelDescription: 'When the clinic changes or cancels one of your visits',
+          importance: Importance.high,
+          priority: Priority.high,
+        ),
+      ),
+      payload: notification.payload,
+    );
   }
 }

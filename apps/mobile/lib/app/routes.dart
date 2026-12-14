@@ -10,6 +10,9 @@ abstract final class AppRoutes {
   static const patientAssistant = '/patient/assistant';
   static const patientBookings = '/patient/bookings';
 
+  /// The patient's in-app notifications; lives in the Home tab (the bell is on Home).
+  static const patientNotifications = '$patientHome/notifications';
+
   /// A doctor's profile and slot picker; lives inside the Home tab so the tab bar stays.
   static String patientDoctor(String id) => '$patientHome/doctor/${Uri.encodeComponent(id)}';
 

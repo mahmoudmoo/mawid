@@ -55,7 +55,8 @@ function setup() {
     calls.push('create');
     return Promise.resolve({ id: 'b2' });
   });
-  const tx = { booking, $executeRaw };
+  const notification = { create: jest.fn().mockResolvedValue({}) };
+  const tx = { booking, notification, $executeRaw };
   const prisma = {
     booking,
     doctor,
@@ -68,6 +69,7 @@ function setup() {
   };
   return {
     booking,
+    notification,
     doctor,
     clinic,
     user,
@@ -205,10 +207,32 @@ describe('BookingsRepository', () => {
     await expect(repo.cancel('b1', NOW)).resolves.toEqual({ id: 'b1' });
     expect(booking.updateMany).toHaveBeenCalledWith({
       where: { id: 'b1', status: 'CONFIRMED' },
-      data: { status: 'CANCELLED', cancelledAt: NOW },
+      data: { status: 'CANCELLED', cancelledAt: NOW, needsReschedule: false },
     });
     booking.updateMany.mockResolvedValueOnce({ count: 0 });
     await expect(repo.cancel('b1', NOW)).resolves.toBeNull();
+  });
+
+  it('writes the clinic-cancel notification with the cancel, only if it did the cancelling', async () => {
+    const { booking, notification, repo } = setup();
+    const draft = {
+      userId: 'p1',
+      type: 'BOOKING_CANCELLED_BY_CLINIC' as const,
+      payload: {} as never,
+    };
+    await repo.cancel('b1', NOW, draft);
+    expect(notification.create).toHaveBeenCalledWith({ data: draft });
+
+    notification.create.mockClear();
+    booking.updateMany.mockResolvedValueOnce({ count: 0 });
+    await expect(repo.cancel('b1', NOW, draft)).resolves.toBeNull();
+    expect(notification.create).not.toHaveBeenCalled();
+  });
+
+  it('does not write a notification for a patient cancel', async () => {
+    const { notification, repo } = setup();
+    await repo.cancel('b1', NOW);
+    expect(notification.create).not.toHaveBeenCalled();
   });
 
   describe('reschedule', () => {
@@ -218,7 +242,7 @@ describe('BookingsRepository', () => {
       expect(prisma.$transaction).toHaveBeenCalledTimes(1);
       expect(booking.updateMany).toHaveBeenCalledWith({
         where: { id: 'b1', status: 'CONFIRMED' },
-        data: { status: 'CANCELLED', cancelledAt: NOW },
+        data: { status: 'CANCELLED', cancelledAt: NOW, needsReschedule: false },
       });
       expect(booking.create).toHaveBeenCalledWith(
         expect.objectContaining({

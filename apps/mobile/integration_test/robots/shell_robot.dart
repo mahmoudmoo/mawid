@@ -26,6 +26,15 @@ class ShellRobot {
     }
   }
 
+  /// Back to the Home tab, with its doctor list loaded.
+  Future<void> goHome() async {
+    await tester.tap(find.text(_l10n.tabHome));
+    await tester.pumpAndSettle();
+    await pumpUntilFound(tester, find.text(_l10n.homeTitle));
+    await pumpUntilGone(tester, find.byKey(const Key('doctors-loading')));
+    await tester.pumpAndSettle();
+  }
+
   /// Doctor experience: Today · Time off.
   Future<void> expectDoctorToday() async {
     await pumpUntilFound(tester, find.byKey(const Key('today-header')));

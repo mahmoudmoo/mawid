@@ -12,6 +12,7 @@ import 'package:mawid/features/auth/presentation/use_web_screen.dart';
 import 'package:mawid/features/booking/domain/booking.dart';
 import 'package:mawid/features/doctor/presentation/doctor_screens.dart';
 import 'package:mawid/features/health/presentation/health_screen.dart';
+import 'package:mawid/features/notifications/presentation/notifications_screen.dart';
 import 'package:mawid/features/patient/presentation/booked_screen.dart';
 import 'package:mawid/features/patient/presentation/confirm_screen.dart';
 import 'package:mawid/features/patient/presentation/doctor_profile_screen.dart';
@@ -64,6 +65,10 @@ final routerProvider = Provider<GoRouter>((ref) {
                         ),
                   ),
                 ],
+              ),
+              GoRoute(
+                path: 'notifications',
+                builder: (context, state) => const NotificationsScreen(),
               ),
               GoRoute(
                 path: 'booked/:bookingId',

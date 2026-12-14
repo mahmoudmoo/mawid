@@ -105,8 +105,10 @@ describe('ScheduleService', () => {
           {
             id: 'b1',
             code: 'MW-1',
+            patientId: 'p1',
             startsAt: new Date('2026-12-12T14:30:00Z'),
             endsAt: new Date('2026-12-12T15:00:00Z'),
+            doctor: { nameEn: 'Dr. Sara', nameAr: 'د. سارة' },
           },
         ],
       });
@@ -115,11 +117,23 @@ describe('ScheduleService', () => {
         endsAt: '2026-12-12T18:00:00+02:00',
         reason: '',
       });
-      expect(repo.createTimeOff).toHaveBeenCalledWith('d1', {
-        startsAt: record.startsAt,
-        endsAt: record.endsAt,
-        reason: null,
-      });
+      expect(repo.createTimeOff).toHaveBeenCalledWith(
+        'd1',
+        { startsAt: record.startsAt, endsAt: record.endsAt, reason: null },
+        expect.any(Function),
+      );
+      // The callback it hands the repository builds the patient's bilingual notification.
+      const call = repo.createTimeOff.mock.calls[0] as unknown[];
+      const notify = call[2] as (b: unknown) => unknown;
+      expect(
+        notify({
+          id: 'b1',
+          code: 'MW-1',
+          patientId: 'p1',
+          startsAt: new Date('2026-12-12T14:30:00Z'),
+          doctor: { nameEn: 'Dr. Sara', nameAr: 'د. سارة' },
+        }),
+      ).toMatchObject({ userId: 'p1', type: 'BOOKING_NEEDS_RESCHEDULE' });
       expect(cache.invalidateDoctor).toHaveBeenCalledWith('d1');
       expect(result.affectedBookings).toEqual([
         {

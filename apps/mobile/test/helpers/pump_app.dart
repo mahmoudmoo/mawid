@@ -18,6 +18,8 @@ import 'package:mawid/features/booking/data/dio_bookings_repository.dart';
 import 'package:mawid/features/doctor/data/dio_doctor_bookings_repository.dart';
 import 'package:mawid/features/doctor/data/dio_time_off_repository.dart';
 import 'package:mawid/features/doctors/data/dio_doctors_repository.dart';
+import 'package:mawid/features/notifications/data/dio_notifications_repository.dart';
+import 'package:mawid/features/notifications/presentation/notification_providers.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'fake_agent_repository.dart';
@@ -45,6 +47,9 @@ Future<List<Override>> baseOverrides({
     availabilityRepositoryProvider.overrideWithValue(FakeAvailabilityRepository()),
     bookingsRepositoryProvider.overrideWithValue(FakeBookingsRepository()),
     agentRepositoryProvider.overrideWithValue(FakeAgentRepository()),
+    notificationsRepositoryProvider.overrideWithValue(FakeNotificationsRepository()),
+    // A periodic timer would outlive the widget test; the poll is tested on its own.
+    notificationPollingEnabledProvider.overrideWithValue(false),
     // Never the real plugin: reminders are exercised through a recording fake.
     localNotificationsProvider.overrideWithValue(FakeLocalNotifications(isSupported: false)),
     clockProvider.overrideWithValue(() => testNow),

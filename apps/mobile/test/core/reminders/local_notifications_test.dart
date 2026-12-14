@@ -12,6 +12,9 @@ void main() {
       ScheduledReminder(id: 1, when: DateTime.utc(2030), title: 't', body: 'b', payload: 'p'),
     );
     await notifications.cancel(1);
+    await notifications.show(
+      const ImmediateNotification(id: 2, title: 't', body: 'b', payload: 'p'),
+    );
     expect(await notifications.pending(), isEmpty);
   });
 }

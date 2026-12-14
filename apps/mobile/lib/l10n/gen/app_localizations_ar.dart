@@ -744,4 +744,37 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get assistantResumeFailed => 'مقدرناش نحمّل المحادثة اللي فاتت.';
+
+  @override
+  String get notificationsTitle => 'الإشعارات';
+
+  @override
+  String get notificationsBell => 'الإشعارات';
+
+  @override
+  String notificationsBellUnread(int count) {
+    return 'الإشعارات، $count غير مقروء';
+  }
+
+  @override
+  String get notificationsEmptyTitle => 'مفيش جديد';
+
+  @override
+  String get notificationsEmptyBody =>
+      'لما العيادة تغيّر أو تلغي أي موعد من مواعيدك هتلاقي الخبر هنا.';
+
+  @override
+  String get notificationsMarkAll => 'علّم الكل كمقروء';
+
+  @override
+  String get notificationsLoadMore => 'عرض المزيد';
+
+  @override
+  String get notificationsViewBookings => 'شوف حجوزاتي';
+
+  @override
+  String get notificationsMarkFailed => 'معرفناش نحدّث الإشعار. جرّب تاني.';
+
+  @override
+  String get notificationsUnreadMark => 'غير مقروء';
 }

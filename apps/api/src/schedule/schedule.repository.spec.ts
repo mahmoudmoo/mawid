@@ -21,7 +21,8 @@ function setup() {
     findMany: jest.fn().mockResolvedValue([]),
     updateMany: jest.fn().mockResolvedValue({ count: 0 }),
   };
-  const tx = { timeOff, booking };
+  const notification = { createMany: jest.fn().mockResolvedValue({ count: 0 }) };
+  const tx = { timeOff, booking, notification };
   const prisma = {
     doctor,
     workingHours,
@@ -36,6 +37,7 @@ function setup() {
     workingHours,
     timeOff,
     booking,
+    notification,
     prisma,
     repo: new ScheduleRepository(prisma as unknown as PrismaService),
   };
@@ -46,7 +48,15 @@ const range = {
   endsAt: new Date('2026-12-12T16:00:00Z'),
 };
 
+const notify = jest.fn((booking: { patientId: string }) => ({
+  userId: booking.patientId,
+  type: 'BOOKING_NEEDS_RESCHEDULE' as const,
+  payload: {} as never,
+}));
+
 describe('ScheduleRepository (unit)', () => {
+  beforeEach(() => notify.mockClear());
+
   it('finds a doctor only inside the given clinic', async () => {
     const { doctor, repo } = setup();
     await expect(repo.findTargetInClinic('d1', 'c1')).resolves.toEqual({
@@ -101,9 +111,12 @@ describe('ScheduleRepository (unit)', () => {
   });
 
   it('creates a block and flags overlapping confirmed bookings', async () => {
-    const { booking, repo } = setup();
-    booking.findMany.mockResolvedValue([{ id: 'b1' }, { id: 'b2' }]);
-    const result = await repo.createTimeOff('d1', { ...range, reason: null });
+    const { booking, notification, repo } = setup();
+    booking.findMany.mockResolvedValue([
+      { id: 'b1', patientId: 'p1', source: 'APP' },
+      { id: 'b2', patientId: 'p2', source: 'PHONE' },
+    ]);
+    const result = await repo.createTimeOff('d1', { ...range, reason: null }, notify);
     expect(booking.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: {
@@ -119,12 +132,18 @@ describe('ScheduleRepository (unit)', () => {
       data: { needsReschedule: true },
     });
     expect(result.affected).toHaveLength(2);
+    // Same transaction; the phone booking's patient cannot sign in, so only the app one is told.
+    expect(notify).toHaveBeenCalledTimes(1);
+    expect(notification.createMany).toHaveBeenCalledWith({
+      data: [expect.objectContaining({ userId: 'p1', type: 'BOOKING_NEEDS_RESCHEDULE' })],
+    });
   });
 
   it('does not touch bookings when nothing overlaps', async () => {
-    const { booking, repo } = setup();
-    await repo.createTimeOff('d1', { ...range, reason: 'x' });
+    const { booking, notification, repo } = setup();
+    await repo.createTimeOff('d1', { ...range, reason: 'x' }, notify);
     expect(booking.updateMany).not.toHaveBeenCalled();
+    expect(notification.createMany).not.toHaveBeenCalled();
   });
 
   it('deletes only the doctor own block', async () => {
