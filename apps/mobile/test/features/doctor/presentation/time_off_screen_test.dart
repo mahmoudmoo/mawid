@@ -138,6 +138,27 @@ void main() {
         expect(find.text(l10n.timeOffBlock), findsOneWidget);
       });
 
+      testWidgets('a week without outcomes shows a labelled empty no-show state', (tester) async {
+        _tallScreen(tester);
+        final semantics = tester.ensureSemantics();
+        final stats = FakeWeekStatsRepository(
+          stats: const WeekStats(week: '2026-W50', bookings: 3, viaAssistant: 1, noShowPct: null),
+        );
+        await tester.pumpLocalized(
+          const DoctorTimeOffScreen(),
+          locale: locale,
+          overrides: [weekStatsRepositoryProvider.overrideWithValue(stats)],
+        );
+        await tester.pumpAndSettle();
+
+        expect(tester.widget<Text>(find.byKey(const Key('week-no-shows'))).data, '—');
+        // The card merges its children into one node, so the dash reads as "no data yet".
+        final label = tester.getSemantics(find.byKey(const Key('time-off-week-summary'))).label;
+        expect(label, contains('${l10n.timeOffWeekNoShows}: ${l10n.timeOffWeekNoData}'));
+        expect(label, isNot(contains('—')));
+        semantics.dispose();
+      });
+
       testWidgets('closed days are listed but cannot be picked', (tester) async {
         await pump(tester);
         await tester.tap(find.byKey(const Key('time-off-day')));

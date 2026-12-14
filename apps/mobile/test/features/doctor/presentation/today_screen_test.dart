@@ -52,13 +52,19 @@ void main() {
         addTearDown(tester.view.reset);
       }
 
-      Future<void> pump(WidgetTester tester, {List<DoctorBooking>? visits}) async {
+      Future<void> pump(
+        WidgetTester tester, {
+        List<DoctorBooking>? visits,
+        String? doctorId,
+      }) async {
         tallPhone(tester);
         repository = FakeDoctorBookingsRepository(today: visits ?? _day());
         now = testNow;
         await tester.pumpMawidApp(
           deviceLocale: locale,
           signInAs: UserRole.doctor,
+          doctorId: doctorId,
+          fullName: 'Ahmed Samir',
           overrides: [
             doctorBookingsRepositoryProvider.overrideWithValue(repository),
             clockProvider.overrideWithValue(() => now),
@@ -282,6 +288,49 @@ void main() {
         );
         // The visit is in the future: it cannot be marked yet.
         expect(enabled(tester, 'attended-tm'), isFalse);
+      });
+
+      testWidgets('the header shows the doctor profile name in the app language', (tester) async {
+        await pump(tester, doctorId: 'd2');
+
+        final shown = tester.widget<Text>(find.byKey(const Key('today-doctor'))).data;
+        expect(shown, isAr ? 'د. منى عادل' : 'Dr. Mona Adel');
+        expect(shown, isNot(contains('Ahmed Samir')));
+      });
+
+      testWidgets('the header falls back to the account name without a doctor profile', (
+        tester,
+      ) async {
+        await pump(tester);
+
+        expect(
+          tester.widget<Text>(find.byKey(const Key('today-doctor'))).data,
+          l10n.todayDoctorName('Ahmed Samir'),
+        );
+      });
+
+      testWidgets('the first stat is labelled for the selected day', (tester) async {
+        await pump(tester);
+        String label() =>
+            (tester.widget(
+                      find
+                          .descendant(
+                            of: find.byKey(const Key('stat-total')),
+                            matching: find.byType(Text),
+                          )
+                          .last,
+                    )
+                    as Text)
+                .data!;
+        expect(label(), l10n.todayStatToday);
+
+        await tester.tap(find.byKey(const Key('day-1')));
+        await tester.pumpAndSettle();
+        expect(label(), l10n.todayTomorrow);
+
+        await tester.tap(find.byKey(const Key('day-${-1}')));
+        await tester.pumpAndSettle();
+        expect(label(), l10n.todayYesterday);
       });
 
       testWidgets('an empty day says so', (tester) async {
