@@ -1,0 +1,24 @@
+# Link checker for the Markdown docs (.github/workflows/docs.yml).
+# Retries and a generous timeout keep it from flapping on slow hosts.
+max_retries = 3
+retry_wait_time = 5
+timeout = 30
+max_concurrency = 8
+user_agent = "Mozilla/5.0 (compatible; mawid-link-check)"
+# 200s plus "slow down" and sites that refuse bots; real 404s still fail.
+accept = ["200..=299", "429"]
+exclude_path = ["node_modules", ".turbo", "apps/web/.next"]
+exclude = [
+  '^https?://localhost',
+  '^https?://127\.0\.0\.1',
+  # Private-by-design or login-walled targets.
+  '^https://github\.com/mahmoudmoo/mawid/security/advisories/new$',
+  '^https://claude\.ai/',
+  '^https://github\.com/mahmoudmoo/mawid/releases/download/',
+  '^https://www\.linkedin\.com/',
+  '^https://img\.shields\.io/',
+  # The API has no root route; only /health and the documented paths exist.
+  '^https://mawid-api-omega\.vercel\.app/$',
+  # The badge/workflow pages exist only once the workflow has run on main.
+  '^https://github\.com/mahmoudmoo/mawid/actions/',
+]

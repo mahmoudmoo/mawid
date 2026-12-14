@@ -1,26 +1,53 @@
 # Mawid — Architecture
 
-> Skeleton: sections are filled in by the issues that build each part. Rules live in
-> [ENGINEERING.md](ENGINEERING.md); decisions in [adr/](adr/README.md).
+How Mawid is put together: the pieces and how they talk, the booking and agent flows, the data model
+and what the database guarantees. Rules live in [ENGINEERING.md](ENGINEERING.md); each decision and what
+was given up is in [adr/](adr/README.md); threats and controls in [SECURITY.md](SECURITY.md).
 
 ## System overview
 
 ```mermaid
 flowchart LR
     Patient([Patient / Doctor]) --> App[Flutter app<br/>Android + web]
-    Admin([Clinic admin]) --> Web[Dashboard<br/>Next.js]
+    Admin([Clinic admin]) --> Web[Dashboard + landing<br/>Next.js]
     App -->|"Bearer access token"| API
     Web -->|"/api/* rewrite, cookies"| API
     subgraph API [NestJS API]
-        Auth[auth + me]
-        Health[health]
+        Auth[auth, roles, Google, demo]
+        Doctors[doctors, schedule, calendar, stats]
+        Avail[availability]
+        Book[bookings]
+        Agent[agent: chat, tools, pending actions, audit]
+        Notif[notifications]
     end
+    Agent --> Avail
+    Agent --> Book
+    Book --> Avail
+    Book --> Notif
     API --> PG[(PostgreSQL 16<br/>btree_gist)]
+    Agent -->|"function calling<br/>(LlmProvider)"| Gemini[[Gemini]]
 ```
 
-Planned: bookings with an exclusion
-constraint, the AI agent (Gemini function calling behind an `LlmProvider`, pending actions confirmed by
-the patient), the dashboard's calendar and conversation audit.
+- **Two clients, one API.** The dashboard is same-origin with the API through a `/api/*` rewrite, so session
+  cookies are first-party; the Flutter app sends bearer tokens ([ADR 0003](adr/0003-cookie-sessions-for-web-bearer-for-mobile.md)).
+- **Availability is computed**, never stored ([ADR 0005](adr/0005-availability-computed-not-stored.md)), and
+  bookings can never overlap because Postgres refuses them ([ADR 0006](adr/0006-double-booking-exclusion-constraint.md)).
+- **The model is behind an interface** (`LlmProvider`): Gemini in production, a scripted fake in every test.
+- **Serverless by design:** no in-process state matters for correctness; rate limits and idempotency live in Postgres.
+
+### Key decisions
+
+| Decision                                            | Record                                                        |
+| --------------------------------------------------- | ------------------------------------------------------------- |
+| Monorepo, stack, shared Zod schemas                 | [0001](adr/0001-monorepo-and-stack.md)                        |
+| One esbuild-bundled function for the API on Vercel  | [0002](adr/0002-bundle-api-function-for-vercel.md)            |
+| Cookies for the web, bearer for mobile              | [0003](adr/0003-cookie-sessions-for-web-bearer-for-mobile.md) |
+| Google sign-in and account linking                  | [0004](adr/0004-google-sign-in-and-account-linking.md)        |
+| Availability computed, not stored                   | [0005](adr/0005-availability-computed-not-stored.md)          |
+| Exclusion constraint + idempotency + re-check       | [0006](adr/0006-double-booking-exclusion-constraint.md)       |
+| The agent proposes, the patient confirms            | [0007](adr/0007-agent-pending-actions-human-confirmation.md)  |
+| One-tap demo logins that cannot reach real accounts | [0008](adr/0008-demo-mode.md)                                 |
+| CSP with `'unsafe-inline'` scripts until nonces     | [0009](adr/0009-dashboard-csp-without-nonces.md)              |
 
 ## Repository layout
 
@@ -47,7 +74,7 @@ the patient), the dashboard's calendar and conversation audit.
 
 ## Authentication
 
-Email + password accounts (Google sign-in follows in a later issue). One API serves two kinds of
+Email + password accounts and Google sign-in. One API serves two kinds of
 client, so a session can travel in two ways; the `X-Client` header picks one
 ([ADR 0003](adr/0003-cookie-sessions-for-web-bearer-for-mobile.md)).
 
@@ -441,4 +468,20 @@ password from `SEED_DEMO_PASSWORD`. The seed is idempotent.
 
 ## Deployment
 
-Arrives with the CI/CD issues (Vercel for API, web and Flutter web; Neon for Postgres).
+```mermaid
+flowchart LR
+    PR[Pull request] --> CI[CI: lint, typecheck, unit, integration,<br/>e2e, mobile, build, security, CodeQL]
+    CI -->|green on main| Deploy[deploy.yml]
+    Deploy --> Mig[prisma migrate deploy]
+    Mig --> Neon[(Neon Postgres, Frankfurt)]
+    Deploy --> VA[Vercel: mawid-api]
+    Deploy --> VW[Vercel: mawid-web]
+    Deploy --> VM[Vercel: mawid-mobile<br/>prebuilt Flutter web]
+    Deploy --> Apk[GitHub release: mawid.apk]
+    Reset[reset-demo.yml<br/>nightly] --> Neon
+```
+
+Merging to `main` is the only way to production: CI must be green, then `deploy.yml` migrates the database,
+releases the three Vercel projects, smoke-tests them and publishes the APK. Nothing is deployed from a
+laptop. Environments, secrets, rollback and rotation are in [deploy.md](deploy.md); the pipeline and branch
+protection are in [ci.md](ci.md).
