@@ -99,7 +99,9 @@ void main() {
         await tester.pump();
         expect(find.byKey(const Key('assistant-thinking')), findsNothing);
         expect(find.text('Here are the free times.'), findsOneWidget);
-        expect(find.text('tool → search_doctors(specialty: "dentistry")'), findsOneWidget);
+        // The trace stays collapsed behind a progress word while the answer streams.
+        expect(find.text('tool → search_doctors(specialty: "dentistry")'), findsNothing);
+        expect(find.textContaining(l10n.assistantToolsWorking), findsOneWidget);
 
         for (final event in slotsAnswer().skip(4)) {
           agent.stream!.add(event);
@@ -118,9 +120,11 @@ void main() {
         await tester.tap(find.byKey(const Key('assistant-send')));
         await tester.pumpAndSettle();
 
+        await tester.tap(find.byKey(const Key('tool-trace-toggle')));
+        await tester.pumpAndSettle();
         final trace = find.byType(ToolTrace);
         expect(trace, findsOneWidget);
-        final text = find.descendant(of: trace, matching: find.byType(Text));
+        final text = find.descendant(of: trace, matching: find.textContaining('tool →'));
         expect(Directionality.of(tester.element(text)), TextDirection.ltr);
         expect(tester.widget<Text>(text).style?.fontFamily, 'RobotoMono');
         // The bubble around it still follows the app's direction.
