@@ -124,6 +124,8 @@ async function main() {
           AI_PROVIDER: 'fake',
           // Journeys sign in many times from one IP; the default (5/min) would rate-limit them.
           AUTH_RATE_LIMIT: '1000',
+          // The one-tap demo sign-in journeys (MAW-25) run against this API.
+          DEMO_MODE: 'true',
         },
       }),
     );

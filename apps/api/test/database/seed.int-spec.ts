@@ -81,6 +81,19 @@ describe('seedDemo (integration)', () => {
     }
   });
 
+  it('flags exactly the three demo logins as demo accounts', async () => {
+    await run();
+
+    const demo = await db.prisma.user.findMany({
+      where: { isDemo: true },
+      select: { email: true },
+    });
+
+    expect(demo.map((user) => user.email).sort()).toEqual(
+      [DEMO_ADMIN.email, DEMO_DOCTOR_USER.email, DEMO_PATIENTS[0].email].sort(),
+    );
+  });
+
   it('spreads bookings over the open days of the current clinic week', async () => {
     await run();
     const bookings = await db.prisma.booking.findMany();

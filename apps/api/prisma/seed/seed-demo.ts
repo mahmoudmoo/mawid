@@ -105,7 +105,7 @@ export function demoBookings(context: DemoBookingContext): Prisma.BookingCreateM
 
 /**
  * Seeds the Smile Care demo: specialties, the clinic, its five doctors with working hours and
- * one time-off block, the demo admin / doctor / patient logins plus a few patients, and a
+ * one time-off block, the demo admin / doctor / patient logins (flagged `isDemo`, MAW-25) plus a few patients, and a
  * realistic week of bookings.
  *
  * Idempotent: specialties are upserted; if the demo admin already exists nothing else is
@@ -136,17 +136,34 @@ export async function seedDemo(options: SeedDemoOptions): Promise<SeedDemoResult
   await prisma.$transaction(async (tx) => {
     const clinic = await tx.clinic.create({ data: DEMO_CLINIC });
     await tx.user.create({
-      data: { ...DEMO_ADMIN, passwordHash, role: 'CLINIC_ADMIN', clinicId: clinic.id },
+      data: {
+        ...DEMO_ADMIN,
+        passwordHash,
+        role: 'CLINIC_ADMIN',
+        clinicId: clinic.id,
+        isDemo: true,
+      },
     });
     const doctorUser = await tx.user.create({
-      data: { ...DEMO_DOCTOR_USER, passwordHash, role: 'DOCTOR', clinicId: clinic.id },
+      data: {
+        ...DEMO_DOCTOR_USER,
+        passwordHash,
+        role: 'DOCTOR',
+        clinicId: clinic.id,
+        isDemo: true,
+      },
     });
 
     const patientIds: string[] = [];
     for (const [index, patient] of DEMO_PATIENTS.entries()) {
       // Only the first patient is a demo login; the rest have no password.
       const created = await tx.user.create({
-        data: { ...patient, passwordHash: index === 0 ? passwordHash : null, role: 'PATIENT' },
+        data: {
+          ...patient,
+          passwordHash: index === 0 ? passwordHash : null,
+          role: 'PATIENT',
+          isDemo: index === 0,
+        },
       });
       patientIds.push(created.id);
     }

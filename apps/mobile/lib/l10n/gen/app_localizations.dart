@@ -231,6 +231,36 @@ abstract class AppLocalizations {
   /// **'or'**
   String get authOr;
 
+  /// Heading of the one-tap demo sign-in buttons (demo mode only).
+  ///
+  /// In en, this message translates to:
+  /// **'Try the demo as'**
+  String get demoTitle;
+
+  /// Demo sign-in button: the sample patient.
+  ///
+  /// In en, this message translates to:
+  /// **'Patient'**
+  String get demoPatient;
+
+  /// Demo sign-in button: the sample doctor.
+  ///
+  /// In en, this message translates to:
+  /// **'Doctor'**
+  String get demoDoctor;
+
+  /// Caption under the demo buttons.
+  ///
+  /// In en, this message translates to:
+  /// **'No sign-up needed. Sample data, reset every night.'**
+  String get demoNote;
+
+  /// Shown in the chat when a demo account used its 30 daily assistant messages.
+  ///
+  /// In en, this message translates to:
+  /// **'The demo assistant limit for today is reached. Please try again tomorrow.'**
+  String get assistantDemoLimit;
+
   /// Sign-up name field label.
   ///
   /// In en, this message translates to:

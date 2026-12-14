@@ -84,6 +84,22 @@ class AppLocalizationsEn extends AppLocalizations {
   String get authOr => 'or';
 
   @override
+  String get demoTitle => 'Try the demo as';
+
+  @override
+  String get demoPatient => 'Patient';
+
+  @override
+  String get demoDoctor => 'Doctor';
+
+  @override
+  String get demoNote => 'No sign-up needed. Sample data, reset every night.';
+
+  @override
+  String get assistantDemoLimit =>
+      'The demo assistant limit for today is reached. Please try again tomorrow.';
+
+  @override
   String get fieldFullName => 'Full name';
 
   @override

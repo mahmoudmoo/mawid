@@ -107,6 +107,26 @@
   "@authOr": {
     "description": "Divider between Google and email sign-in."
   },
+  "demoTitle": "Try the demo as",
+  "@demoTitle": {
+    "description": "Heading of the one-tap demo sign-in buttons (demo mode only)."
+  },
+  "demoPatient": "Patient",
+  "@demoPatient": {
+    "description": "Demo sign-in button: the sample patient."
+  },
+  "demoDoctor": "Doctor",
+  "@demoDoctor": {
+    "description": "Demo sign-in button: the sample doctor."
+  },
+  "demoNote": "No sign-up needed. Sample data, reset every night.",
+  "@demoNote": {
+    "description": "Caption under the demo buttons."
+  },
+  "assistantDemoLimit": "The demo assistant limit for today is reached. Please try again tomorrow.",
+  "@assistantDemoLimit": {
+    "description": "Shown in the chat when a demo account used its 30 daily assistant messages."
+  },
   "fieldFullName": "Full name",
   "@fieldFullName": {
     "description": "Sign-up name field label."

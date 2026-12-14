@@ -154,3 +154,17 @@ export const REFRESH_TOKEN_COOKIE = 'refresh_token';
  * valid. It grants nothing: every API call still needs a valid access token.
  */
 export const SESSION_HINT_COOKIE = 'has_session';
+
+/**
+ * `POST /auth/demo` body: which seeded demo account to sign in to. The role picks the account;
+ * no email or id is ever accepted, so the endpoint can only reach the three demo logins.
+ */
+export const DemoSignInSchema = z.object({ role: RoleSchema });
+export type DemoSignInInput = z.infer<typeof DemoSignInSchema>;
+
+/** `GET /auth/demo`: demo mode is on (the route is a 404 when it is off). */
+export const DemoStatusSchema = z.object({ enabled: z.literal(true), roles: z.array(RoleSchema) });
+export type DemoStatus = z.infer<typeof DemoStatusSchema>;
+
+/** Assistant messages one demo user may send per rolling 24 hours. */
+export const DEMO_AGENT_MESSAGES_PER_DAY = 30;

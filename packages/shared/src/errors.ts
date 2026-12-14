@@ -43,6 +43,10 @@ export const ErrorCode = {
   /** 409: the agent's proposal was already confirmed, dismissed or failed. */
   ACTION_ALREADY_RESOLVED: 'ACTION_ALREADY_RESOLVED',
   RATE_LIMITED: 'RATE_LIMITED',
+  /** 403: demo accounts cannot change their profile (name, phone); locale is allowed. */
+  DEMO_RESTRICTED: 'DEMO_RESTRICTED',
+  /** 429: a demo user used today's 30 assistant messages (protects the shared model quota). */
+  DEMO_QUOTA_EXCEEDED: 'DEMO_QUOTA_EXCEEDED',
   /**
    * 503: the AI assistant is not available on this deployment (no model key configured) or the
    * model provider failed. Booking through the app keeps working.

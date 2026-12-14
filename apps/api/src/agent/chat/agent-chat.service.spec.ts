@@ -59,6 +59,8 @@ type LoopScript = (
 
 function setup(script?: LoopScript, available = true, timeoutMs?: number) {
   const repo = {
+    isDemoUser: jest.fn().mockResolvedValue(false),
+    countUserMessagesSince: jest.fn().mockResolvedValue(0),
     findConversation: jest.fn().mockResolvedValue(conversation),
     createConversation: jest.fn().mockResolvedValue(conversation),
     defaultClinicId: jest.fn().mockResolvedValue('c1'),
@@ -100,6 +102,44 @@ async function collect(events: AsyncIterable<AgentStreamEvent>): Promise<AgentSt
   for await (const event of events) all.push(AgentStreamEventSchema.parse(event));
   return all;
 }
+
+describe('AgentChatService demo quota', () => {
+  const body = { text: 'hello', conversationId: 'cv1' };
+
+  it('lets a demo user send until the 30th message of the last 24 hours', async () => {
+    const { repo, service } = setup();
+    repo.isDemoUser.mockResolvedValue(true);
+    repo.countUserMessagesSince.mockResolvedValue(29);
+
+    await collect((await service.send(patient, body, new AbortController().signal)).events);
+
+    expect(repo.countUserMessagesSince).toHaveBeenCalledWith(
+      'p1',
+      new Date(NOW.getTime() - 24 * 60 * 60 * 1000),
+    );
+  });
+
+  it('refuses the 31st message with 429 DEMO_QUOTA_EXCEEDED and stores nothing', async () => {
+    const { repo, service } = setup();
+    repo.isDemoUser.mockResolvedValue(true);
+    repo.countUserMessagesSince.mockResolvedValue(30);
+
+    await expect(service.send(patient, body, new AbortController().signal)).rejects.toMatchObject({
+      status: 429,
+      response: { code: 'DEMO_QUOTA_EXCEEDED' },
+    });
+    expect(repo.addMessage).not.toHaveBeenCalled();
+  });
+
+  it('never counts or limits a real patient', async () => {
+    const { repo, service } = setup();
+    repo.countUserMessagesSince.mockResolvedValue(500);
+
+    await collect((await service.send(patient, body, new AbortController().signal)).events);
+
+    expect(repo.countUserMessagesSince).not.toHaveBeenCalled();
+  });
+});
 
 describe('AgentChatService', () => {
   beforeEach(() => {

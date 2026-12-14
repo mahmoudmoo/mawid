@@ -104,6 +104,8 @@ model User {
   /// Set for clinic admins and doctors; patients are not tied to one clinic.
   clinicId     String?
   locale       Locale   @default(ar)
+  /// One of the public demo logins (MAW-25): restricted profile edits, capped agent usage, reset nightly.
+  isDemo       Boolean  @default(false)
   createdAt    DateTime @default(now()) @db.Timestamptz(3)
   updatedAt    DateTime @updatedAt @db.Timestamptz(3)
 

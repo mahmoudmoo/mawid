@@ -77,6 +77,13 @@ export const EnvSchema = z
     // /internal/cron/daily. Optional so a missing value never takes the whole API down; the cron
     // route then refuses every caller (fail closed, see CronSecretGuard).
     CRON_SECRET: z.string().min(16, { error: 'must be at least 16 characters' }).optional(),
+    // Public demo mode (MAW-25): "true" turns on POST /auth/demo (one-tap demo logins). Anything
+    // else, or unset, keeps it off and the route answers 404. Strict on purpose: a typo must not
+    // switch passwordless sign-in on, so only the literal strings "true"/"false" are accepted.
+    DEMO_MODE: z
+      .enum(['true', 'false'], { error: 'must be "true" or "false"' })
+      .default('false')
+      .transform((value) => value === 'true'),
     // Signs access tokens (JWT HS256). Rotation: move the old value to JWT_ACCESS_SECRET_PREVIOUS
     // for 15 min (one access-token lifetime) so sessions survive the switch (docs/deploy.md).
     JWT_ACCESS_SECRET: JwtSecret,

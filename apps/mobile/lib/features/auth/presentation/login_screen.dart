@@ -116,6 +116,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     if (idToken != null) await _exchangeGoogleToken(idToken);
   });
 
+  /// Demo mode only: one tap signs in as the sample patient or doctor, no form needed.
+  Future<void> _demo(String role) =>
+      _run(() => ref.read(authNotifierProvider.notifier).signInDemo(role: role));
+
   Future<void> _exchangeGoogleToken(String idToken) => ref
       .read(authNotifierProvider.notifier)
       .signInWithGoogle(idToken: idToken, locale: _apiLocale);
@@ -127,6 +131,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     final isSignUp = _mode == _Mode.signUp;
     final error = _failure ?? _unexpected;
     final google = ref.watch(googleAuthClientProvider);
+    final demoMode = ref.watch(demoModeProvider).valueOrNull ?? false;
 
     return Scaffold(
       appBar: AppBar(actions: const [LanguageSwitch()]),
@@ -277,6 +282,15 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         onPressed: _submitting ? null : _toggleMode,
                         child: Text(isSignUp ? l10n.switchToSignIn : l10n.switchToSignUp),
                       ),
+                      if (demoMode) ...[
+                        const SizedBox(height: 8),
+                        const Divider(),
+                        const SizedBox(height: 12),
+                        _DemoSection(
+                          onPatient: _submitting ? null : () => _demo('PATIENT'),
+                          onDoctor: _submitting ? null : () => _demo('DOCTOR'),
+                        ),
+                      ],
                     ],
                   ),
                 ),
@@ -360,6 +374,51 @@ class _GoogleButton extends StatelessWidget {
           Flexible(child: Text(context.l10n.continueWithGoogle, overflow: TextOverflow.ellipsis)),
         ],
       ),
+    );
+  }
+}
+
+/// "Try the demo as: Patient · Doctor" (demo mode only). The clinic admin demo is on the dashboard.
+class _DemoSection extends StatelessWidget {
+  const _DemoSection({required this.onPatient, required this.onDoctor});
+
+  final VoidCallback? onPatient;
+  final VoidCallback? onDoctor;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(l10n.demoTitle, style: theme.textTheme.labelLarge),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            Expanded(
+              child: OutlinedButton(
+                key: const Key('demo-patient'),
+                onPressed: onPatient,
+                child: Text(l10n.demoPatient),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: OutlinedButton(
+                key: const Key('demo-doctor'),
+                onPressed: onDoctor,
+                child: Text(l10n.demoDoctor),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Text(
+          l10n.demoNote,
+          style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+        ),
+      ],
     );
   }
 }

@@ -84,6 +84,21 @@ class AppLocalizationsAr extends AppLocalizations {
   String get authOr => 'أو';
 
   @override
+  String get demoTitle => 'جرّب النسخة التجريبية كـ';
+
+  @override
+  String get demoPatient => 'مريض';
+
+  @override
+  String get demoDoctor => 'دكتور';
+
+  @override
+  String get demoNote => 'من غير تسجيل. بيانات تجريبية بتتصفّر كل ليلة.';
+
+  @override
+  String get assistantDemoLimit => 'وصلت للحد اليومي للمساعد في النسخة التجريبية. جرّب تاني بكرة.';
+
+  @override
   String get fieldFullName => 'الاسم بالكامل';
 
   @override

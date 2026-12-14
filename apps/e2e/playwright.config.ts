@@ -56,6 +56,8 @@ export default defineConfig<Options>({
         AUTH_RATE_LIMIT: '1000',
         // Test-only Google verifier: the API refuses it unless NODE_ENV=test (env.schema.ts).
         GOOGLE_TOKEN_VERIFIER: 'fake',
+        // One-tap demo logins (MAW-25) are exercised by tests/dashboard-demo.spec.ts.
+        DEMO_MODE: 'true',
       },
     },
     {

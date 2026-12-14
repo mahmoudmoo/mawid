@@ -76,6 +76,22 @@ export class AgentChatRepository {
     return clinic?.id ?? null;
   }
 
+  /** Whether the account is a restricted public demo login (MAW-25). */
+  async isDemoUser(userId: string): Promise<boolean> {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { isDemo: true },
+    });
+    return user?.isDemo ?? false;
+  }
+
+  /** How many messages the patient has sent to the assistant since `since`. */
+  countUserMessagesSince(patientId: string, since: Date): Promise<number> {
+    return this.prisma.agentMessage.count({
+      where: { role: 'USER', createdAt: { gte: since }, conversation: { patientId } },
+    });
+  }
+
   /** The patient's most recently active conversation id. */
   async latestConversationId(patientId: string): Promise<string | null> {
     const conversation = await this.prisma.agentConversation.findFirst({

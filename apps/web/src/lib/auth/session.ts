@@ -4,8 +4,10 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { apiFetch, ApiRequestError } from '@/lib/api/client';
 import {
+  DemoStatusSchema,
   MeSchema,
   WebSessionSchema,
+  type DemoSignInInput,
   type GoogleSignInInput,
   type LoginInput,
   type Me,
@@ -54,6 +56,39 @@ export function useGoogleLogin() {
       WebSessionSchema.parse(
         await apiFetch<unknown>('/auth/google', { method: 'POST', body: input }),
       ).user,
+    onSuccess: (user) => {
+      queryClient.setQueryData(ME_KEY, user);
+    },
+  });
+}
+
+/**
+ * Whether the API runs in demo mode (`GET /auth/demo` is 200; it is a 404 everywhere else, which
+ * is the normal answer, so it is `false` rather than an error). While unknown, no demo button shows.
+ */
+export function useDemoMode() {
+  return useQuery({
+    queryKey: ['demo-mode'],
+    queryFn: async (): Promise<boolean> => {
+      try {
+        DemoStatusSchema.parse(await apiFetch<unknown>('/auth/demo'));
+        return true;
+      } catch {
+        return false;
+      }
+    },
+    staleTime: 5 * 60_000,
+    retry: false,
+  });
+}
+
+/** `POST /auth/demo`: sign in to the seeded demo account of a role (demo mode only). */
+export function useDemoLogin() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (input: DemoSignInInput): Promise<Me> =>
+      WebSessionSchema.parse(await apiFetch<unknown>('/auth/demo', { method: 'POST', body: input }))
+        .user,
     onSuccess: (user) => {
       queryClient.setQueryData(ME_KEY, user);
     },

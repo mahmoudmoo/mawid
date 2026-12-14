@@ -50,6 +50,9 @@ class FakeAuthRepository implements AuthRepository {
   AppFailure? signupFailure;
   Session? googleResult;
   AppFailure? googleFailure;
+  bool demoOn = false;
+  Session? demoResult;
+  AppFailure? demoFailure;
   AppFailure? refreshFailure;
   AppFailure? logoutFailure;
 
@@ -87,6 +90,17 @@ class FakeAuthRepository implements AuthRepository {
     await gate;
     if (googleFailure != null) throw googleFailure!;
     return googleResult ?? makeSession();
+  }
+
+  @override
+  Future<bool> demoEnabled() async => demoOn;
+
+  @override
+  Future<Session> demo({required String role}) async {
+    calls.add('demo:$role');
+    await gate;
+    if (demoFailure != null) throw demoFailure!;
+    return demoResult ?? makeSession();
   }
 
   @override

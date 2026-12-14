@@ -134,6 +134,39 @@ void main() {
       expect(store.values[refreshTokenKey], 'r-new');
     });
 
+    test('signInDemo signs in by role and stores the session like any other sign-in', () async {
+      repository.demoResult = makeSession(refresh: 'demo-refresh');
+      final container = containerWith();
+      await container.read(authNotifierProvider.future);
+
+      await container.read(authNotifierProvider.notifier).signInDemo(role: 'DOCTOR');
+
+      expect(repository.calls, ['demo:DOCTOR']);
+      expect(container.read(authNotifierProvider).valueOrNull?.refreshToken, 'demo-refresh');
+      expect(store.values[refreshTokenKey], 'demo-refresh');
+    });
+
+    test('signInDemo leaves the user signed out when the API refuses', () async {
+      repository.demoFailure = const AppFailure(code: AppErrorCode.notFound);
+      final container = containerWith();
+      await container.read(authNotifierProvider.future);
+
+      await expectLater(
+        container.read(authNotifierProvider.notifier).signInDemo(role: 'PATIENT'),
+        throwsA(isA<AppFailure>()),
+      );
+
+      expect(container.read(authNotifierProvider).valueOrNull, isNull);
+      expect(store.values[refreshTokenKey], isNull);
+    });
+
+    test('demoModeProvider follows the API probe', () async {
+      repository.demoOn = true;
+      final container = containerWith();
+
+      expect(await container.read(demoModeProvider.future), isTrue);
+    });
+
     test('signInWithGoogle exchanges the ID token and stores the session', () async {
       repository.googleResult = makeSession(refresh: 'g-refresh');
       final container = containerWith();

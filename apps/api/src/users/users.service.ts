@@ -1,6 +1,6 @@
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { ForbiddenException, Injectable, UnauthorizedException } from '@nestjs/common';
 
-import type { Me, UpdateMeInput } from '@mawid/shared';
+import { ErrorCode, type Me, type UpdateMeInput } from '@mawid/shared';
 
 import { toMe } from './to-me';
 import { UsersRepository } from './users.repository';
@@ -33,9 +33,20 @@ export class UsersService {
    * Updates name, phone and/or locale of the current user. Only the token's user id is used, so
    * nobody can edit another account, and role/clinic/email are not part of the schema.
    *
+   * Demo accounts (MAW-25) are shared by every visitor, so they may only switch their language:
+   * a changed name or phone would show up for the next recruiter.
+   *
+   * @throws ForbiddenException `DEMO_RESTRICTED` a demo account tried to change name or phone.
    * @throws UnauthorizedException when the user was deleted after the token was issued.
    */
   async updateMe(principal: AuthPrincipal, input: UpdateMeInput): Promise<Me> {
+    const touchesIdentity = input.fullName !== undefined || input.phone !== undefined;
+    if (touchesIdentity && (await this.users.isDemo(principal.userId))) {
+      throw new ForbiddenException({
+        code: ErrorCode.DEMO_RESTRICTED,
+        message: 'Demo accounts cannot change their name or phone',
+      });
+    }
     const user = await this.users.updateProfile(principal.userId, input);
     if (!user) {
       throw userGone();

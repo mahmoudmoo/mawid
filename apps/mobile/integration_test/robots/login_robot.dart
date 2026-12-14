@@ -35,6 +35,15 @@ class LoginRobot {
     await _submit();
   }
 
+  /// Taps "Try the demo as … Patient/Doctor" (shown only when the API runs in demo mode).
+  Future<void> tryDemoAs(String key) async {
+    await pumpUntilFound(tester, find.byKey(Key(key)));
+    await tester.ensureVisible(find.byKey(Key(key)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(Key(key)));
+    await tester.pump();
+  }
+
   Future<void> switchToSignUp() async {
     await tester.tap(find.byKey(const Key('switch-mode')));
     await tester.pumpAndSettle();

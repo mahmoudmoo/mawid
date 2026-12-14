@@ -30,6 +30,12 @@ enum AppErrorCode {
   /// 503 on Google sign-in: the API has no Google client ids configured.
   googleSignInDisabled('GOOGLE_SIGN_IN_DISABLED'),
 
+  /// 403 on a profile edit: demo accounts cannot change their name or phone.
+  demoRestricted('DEMO_RESTRICTED'),
+
+  /// 429 on an assistant message: the demo account used today's message allowance.
+  demoQuotaExceeded('DEMO_QUOTA_EXCEEDED'),
+
   /// 503: the API's database is momentarily saturated; nothing was written, retry shortly.
   serviceBusy('SERVICE_BUSY'),
   internalError('INTERNAL_ERROR'),

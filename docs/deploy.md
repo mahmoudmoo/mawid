@@ -95,6 +95,7 @@ default.
 | `DATABASE_POOL_MAX` / `DATABASE_POOL_TIMEOUT_MS` | Not set: 10 connections per instance, and a request waits at most 10 s for one before it gets a retryable 503 `SERVICE_BUSY`.                                                                                                                                                                          |
 | `CORS_ORIGINS`                                   | `https://mawid-web-seven.vercel.app,https://mawid-mobile.vercel.app` — the dashboard and the Flutter web app. Exact origins only; broad patterns such as `https://*.vercel.app` are rejected at boot.                                                                                                  |
 | `CRON_SECRET`                                    | **Secret**, ≥ 16 chars. Vercel Cron sends it as `Authorization: Bearer …` to `GET /internal/cron/daily` (03:00 UTC). Generate: `node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"`. Unset: that route answers 401 to everyone (fail closed) and the daily job never runs. |
+| `DEMO_MODE`                                      | Optional, default off. Exactly `true` enables the one-tap demo logins (`POST /auth/demo`, see "Demo mode"). Anything else keeps the route a 404.                                                                                                                                                       |
 | `JWT_ACCESS_SECRET`                              | **Secret, required** (the API refuses to boot without it), ≥ 32 chars; the `.env.example` placeholder is refused in production. Signs the 15-minute access tokens. Generate: `node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"`.                                         |
 | `JWT_ACCESS_SECRET_PREVIOUS`                     | Optional. Only during a rotation (see below).                                                                                                                                                                                                                                                          |
 | `AUTH_RATE_LIMIT`                                | Not set: defaults to 5 signup/login attempts per minute per IP; production refuses anything higher.                                                                                                                                                                                                    |
@@ -340,3 +341,18 @@ gh release view latest                                     # mawid.apk, notes na
 The cron with the real secret: Vercel → `mawid-api` → Settings → Cron Jobs → **Run** next to
 `/internal/cron/daily`, then Logs → the request answered 200 with `"status":"ok"`. A 401 there means
 `CRON_SECRET` is missing in the Production environment (or was added after the last deploy).
+
+## Demo mode
+
+Lets a recruiter try Mawid as a patient, a doctor or the clinic admin in one tap (MAW-25).
+
+- **Switch:** set `DEMO_MODE=true` in Vercel `mawid-api` (Production) and redeploy. Unset, or any value other than
+  `true`/`false`, keeps it off: `GET/POST /auth/demo` answer 404 and the sign-in screens show no demo buttons.
+  Only turn it on for a deployment whose database holds fake data only.
+- **Accounts:** the three logins flagged `User.isDemo` by the seed (`pnpm db:seed`; the migration also flags the
+  seeded ones). Demo users cannot change name or phone (`403 DEMO_RESTRICTED`) and may send 30 assistant messages
+  per rolling 24 hours (`429 DEMO_QUOTA_EXCEEDED`). They are staff of / patients at the demo clinic only.
+- **Nightly reset:** `.github/workflows/reset-demo.yml` (01:30 UTC, or _Run workflow_) runs `pnpm db:reset-demo`
+  against `DIRECT_URL`: it deletes the demo clinic's bookings, time off, assistant conversations and the demo users'
+  notifications and sessions, restores the demo profiles and re-creates the week around today. It needs the
+  `DIRECT_URL` secret (already set for deploys) and no `CRON_SECRET`.

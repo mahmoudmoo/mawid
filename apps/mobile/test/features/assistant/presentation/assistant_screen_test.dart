@@ -296,6 +296,7 @@ void main() {
     expect(message(AppErrorCode.aiUnavailable), l10n.assistantUnavailable);
     expect(message(AppErrorCode.aiTimeout), l10n.assistantTimeout);
     expect(message(AppErrorCode.rateLimited), l10n.errorRateLimited);
+    expect(message(AppErrorCode.demoQuotaExceeded), l10n.assistantDemoLimit);
     expect(message(AppErrorCode.network), l10n.errorNetwork);
     expect(message(AppErrorCode.internalError), l10n.errorGeneric);
   });

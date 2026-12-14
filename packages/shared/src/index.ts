@@ -9,6 +9,9 @@ export { CronRunResponseSchema, type CronRunResponse } from './cron';
 export {
   ACCESS_TOKEN_COOKIE,
   CLIENT_HEADER,
+  DEMO_AGENT_MESSAGES_PER_DAY,
+  DemoSignInSchema,
+  DemoStatusSchema,
   EMAIL_MAX_LENGTH,
   FULL_NAME_MAX_LENGTH,
   FULL_NAME_MIN_LENGTH,
@@ -29,6 +32,8 @@ export {
   SignupSchema,
   UpdateMeSchema,
   WebSessionSchema,
+  type DemoSignInInput,
+  type DemoStatus,
   type GoogleSignInInput,
   type Locale,
   type LoginInput,

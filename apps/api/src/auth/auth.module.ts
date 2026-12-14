@@ -12,6 +12,7 @@ import { AuthCookies } from './auth-cookies';
 import { AuthIdentityRepository } from './auth-identity.repository';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
+import { DemoAuthService } from './demo-auth.service';
 import { googleTokenVerifierProvider } from './google/google-verifier.provider';
 import { GoogleAuthService } from './google-auth.service';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
@@ -38,6 +39,7 @@ const ONE_MINUTE_MS = 60_000;
   controllers: [AuthController],
   providers: [
     AuthService,
+    DemoAuthService,
     AuthCookies,
     AuthIdentityRepository,
     GoogleAuthService,
