@@ -17,11 +17,57 @@
   "home": {
     "meta": {
       "title": "Mawid — clinic booking with an AI assistant",
-      "description": "Book your doctor in seconds, or just tell the assistant what you need."
+      "description": "Book your doctor in two taps, or just tell the AI assistant what you need. Try the web app or install the Android app.",
+      "ogAlt": "Mawid app screens: booking a doctor and the AI assistant"
     },
-    "badge": "Coming soon",
-    "title": "Mawid — coming soon",
-    "tagline": "Book your doctor in seconds, or just tell the assistant what you need."
+    "title": "Book your doctor in two taps — or just ask",
+    "nav": {
+      "label": "Mawid",
+      "skip": "Skip to content"
+    },
+    "hero": {
+      "eyebrow": "Clinic booking with an AI assistant",
+      "subtitle": "Mawid lets patients book, cancel and reschedule visits from the app or by chatting with an assistant, while clinics run everything from one dashboard.",
+      "tryWeb": "Try the web app",
+      "downloadApk": "Download for Android",
+      "dashboard": "Clinic dashboard demo",
+      "demoNote": "Demo mode: sign in with one tap, no sign-up and no real data.",
+      "phoneAlt": "The Mawid home screen with a list of doctors and specialties"
+    },
+    "features": {
+      "title": "What makes it different",
+      "book": {
+        "title": "Book in two taps",
+        "body": "Pick a doctor, pick a free slot, confirm. Reminders and your upcoming visits stay one tap away.",
+        "alt": "The doctor screen with available time slots"
+      },
+      "assistant": {
+        "title": "An assistant that asks before it acts",
+        "body": "Write “move my visit to Thursday” in Arabic or English. The assistant shows exactly which tools it used and always asks you to confirm before it books, cancels or reschedules.",
+        "alt": "A chat with the assistant, with a collapsed trace of the tools it used"
+      },
+      "noDouble": {
+        "title": "No double-booking, ever",
+        "body": "The server checks every slot against the doctor’s schedule and time off inside one transaction, so two patients can never get the same time — even by chat.",
+        "alt": "The doctor’s day schedule with booked and free slots"
+      }
+    },
+    "dashboard": {
+      "title": "A dashboard for the clinic",
+      "body": "Doctors, schedules, bookings and every assistant conversation in one place. Open the demo and sign in with one tap.",
+      "cta": "Open the clinic dashboard demo",
+      "alt": "The clinic dashboard overview with booking statistics and charts"
+    },
+    "stack": {
+      "title": "How it’s built",
+      "body": "A TypeScript monorepo with a typed API, a bilingual dashboard and a Flutter app, tested end to end and deployed from CI."
+    },
+    "footer": {
+      "tagline": "Built by Mahmoud as a portfolio project.",
+      "github": "GitHub",
+      "linkedin": "LinkedIn",
+      "openInNewTab": "opens in a new tab"
+    }
   },
   "auth": {
     "meta": {
