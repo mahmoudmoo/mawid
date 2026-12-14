@@ -74,6 +74,8 @@ void main() {
         // The booking is flagged and offers Reschedule; moving it clears the flag.
         final flagged = await bookings.upcomingWithCode(code);
         expect(flagged.needsReschedule, isTrue);
+        // The seeded patient has many visits: scroll to the card before looking at it.
+        await bookings.expectUpcoming(flagged);
         expect(find.byKey(const Key('needs-reschedule')), findsWidgets);
         await bookings.reschedule(flagged);
         final newSlot = await booking.pickFreeSlotOnShownDay();
