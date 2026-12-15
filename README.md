@@ -28,9 +28,13 @@ turns demo mode on ([docs/deploy.md](docs/deploy.md#demo-mode)); the demo data i
 
 ## See it
 
-<!-- TODO(owner): record a 20-30 s screen capture of booking by chat in Arabic and English against the
-     live app, save it as docs/media/booking-by-chat.gif and replace this comment with an image tag for it.
-     See docs/launch-post.md. -->
+Booking by chat in Arabic on the live app: one-tap demo login as a patient, the assistant finds free
+dentist slots on Thursday afternoon, the patient picks one, confirms the card, and the visit shows up in
+My bookings.
+
+<p align="center">
+  <img src="docs/media/booking-by-chat.gif" alt="Patient asks the assistant in Arabic for a dentist on Thursday afternoon, picks a 4:30 PM slot, taps Confirm, and the booking appears in My bookings" width="900">
+</p>
 
 Screenshots below are the approved design the app was built from
 ([prototype](https://claude.ai/artifact/C9MKqyJAozmaDxK6gaGoaS), source in
