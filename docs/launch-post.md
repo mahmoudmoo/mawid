@@ -42,7 +42,7 @@ Swap the design images for real captures of the live app if you prefer.
 ## Owner checklist (needs your accounts, not automatable here)
 
 - [ ] Turn on demo mode for the live deployment (`DEMO_MODE=true` in Vercel `mawid-api`, redeploy) so visitors can try it in one tap; see [deploy.md](deploy.md#demo-mode).
-- [ ] Record the GIF/video and save it as `docs/media/booking-by-chat.gif`, then replace the TODO comment in the README's "See it" section with the image.
+- [x] Record the GIF/video and save it as `docs/media/booking-by-chat.gif`, then replace the TODO comment in the README's "See it" section with the image.
 - [ ] Review and edit the post, then publish it; paste the post link into the Linear issue MAW-27 (and the README Author section if you like).
 - [ ] GitHub repo settings: description "Clinic booking with an AI agent that books by chat in Arabic and English (NestJS, Next.js, Flutter, Gemini)", website `https://mawid-web-seven.vercel.app`, topics `flutter`, `nestjs`, `nextjs`, `ai-agent`, `function-calling`, `gemini`, `booking`, `arabic`, `typescript`.
 - [ ] Pin the repository on your GitHub profile; update the profile README's "Featured projects" so Mawid sits next to DocuBot.
